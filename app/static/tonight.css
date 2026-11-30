@@ -1,0 +1,173 @@
+/* ==========================================================================
+   Tonight: the 2026 redesign of My Sign.
+   The real sky above you is the app: moonlight on deep night blue, the
+   horizon at the foot of every screen, one warm apricot accent.
+
+   Loaded after the app's own styles and only re-dresses them. Nothing here
+   changes what a screen shows or does. The chart wheels and the mood charts
+   are pinned to their exact previous colours and type (see "Charts" below),
+   so every chart looks and reads exactly as it did.
+
+   Type lives in two tokens. To try another pairing, change --tn-display and
+   --tn-text (and add its @font-face to /fonts/fonts.css).
+   ========================================================================== */
+
+:root{
+  --tn-display:'Basteleur','Bodoni Moda',Georgia,serif;
+  --tn-text:'Schibsted Grotesk','Geist','Helvetica Neue',Arial,sans-serif;
+
+  /* night ground and moonlight */
+  --ground:#06070C; --ground-2:#0B0D18;
+  --surface:rgba(18,20,38,.62); --surface-solid:#0F1122; --surface-2:rgba(255,255,255,.06);
+  --ink:#F4F1EA; --ink-2:#CFCDDA; --ink-3:#A9AABD;
+  --rule:rgba(255,255,255,.09); --rule-2:rgba(255,255,255,.17);
+  --accent:#F2B27A; --accent-2:#F6E8CC; --accent-ink:#141526;
+  --accent-wash:rgba(246,232,204,.08);
+  --glow:linear-gradient(118deg,#F6E8CC 0%,#F2B27A 100%);
+  --glow-deep:linear-gradient(180deg,#F8ECD3 0%,#F1DDB6 100%);
+  --text-glow:linear-gradient(100deg,#F8ECD3 0%,#F6E8CC 45%,#F2B27A 100%);
+  --rose-a:#F6E8CC; --rose-b:#F2B27A; --rose-c:#E58F7B;
+  --aura-1:rgba(120,110,200,.22); --aura-2:rgba(246,232,204,.08); --aura-3:rgba(242,178,122,.06);
+  --stars:rgba(255,255,255,.62);
+  --glass-line:rgba(255,255,255,.10); --glass-hi:transparent;
+  --shadow:none; --shadow-lg:0 30px 60px -30px rgba(0,0,0,.9);
+  --r:24px; --r-sm:16px;
+
+  --display:var(--tn-text); --head:var(--tn-display); --flair:var(--tn-display);
+  /* the old app uses --display for reading text too, so it maps to the text face;
+     Basteleur goes back on headlines by name below */
+  --sans:var(--tn-text); --mono:var(--tn-text);
+}
+
+/* ---------- Charts: pinned, unchanged ---------- */
+.wheel,.mood-dash{
+  --accent:#F0745C; --accent-2:#D2AE58; --accent-ink:#14101A;
+  --ink:#EFE6D2; --ink-2:#C9C2AE; --ink-3:#A39D88;
+  --rule:rgba(200,162,74,.2); --rule-2:rgba(200,162,74,.36);
+  --head:'Bodoni Moda','Instrument Serif','Newsreader',Georgia,serif;
+  --display:'Newsreader',Charter,Georgia,serif;
+  --mono:'DM Mono','Geist Mono',ui-monospace,Menlo,monospace;
+  --sans:'Geist','Helvetica Neue',Arial,sans-serif;
+}
+
+/* ---------- Type ---------- */
+/* Both faces ship real weights and italics; never let the browser fake a bold Basteleur. */
+html{font-synthesis:none}
+body{font-family:var(--tn-text);letter-spacing:0}
+/* Basteleur Moonlight is very wide with one light weight and no italic:
+   set it smaller than a condensed serif, never bold, never slanted. */
+.hero,.greet h1,.oneline blockquote,.rd-name,.mhead,.brand{font-family:var(--tn-display);font-weight:300;letter-spacing:0;font-synthesis:none}
+.hero{font-size:clamp(2rem,9.2vw,2.5rem);line-height:1.04}
+.greet h1{font-size:clamp(1.9rem,8.6vw,2.3rem);line-height:1.06}
+.oneline blockquote{font-size:clamp(1.75rem,8vw,2.15rem);line-height:1.08}
+.mhead{font-size:clamp(1.85rem,8.4vw,2.2rem);line-height:1.06}
+.me-kick,.msub.k,.kick{font-family:var(--tn-text);font-size:.6875rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.brand{font-size:1.45rem;font-style:normal;font-weight:300;letter-spacing:.01em}
+/* no italic in Basteleur: emphasis is moonlight colour instead */
+.hero em,.rd-name em,.mhead em,.greet h1 em,.glow-text{font-style:normal;font-weight:300;color:var(--accent-2)}
+.checkin .q,.msg.paywall b,.me-orb b{font-family:var(--tn-display);font-style:normal;font-weight:300;font-size:1.5rem;line-height:1.1;font-synthesis:none}
+
+/* Long reading (her replies, pop-up explanations) stays in the text face: Basteleur is for headlines only. */
+.msg.bot,.msg.bot .tx,.ul-t,.chap-body,.rd-sec p,.pday p{font-family:var(--tn-text);letter-spacing:0}
+.msg.bot{font-size:1.0625rem;line-height:1.55}
+.skyev .now,li .tx,.rd-open,.refl.lead,.wire .d{font-family:var(--tn-text);font-style:normal;letter-spacing:0}
+.rd-open{font-size:1.0625rem;line-height:1.55}
+.rd-open::first-letter{font-family:var(--tn-display);color:var(--accent-2)}
+.cmp .verdict{font-size:1.3rem;line-height:1.12;font-weight:300}
+header.scrolled{background:color-mix(in srgb,#06070C 92%,transparent)}
+
+/* labels: small, tracked capitals, like the mockups */
+.oneline .k,.greet .when{font-family:var(--tn-text);font-size:.6875rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.oneline .k::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:var(--accent-2);
+  box-shadow:0 0 10px 2px rgba(246,232,204,.55);-webkit-background-clip:border-box;background-clip:border-box}
+
+/* ---------- The sky: deeper night, a horizon at the foot ---------- */
+.sky{box-shadow:inset 0 0 160px 40px rgba(2,3,10,.55)}
+.sky::before{opacity:.9}
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:150px;z-index:0;pointer-events:none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 150' preserveAspectRatio='none'%3E%3Cpath d='M0 56 C55 38 115 52 175 42 S300 24 400 46 L400 150 L0 150Z' fill='%2311132A'/%3E%3Cpath d='M0 86 C85 66 155 82 235 70 S345 62 400 76 L400 150 L0 150Z' fill='%2306070C'/%3E%3C/svg%3E") bottom/100% 100% no-repeat}
+main,#app,.views{position:relative;z-index:1}
+
+/* ---------- Surfaces ---------- */
+.card,.today,.checkin,.b3,.item,.ask,.consent,.conn,.cmp,.addbox,.ep,.sgroup{
+  background:var(--surface);border:1px solid var(--glass-line);border-radius:var(--r);
+  -webkit-backdrop-filter:blur(20px) saturate(1.15);backdrop-filter:blur(20px) saturate(1.15)}
+.today::before{opacity:.35}
+
+/* ---------- Buttons: moonlight, not neon ---------- */
+button.primary{background:var(--glow-deep);color:#141526;border-radius:999px;font-weight:700;letter-spacing:.01em;
+  box-shadow:0 0 0 1px rgba(255,255,255,.25) inset,0 14px 34px -14px rgba(246,232,204,.55)}
+button.primary:not(:disabled):hover{box-shadow:0 0 0 1px rgba(255,255,255,.35) inset,0 18px 40px -12px rgba(246,232,204,.7)}
+button.ghost,.pill{border-radius:999px;border-color:var(--rule-2);background:rgba(255,255,255,.06);color:var(--ink)}
+.msg.paywall .plans .annual{background:var(--accent-2);color:#141526}
+
+/* ---------- Tab bar ---------- */
+.tabbar{background:color-mix(in srgb,#06070C 88%,transparent);border-color:var(--rule)}
+.navbtn{font-family:var(--tn-text);font-weight:600;font-size:.6875rem;letter-spacing:.04em;color:var(--ink-3)}
+.navbtn[aria-current=page]{color:var(--ink);background:none}
+.navbtn[aria-current=page] svg{stroke:var(--accent-2);filter:drop-shadow(0 0 6px rgba(246,232,204,.6))}
+
+/* ---------- Madame Lune: moonlight instead of violet ---------- */
+.me-orb .ball.is-live{--glowc:#F6E8CC;box-shadow:0 0 70px 10px rgba(246,232,204,.28)}
+/* Her crystal keeps its shape and motion; the colour turns to moonlight. */
+.me-orb .ball .live,.rm-orb{filter:grayscale(1) sepia(.28) saturate(1.2) brightness(1.5) contrast(.95)}
+.me-orb .ball:not(.is-live){background:
+    radial-gradient(circle at 34% 32%,#FFF8E8 0%,#F6E8CC 34%,#D9C7A3 70%,#B9A47F 100%);
+  box-shadow:0 0 60px 14px rgba(255,236,200,.28),0 0 140px 50px rgba(255,220,180,.10)}
+.me-orb:focus-visible .ball{outline-color:var(--accent-2)}
+
+/* ---------- Check-in: the mood scale as Moon phases, new (heavy) to full (glowing) ---------- */
+.moods button{--lit:#F6E8CC;--dark:#1B1D30;color:var(--ink-2);border:1px solid var(--rule-2);border-radius:50%;
+  background:linear-gradient(90deg,var(--dark) 50%,var(--lit) 50%);text-shadow:0 1px 2px rgba(0,0,0,.7);font-family:var(--tn-text)}
+.moods button[data-m="1"]{background:radial-gradient(ellipse 46% 50% at 50% 50%,var(--dark) 98%,transparent 100%),linear-gradient(90deg,var(--dark) 50%,var(--lit) 50%)}
+.moods button[data-m="2"]{background:radial-gradient(ellipse 35% 50% at 50% 50%,var(--dark) 98%,transparent 100%),linear-gradient(90deg,var(--dark) 50%,var(--lit) 50%)}
+.moods button[data-m="3"]{background:radial-gradient(ellipse 23% 50% at 50% 50%,var(--dark) 98%,transparent 100%),linear-gradient(90deg,var(--dark) 50%,var(--lit) 50%)}
+.moods button[data-m="4"]{background:radial-gradient(ellipse 11% 50% at 50% 50%,var(--dark) 98%,transparent 100%),linear-gradient(90deg,var(--dark) 50%,var(--lit) 50%)}
+.moods button[data-m="5"]{background:linear-gradient(90deg,var(--dark) 50%,var(--lit) 50%)}
+.moods button[data-m="6"]{background:radial-gradient(ellipse 11% 50% at 50% 50%,var(--lit) 98%,transparent 100%),linear-gradient(90deg,var(--dark) 50%,var(--lit) 50%)}
+.moods button[data-m="7"]{background:radial-gradient(ellipse 23% 50% at 50% 50%,var(--lit) 98%,transparent 100%),linear-gradient(90deg,var(--dark) 50%,var(--lit) 50%)}
+.moods button[data-m="8"]{background:radial-gradient(ellipse 35% 50% at 50% 50%,var(--lit) 98%,transparent 100%),linear-gradient(90deg,var(--dark) 50%,var(--lit) 50%)}
+.moods button[data-m="9"]{background:radial-gradient(ellipse 46% 50% at 50% 50%,var(--lit) 98%,transparent 100%),linear-gradient(90deg,var(--dark) 50%,var(--lit) 50%)}
+.moods button[data-m="10"]{background:var(--lit);box-shadow:0 0 14px 3px rgba(255,236,200,.35)}
+.moods button[data-m="6"],.moods button[data-m="7"],.moods button[data-m="8"],.moods button[data-m="9"],.moods button[data-m="10"]{color:#141526;text-shadow:0 0 6px rgba(255,248,232,.9)}
+.moods button:hover{color:var(--ink)}
+.moods button[data-m="6"]:hover,.moods button[data-m="7"]:hover,.moods button[data-m="8"]:hover,.moods button[data-m="9"]:hover,.moods button[data-m="10"]:hover{color:#000}
+
+/* the speak button in the composer: a small moon */
+.orbbtn{background:radial-gradient(circle at 35% 30%,#FFF8E8 0%,#F6E8CC 45%,#CDB892 100%)!important;
+  box-shadow:0 0 18px 2px rgba(246,232,204,.45)!important;color:#141526}
+.moods button[aria-checked=true]{color:#fff;border-color:transparent;
+  box-shadow:0 0 0 3px #0B0C16,0 0 0 4.5px var(--accent),0 0 22px 4px rgba(242,178,122,.55)}
+
+/* ---------- Moonlight: Basteleur only where it is a headline or a name ----------
+   It is wide and decorative, so sentences, buttons and quotes go back to Schibsted Grotesk.
+   Basteleur stays on: brand, page headlines, today's line, the check-in question,
+   people's names, tiers and rank numbers. */
+.tagline,.item h4,.top h4,.refl.lead,.ep .q,.cmp .verdict,.dim .lead,button.primary{font-family:var(--tn-text);letter-spacing:0}
+.gloss{font-family:inherit;font-size:inherit}
+.tagline{font-size:1.25rem;line-height:1.35;font-weight:500;color:var(--ink)}
+.item h4,.top h4{font-size:1.0625rem;line-height:1.35;font-weight:600}
+.refl.lead{font-size:1rem;line-height:1.5;font-weight:400}
+.ep .q{font-size:1rem;line-height:1.45;font-style:italic;font-weight:400}
+.cmp .verdict{font-size:1.125rem;line-height:1.4;font-weight:500}
+.dim .lead{font-size:1rem;font-weight:600;line-height:1.3}
+button.primary{font-size:1.0625rem;font-weight:600;line-height:1.2}
+
+/* Basteleur, by name: headings, names and big numbers (never inside the pinned charts) */
+.today .moonline,.b3 .v,.pl-hero h2,.ask h3,.sheet h3,.abcard h3,.abcard .pg,.soc h3,.gp-card h3,.rm-set h3,
+.famous h3,.conn .nm,.ppltoday .nm,.soc .nm,.pday .now b,.deep .score b,.famous .sc,.byd .tier,.invitebar b{
+  font-family:var(--tn-display);font-style:normal;font-weight:300;letter-spacing:0}
+.today .moonline{font-size:1.3rem!important;line-height:1.15}
+.b3 .v{font-size:1.45rem;line-height:1.1}
+.pl-hero h2{font-size:clamp(2.1rem,9.5vw,2.6rem);line-height:1.04}
+.ask h3,.sheet h3{font-size:1.55rem;line-height:1.1}
+.abcard h3{font-size:1.7rem;line-height:1.06}
+.abcard .pg{font-size:3rem}
+.soc h3,.gp-card h3{font-size:1.35rem;line-height:1.12}
+.famous h3{font-size:1.15rem}
+.pday .now b,.deep .score b{font-size:1.8rem}
+.byd .tier{font-size:1.2rem}
+.invitebar b{font-size:1.05rem}
+/* the big "Who are we checking?" pill stays a headline, sized to fit one line */
+#cOpen{font-family:var(--tn-display);font-weight:300;font-size:1.3rem;line-height:1.15}
