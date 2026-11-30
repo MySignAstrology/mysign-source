@@ -98,15 +98,19 @@ h1.hero em{color:var(--accent)}
 footer{position:relative;z-index:2;font-size:.75rem;color:var(--ink-3);padding:1rem 0 3rem}
 footer a{color:var(--ink-3)}
 </style>
-<script src="/static/inapp.js"></script></head>
+<script src="/static/inapp.js"></script><link rel="stylesheet" href="/static/tonight.css?v=9">
+<link rel="stylesheet" href="/static/web.css?v=5">
+</head>
 <body>
-<div class="sky" aria-hidden="true"><div class="haze"></div><div class="orb"><i></i></div></div><div class="grain" aria-hidden="true"></div>
+<div class="sky" aria-hidden="true"><div class="milky"></div><div class="haze"></div><div class="twinkle"></div><i class="meteor"></i><div class="orb"><i></i></div></div><div class="grain" aria-hidden="true"></div>
 <header class="top">
   <div class="wrap">
-    <a class="lockup" href="/" aria-label="My Sign, home"><span class="brand">My&nbsp;Sign</span></a>
+    <a class="lockup" href="/" aria-label="My Sign, home"><svg class="mark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="36" fill="none" stroke="#A9C8F0" stroke-width="5"/><path d="M60 28C61.1 54.5 65.5 58.9 92 60C65.5 61.1 61.1 65.5 60 92C58.9 65.5 54.5 61.1 28 60C54.5 58.9 58.9 54.5 60 28Z" fill="#F6E8CC"/><circle cx="85.5" cy="34.5" r="9" fill="#F2B27A"/><circle cx="34.5" cy="85.5" r="6.5" fill="#A9C8F0"/></svg><span class="brand">My&nbsp;Sign</span></a>
     <a class="cta-sm" href="/app">Check your own couple →</a>
   </div>
 </header>
+<button type="button" class="skyband" id="skyBand" hidden><svg viewBox="0 0 360 64" aria-hidden="true"></svg><span class="cap"></span></button>
+
 <main><div class="wrap" id="root"></div></main>
 <footer><div class="wrap">
   This is for fun. Ratings use public birth dates from <a href="https://www.wikidata.org" rel="noopener">Wikidata</a>;
@@ -260,5 +264,7 @@ footer a{color:var(--ink-3)}
   if (D.view === 'detail') detail(); else list();
 })();
 </script>
+<script src="/static/skyband.js?v=3" defer></script>
+<script src="/static/sparkle.js?v=5" defer></script>
 </body>
 </html>

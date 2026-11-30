@@ -1,70 +1,64 @@
 <!doctype html>
 <!-- Source for og.png (1200×630). Not linked from the site; regenerate with
-     the snippet in site/README.md ("Share image"). -->
+     the snippet in site/README.md ("Share image"). Tonight style (2026-11-30):
+     night blue, Basteleur and Schibsted Grotesk, the Conjunction logo as the
+     art. Fonts load by relative path so a file:// render gets them. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>My Sign — share image</title>
-<link rel="stylesheet" href="/fonts/fonts.css?v=2">
 <style>
-:root{--ink:#F3EAE2;--ink-2:#CDBDB5;--ink-3:#B4A39B;--accent:#E7A79C;--accent-2:#E6CFA8;
-  --display:'Instrument Serif',Didot,Georgia,serif;--sans:'Geist','Helvetica Neue',Arial,sans-serif;
-  --mono:'Geist Mono',ui-monospace,Menlo,monospace}
+@font-face{font-family:Basteleur;src:url(fonts/Basteleur-Moonlight.woff2) format("woff2");font-weight:300}
+@font-face{font-family:"Schibsted Grotesk";src:url(fonts/schibsted-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:400 900}
+:root{--ink:#F4F1EA;--ink-2:#CFCDDA;--sky:#A9C8F0;--cream:#F6E8CC;--apricot:#F2B27A}
 *{box-sizing:border-box;margin:0}
 html,body{width:1200px;height:630px;overflow:hidden}
-body{position:relative;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;
+body{position:relative;color:var(--ink);font-family:"Schibsted Grotesk",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;
   background:
-    radial-gradient(60% 80% at 82% 40%, rgba(180,72,92,.42), transparent 70%),
-    radial-gradient(50% 60% at 10% 110%, rgba(230,175,130,.16), transparent 70%),
-    linear-gradient(180deg,#1A0F16 0%,#120B10 55%,#0F0B0D 100%)}
-.stars{position:absolute;inset:0;opacity:.7;
+    radial-gradient(40% 55% at 80% 46%,rgba(126,166,222,.22),transparent 70%),
+    radial-gradient(34% 40% at 96% 8%,rgba(120,110,200,.26),transparent 70%),
+    linear-gradient(118deg,transparent 34%,rgba(169,200,240,.06) 46%,rgba(246,232,204,.08) 52%,rgba(169,200,240,.05) 58%,transparent 70%),
+    radial-gradient(120% 90% at 50% 0%,#141A3A 0%,#0A0D1E 55%,#05060C 100%)}
+.stars{position:absolute;inset:0;
   background-image:
-    radial-gradient(1px 1px at 12% 18%,rgba(255,236,226,.7),transparent 60%),
-    radial-gradient(1px 1px at 28% 72%,rgba(255,236,226,.5),transparent 60%),
-    radial-gradient(1.4px 1.4px at 46% 12%,rgba(255,236,226,.6),transparent 60%),
-    radial-gradient(1px 1px at 58% 88%,rgba(255,236,226,.45),transparent 60%),
-    radial-gradient(1.2px 1.2px at 92% 14%,rgba(255,236,226,.6),transparent 60%),
-    radial-gradient(1px 1px at 96% 78%,rgba(255,236,226,.5),transparent 60%),
-    radial-gradient(1px 1px at 6% 52%,rgba(255,236,226,.45),transparent 60%),
-    radial-gradient(1.3px 1.3px at 38% 40%,rgba(255,236,226,.35),transparent 60%)}
-.copy{position:absolute;left:84px;top:78px;width:640px}
+    radial-gradient(1.4px 1.4px at 12% 18%,#fff,transparent 70%),radial-gradient(1px 1px at 28% 72%,#DCE8FA,transparent 70%),
+    radial-gradient(1.6px 1.6px at 46% 12%,#fff,transparent 70%),radial-gradient(1px 1px at 58% 88%,#fff,transparent 70%),
+    radial-gradient(1.3px 1.3px at 92% 14%,#FFF1D8,transparent 70%),radial-gradient(1px 1px at 96% 78%,#fff,transparent 70%),
+    radial-gradient(1px 1px at 6% 52%,#DCE8FA,transparent 70%),radial-gradient(1.2px 1.2px at 38% 40%,#fff,transparent 70%),
+    radial-gradient(1px 1px at 66% 30%,#fff,transparent 70%),radial-gradient(1.5px 1.5px at 72% 64%,#DCE8FA,transparent 70%),
+    radial-gradient(1px 1px at 52% 52%,#fff,transparent 70%),radial-gradient(1.2px 1.2px at 20% 90%,#FFF1D8,transparent 70%);opacity:.8}
+.horizon{position:absolute;left:0;right:0;bottom:0;width:1200px;height:120px}
+.copy{position:absolute;left:84px;top:76px;width:640px}
 .lock{display:flex;align-items:center;gap:14px}
-.lock svg{width:44px;height:44px}
-.brand{font-family:var(--display);font-size:38px;letter-spacing:-.01em}
-h1{margin-top:58px;font-family:var(--display);font-weight:400;font-size:76px;line-height:1.02;letter-spacing:-.02em}
-h1 em{font-style:italic;background:linear-gradient(100deg,#F0DDBF 0%,#E7A79C 50%,#D27A86 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.08em}
-.eyebrow{position:absolute;left:84px;bottom:70px;font-family:var(--mono);font-size:17px;letter-spacing:.16em;
-  text-transform:uppercase;color:var(--ink-3)}
-.eyebrow b{color:var(--accent-2);font-weight:500}
-.orbit{position:absolute;right:-40px;top:55px;width:520px;height:520px}
-.ring{fill:none;stroke:rgba(255,226,214,.22);stroke-width:.6}
-.ring.faint{stroke-dasharray:1 5}
+.lock svg{width:46px;height:46px}
+.brand{font-family:Basteleur,serif;font-weight:300;font-size:38px}
+h1{margin-top:56px;font-family:Basteleur,serif;font-weight:300;font-size:66px;line-height:1.06;letter-spacing:0}
+h1 em{font-style:normal;color:var(--sky)}
+.eyebrow{position:absolute;left:84px;bottom:66px;font-size:16px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2)}
+.eyebrow b{color:var(--sky)}
+.art{position:absolute;right:-30px;top:65px;width:500px;height:500px}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute"><defs>
-  <linearGradient id="ms-brass" x1="0" y1="0" x2=".35" y2="1">
-    <stop offset="0" stop-color="#EFC97E"/><stop offset=".55" stop-color="#D9A94E"/><stop offset="1" stop-color="#B8842C"/></linearGradient>
-  <linearGradient id="ms-rose" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#E6CFA8"/><stop offset=".5" stop-color="#E7A79C"/><stop offset="1" stop-color="#B4485C"/></linearGradient>
-  <radialGradient id="halo"><stop offset="0" stop-color="#EFC97E" stop-opacity=".35"/><stop offset="1" stop-color="#EFC97E" stop-opacity="0"/></radialGradient>
-  <symbol id="ms-star" viewBox="0 0 120 120"><path d="M 60 3 C 61.27 52.02, 66.86 58.52, 109 60 C 66.86 61.48, 61.27 67.98, 60 117 C 58.73 67.98, 53.14 61.48, 11 60 C 53.14 58.52, 58.73 52.02, 60 3 Z"/></symbol>
-  <symbol id="ms-glint" viewBox="0 0 120 120"><path d="M 97 10 C 97.4 24.62, 99.17 26.56, 112.5 27 C 99.17 27.44, 97.4 29.38, 97 44 C 96.6 29.38, 94.83 27.44, 81.5 27 C 94.83 26.56, 96.6 24.62, 97 10 Z"/></symbol>
-</defs></svg>
 <div class="stars"></div>
-<svg class="orbit" viewBox="0 0 240 240" aria-hidden="true">
-  <circle cx="120" cy="120" r="40" fill="url(#halo)"/>
-  <circle class="ring" cx="120" cy="120" r="46"/>
-  <circle class="ring" cx="120" cy="120" r="70"/>
-  <circle class="ring faint" cx="120" cy="120" r="94"/>
-  <circle class="ring" cx="120" cy="120" r="112" opacity=".6"/>
-  <circle cx="186" cy="96" r="3.4" fill="url(#ms-rose)"/>
-  <circle cx="120" cy="8" r="2.2" fill="#E6CFA8"/>
-  <circle cx="58" cy="157" r="1.7" fill="#E7A79C"/>
-  <circle cx="54" cy="120" r="1.8" fill="#E6CFA8"/>
-  <circle cx="193" cy="201" r="1.4" fill="url(#ms-rose)"/>
-  <use href="#ms-star" x="94" y="94" width="52" height="52" fill="url(#ms-brass)"/>
+<svg class="art" viewBox="0 0 120 120" aria-hidden="true">
+  <defs>
+    <radialGradient id="halo"><stop offset="0" stop-color="#F6E8CC" stop-opacity=".3"/><stop offset="1" stop-color="#F6E8CC" stop-opacity="0"/></radialGradient>
+    <linearGradient id="c" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#FFF8E8"/><stop offset="1" stop-color="#EAD6AE"/></linearGradient>
+    <linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F8C48E"/><stop offset="1" stop-color="#E8955F"/></linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="30" fill="url(#halo)"/>
+  <circle cx="60" cy="60" r="52" fill="none" stroke="#A9C8F0" stroke-width=".5" stroke-dasharray=".8 3" stroke-linecap="round" opacity=".5"/>
+  <circle cx="60" cy="60" r="43" fill="none" stroke="#A9C8F0" stroke-width=".5" opacity=".35"/>
+  <circle cx="60" cy="60" r="33" fill="none" stroke="#A9C8F0" stroke-width="1.6"/>
+  <path d="M60 32C61 55 65 59 88 60C65 61 61 65 60 88C59 65 55 61 32 60C55 59 59 55 60 32Z" fill="url(#c)"/>
+  <circle cx="83.3" cy="36.7" r="4.6" fill="url(#a)"/>
+  <circle cx="36.7" cy="83.3" r="3.4" fill="#A9C8F0"/>
+  <circle cx="102" cy="44" r=".9" fill="#F6E8CC"/><circle cx="18" cy="52" r=".7" fill="#A9C8F0"/><circle cx="60" cy="8" r=".8" fill="#fff"/>
+</svg>
+<svg class="horizon" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 50 C170 30 340 46 520 36 S900 18 1200 42 L1200 120 L0 120Z" fill="#11132A"/>
+  <path d="M0 82 C250 62 470 78 700 66 S1030 58 1200 72 L1200 120 L0 120Z" fill="#06070C"/>
 </svg>
 <div class="copy">
   <div class="lock">

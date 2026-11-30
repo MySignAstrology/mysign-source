@@ -176,12 +176,15 @@ def shell(title, description, path, image, body, ld, track):
 <link rel="stylesheet" href="/fonts/fonts.css?v=2">
 <link rel="stylesheet" href="/brand.css?v=6">
 <style>{STYLE}</style>
+<link rel="stylesheet" href="/static/tonight.css?v=9">
+<link rel="stylesheet" href="/static/web.css?v=5">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 </head>
 <body data-gift-guide="{esc(track)}">
+<div class="sky" aria-hidden="true"><div class="milky"></div><div class="twinkle"></div><i class="meteor"></i></div>
 <div class="wrap">
 <header class="g-top">
-  <a class="home" href="/">mySign</a>
+  <a class="home" href="/" aria-label="My Sign, home"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="36" fill="none" stroke="#A9C8F0" stroke-width="5"/><path d="M60 28C61.1 54.5 65.5 58.9 92 60C65.5 61.1 61.1 65.5 60 92C58.9 65.5 54.5 61.1 28 60C54.5 58.9 58.9 54.5 60 28Z" fill="#F6E8CC"/><circle cx="85.5" cy="34.5" r="9" fill="#F2B27A"/><circle cx="34.5" cy="85.5" r="6.5" fill="#A9C8F0"/></svg>My Sign</a>
   <nav aria-label="Main"><a href="/gifts">All signs</a> &nbsp; <a href="/shop">Shop</a></nav>
 </header>
 <main>
@@ -194,6 +197,7 @@ def shell(title, description, path, image, body, ld, track):
 </div>
 <script src="/consent.js?v=2" defer></script>
 <script src="/track.js?v=2" defer></script>
+<script src="/static/sparkle.js?v=5" defer></script>
 </body>
 </html>
 """

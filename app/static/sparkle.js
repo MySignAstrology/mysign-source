@@ -8,7 +8,7 @@
 (() => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const STAR = 'M12 0C12.5 9.2 14.8 11.5 24 12C14.8 12.5 12.5 14.8 12 24C11.5 14.8 9.2 12.5 0 12C9.2 11.5 11.5 9.2 12 0Z';
-  const WORDS = '.hero em,.greet h1 em,.mhead em,.rd-name em,.pl-hero h2 em';
+  const WORDS = '.hero em,.greet h1 em,.mhead em,.rd-name em,.pl-hero h2 em,h1 em,h2 em';
   const LINE = '.oneline blockquote';
   const TONES = ['#FFFFFF', '#F6E8CC', '#CFE1F8'];
     // Glints catch the tops of the letters, the way light catches engraved type,

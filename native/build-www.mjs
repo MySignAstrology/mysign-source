@@ -19,6 +19,8 @@ cpSync(join(repo, 'app/static/icons'), join(www, 'static/icons'), {recursive: tr
 cpSync(join(repo, 'app/static/plates'), join(www, 'static/plates'), {recursive: true});
 // The psychic room's crystal ball (orb-ui), loaded from script when the room opens.
 cpSync(join(repo, 'app/static/orb.js'), join(www, 'static/orb.js'));
+// Tonight: the stylesheet over the page, the live sky band and the sparkles on headlines.
+for (const f of ['tonight.css', 'skyband.js', 'sparkle.js']) cpSync(join(repo, 'app/static', f), join(www, 'static', f));
 if (existsSync(join(repo, 'site/fonts'))) cpSync(join(repo, 'site/fonts'), join(www, 'fonts'), {recursive: true});
 
 const page = readFileSync(join(repo, 'app/static/index.html'), 'utf8')

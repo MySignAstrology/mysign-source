@@ -337,7 +337,9 @@ footer{padding:40px 0 calc(40px + env(safe-area-inset-bottom));border-top:1px so
 @media (min-width:760px){.promises{grid-template-columns:repeat(2,1fr)}}
 @media (min-width:1060px){.promises{grid-template-columns:repeat(4,1fr)}}
 </style>
-<script src="/static/inapp.js"></script></head>
+<script src="/static/inapp.js"></script><link rel="stylesheet" href="/static/tonight.css?v=9">
+<link rel="stylesheet" href="/static/web.css?v=5">
+</head>
 <body>
 
 <div class="announce" id="announce"><b>Holiday gifts for every sign</b> · Order by Dec 12 for Christmas · Every piece ships from a US maker</div>
@@ -345,7 +347,7 @@ footer{padding:40px 0 calc(40px + env(safe-area-inset-bottom));border-top:1px so
 <header class="top">
   <div class="wrap">
     <a class="logo" href="#top" aria-label="mySign Shop home">
-      <span class="mark">my<i>Sign</i></span><span class="tag">Shop</span>
+      <svg class="mk2" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="36" fill="none" stroke="#A9C8F0" stroke-width="5"/><path d="M60 28C61.1 54.5 65.5 58.9 92 60C65.5 61.1 61.1 65.5 60 92C58.9 65.5 54.5 61.1 28 60C54.5 58.9 58.9 54.5 60 28Z" fill="#F6E8CC"/><circle cx="85.5" cy="34.5" r="9" fill="#F2B27A"/><circle cx="34.5" cy="85.5" r="6.5" fill="#A9C8F0"/></svg><span class="mark">my<i>Sign</i></span><span class="tag">Shop</span>
     </a>
     <nav class="links" aria-label="Main">
       <a href="#season">Gift edit</a>
@@ -1150,5 +1152,6 @@ renderTabs();
 renderShop(true);
 renderCart();
 </script>
+<script src="/static/sparkle.js?v=5" defer></script>
 </body>
 </html>
