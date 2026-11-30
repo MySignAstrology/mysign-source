@@ -680,6 +680,24 @@ def glossary_terms(response: Response):
     return {"terms": glossary.terms()}
 
 
+SKY_NOW_BODIES = ("Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto")
+
+
+@app.get("/api/sky/now")
+def sky_now(response: Response):
+    """Where the planets are right now, for the zodiac band across the top of
+    every screen. The same Swiss Ephemeris positions as the readings. Public and
+    the same for everyone; the Moon moves about 0.1° in ten minutes, so the edge
+    may hold it that long."""
+    import datetime as _dt
+    u = _dt.datetime.now(_dt.timezone.utc)
+    pos = positions(jd_ut(u.year, u.month, u.day, u.hour + u.minute / 60 + u.second / 3600))
+    bodies = [{"name": n, "lon": pos[n]["lon"], "label": pos[n]["label"], "retrograde": pos[n]["retrograde"]}
+              for n in SKY_NOW_BODIES if n in pos]
+    response.headers["Cache-Control"] = "public, max-age=600"
+    return {"at": u.replace(microsecond=0).isoformat(), "bodies": bodies}
+
+
 @app.get("/api/cities")
 def city_lookup(q: str = ""):
     return cities.search(q)

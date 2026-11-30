@@ -174,7 +174,7 @@ def shell(title, description, path, image, body, ld, track):
 <meta property="og:image" content="{BASE}{image}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/fonts/fonts.css?v=2">
-<link rel="stylesheet" href="/brand.css?v=5">
+<link rel="stylesheet" href="/brand.css?v=6">
 <style>{STYLE}</style>
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 </head>

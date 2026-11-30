@@ -23,6 +23,8 @@
   --rule:rgba(255,255,255,.09); --rule-2:rgba(255,255,255,.17);
   --accent:#F2B27A; --accent-2:#F6E8CC; --accent-ink:#141526;
   --accent-wash:rgba(246,232,204,.08);
+  /* moonlit blue: the cool second colour, for labels, links, chips, focus and names */
+  --sky:#A9C8F0; --sky-2:#7EA6DE; --sky-ink:#0C1230; --sky-wash:rgba(169,200,240,.10); --sky-line:rgba(169,200,240,.30);
   --glow:linear-gradient(118deg,#F6E8CC 0%,#F2B27A 100%);
   --glow-deep:linear-gradient(180deg,#F8ECD3 0%,#F1DDB6 100%);
   --text-glow:linear-gradient(100deg,#F8ECD3 0%,#F6E8CC 45%,#F2B27A 100%);
@@ -111,7 +113,8 @@ button.ghost,.pill{border-radius:999px;border-color:var(--rule-2);background:rgb
 /* ---------- Madame Lune: moonlight instead of violet ---------- */
 .me-orb .ball.is-live{--glowc:#F6E8CC;box-shadow:0 0 70px 10px rgba(246,232,204,.28)}
 /* Her crystal keeps its shape and motion; the colour turns to moonlight. */
-.me-orb .ball .live,.rm-orb{filter:grayscale(1) sepia(.28) saturate(1.2) brightness(1.5) contrast(.95)}
+/* (Was a grey-sepia filter: it flattened the crystal into a blur. Now a cool moonlit blue with real contrast.) */
+.me-orb .ball .live,.rm-orb .orb-ui{filter:grayscale(1) sepia(1) hue-rotate(178deg) saturate(1.5) brightness(1.08) contrast(1.35)}
 .me-orb .ball:not(.is-live){background:
     radial-gradient(circle at 34% 32%,#FFF8E8 0%,#F6E8CC 34%,#D9C7A3 70%,#B9A47F 100%);
   box-shadow:0 0 60px 14px rgba(255,236,200,.28),0 0 140px 50px rgba(255,220,180,.10)}
@@ -135,8 +138,11 @@ button.ghost,.pill{border-radius:999px;border-color:var(--rule-2);background:rgb
 .moods button[data-m="6"]:hover,.moods button[data-m="7"]:hover,.moods button[data-m="8"]:hover,.moods button[data-m="9"]:hover,.moods button[data-m="10"]:hover{color:#000}
 
 /* the speak button in the composer: a small moon */
-.orbbtn{background:radial-gradient(circle at 35% 30%,#FFF8E8 0%,#F6E8CC 45%,#CDB892 100%)!important;
-  box-shadow:0 0 18px 2px rgba(246,232,204,.45)!important;color:#141526}
+/* the speak button in the composer: a dark night disc with a moonlit blue rim, so the
+   microphone reads (it was cream on cream, and its glow washed over the text beside it) */
+.orbbtn,.composer button.orbbtn{background:radial-gradient(circle at 35% 30%,#2B3C6E 0%,#16204A 55%,#0C1230 100%)!important;
+  box-shadow:0 0 0 1.5px var(--sky),0 0 14px 0 rgba(169,200,240,.35)!important;color:#EAF2FF;animation:none!important}
+.composer button.orbbtn svg{stroke:#EAF2FF;stroke-width:2;opacity:1}
 .moods button[aria-checked=true]{color:#fff;border-color:transparent;
   box-shadow:0 0 0 3px #0B0C16,0 0 0 4.5px var(--accent),0 0 22px 4px rgba(242,178,122,.55)}
 
@@ -171,3 +177,167 @@ button.primary{font-size:1.0625rem;font-weight:600;line-height:1.2}
 .invitebar b{font-size:1.05rem}
 /* the big "Who are we checking?" pill stays a headline, sized to fit one line */
 #cOpen{font-family:var(--tn-display);font-weight:300;font-size:1.3rem;line-height:1.15}
+
+/* ---------- Moonlit blue (2026-11-30): a cool second colour beside the cream and apricot ----------
+   Cream stays for headlines and the main button, apricot for the one warm action.
+   Blue takes the quiet jobs: labels, names, links, chips, focus, the active tab. */
+.oneline .k,.greet .when,.me-kick,.msub.k,.kick,.eyebrow{color:var(--sky)}
+.oneline .k::before{background:var(--sky);box-shadow:0 0 10px 2px rgba(169,200,240,.6)}
+.hero em,.rd-name em,.mhead em,.greet h1 em{color:var(--sky)}
+.navbtn[aria-current=page] svg{stroke:var(--sky);filter:drop-shadow(0 0 6px rgba(169,200,240,.65))}
+.navbtn:focus-visible,button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{outline-color:var(--sky)}
+.starters button,.lnreact button,button.ghost,.pill{border-color:var(--sky-line)}
+.starters button:hover,.lnreact button:hover,button.ghost:hover,.pill:hover{background:var(--sky-wash);border-color:var(--sky)}
+.starters button::after,.starters button .arr{color:var(--sky)}
+figcaption button,.me-psy,.lnk,a.more,.gloss{text-decoration-color:var(--sky-line)}
+figcaption button:hover,.me-psy:hover{color:var(--sky)}
+.composer{border-color:var(--sky-line)}
+.composer:focus-within{border-color:var(--sky);box-shadow:0 0 0 3px var(--sky-wash)}
+/* a cool glow along the horizon, under the warm moon */
+body::before{content:"";position:fixed;left:-10%;right:-10%;bottom:40px;height:220px;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 60% 70% at 50% 100%,rgba(126,166,222,.16),transparent 70%)}
+
+/* ---------- Oracle: keep the headline clear of the constellation ----------
+   The season's figure sat right under "Good morning": now smaller, fainter and off to the right. */
+.plate.season{right:-38%;top:2.5rem;width:80%;--plate-a:9%}
+.greet-sub,.greet .when{text-shadow:0 1px 14px rgba(6,7,12,.9)}
+.greet h1{filter:drop-shadow(0 1px 10px rgba(6,7,12,.85))}
+
+/* ---------- The voice room, in Tonight's colours ---------- */
+.room{--glowc:#A9C8F0;color:#F4F1EA;
+  background:
+    radial-gradient(ellipse 70% 45% at 50% 58%,rgba(126,166,222,.20),transparent 70%),
+    radial-gradient(ellipse 120% 80% at 50% 0%,#141A3A 0%,#0A0D1E 55%,#05060C 100%)}
+.room::before,.room::after{opacity:.35;background:repeating-linear-gradient(90deg,#0E1430 0 14px,#18204A 14px 22px,#0A0F26 22px 34px)}
+.rm-top h2{font-family:var(--tn-display);font-style:normal;font-weight:300;font-size:1.5rem}
+.rm-ic{border-color:var(--sky-line)}
+.rm-ic:focus-visible,.rm-mic:focus-visible{outline-color:var(--sky)}
+/* the crystal: a clear glass rim so it reads as a ball, not a cloud */
+.rm-orb .orb-ui{border-radius:50%;
+  box-shadow:0 0 0 1.5px rgba(234,242,255,.5),inset 0 -14px 28px -10px rgba(12,18,48,.75),0 0 40px 4px rgba(169,200,240,.28)}
+.rm-reply{font-size:1.25rem;line-height:1.4;text-shadow:0 1px 12px rgba(5,6,12,.95)}
+.rm-mic{background:radial-gradient(circle at 35% 30%,#2B3C6E 0%,#16204A 55%,#0C1230 100%)!important;
+  box-shadow:0 0 0 2px var(--sky),0 0 26px 2px rgba(169,200,240,.4)!important;color:#EAF2FF}
+.rm-mic svg{stroke:#EAF2FF}
+.rm-hint,.rm-links button{color:var(--ink-2)}
+.rm-links button{text-decoration-color:var(--sky-line)}
+
+/* ---------- Deep space (2026-11-30): the sky gets depth ----------
+   A faint Milky Way across the screen, two nebula washes (moonlit blue and violet),
+   stars that twinkle at their own pace, and now and then a shooting star.
+   All decoration, all behind the content, all still for reduced motion. */
+.sky .milky{position:absolute;inset:-10%;pointer-events:none;
+  background:
+    radial-gradient(38% 30% at 78% 24%,rgba(120,110,200,.26),transparent 70%),
+    radial-gradient(42% 34% at 14% 66%,rgba(126,166,222,.2),transparent 70%),
+    linear-gradient(118deg,transparent 30%,rgba(169,200,240,.08) 40%,rgba(246,232,204,.12) 49%,rgba(169,200,240,.08) 58%,transparent 68%);
+  -webkit-mask-image:radial-gradient(75% 65% at 50% 40%,#000 40%,transparent 100%);
+  mask-image:radial-gradient(75% 65% at 50% 40%,#000 40%,transparent 100%)}
+/* star dust along the Milky Way */
+.sky .milky::after{content:"";position:absolute;inset:0;opacity:.8;
+  background-image:
+    radial-gradient(.8px .8px at 30% 62%,#fff,transparent 70%),radial-gradient(.8px .8px at 36% 55%,#fff,transparent 70%),
+    radial-gradient(.7px .7px at 41% 51%,#DCE8FA,transparent 70%),radial-gradient(.8px .8px at 47% 47%,#fff,transparent 70%),
+    radial-gradient(.7px .7px at 52% 42%,#FFF1D8,transparent 70%),radial-gradient(.8px .8px at 57% 38%,#fff,transparent 70%),
+    radial-gradient(.7px .7px at 63% 33%,#DCE8FA,transparent 70%),radial-gradient(.8px .8px at 68% 30%,#fff,transparent 70%),
+    radial-gradient(.6px .6px at 44% 52%,#fff,transparent 70%),radial-gradient(.6px .6px at 55% 44%,#fff,transparent 70%),
+    radial-gradient(.6px .6px at 33% 60%,#DCE8FA,transparent 70%),radial-gradient(.6px .6px at 61% 37%,#fff,transparent 70%),
+    radial-gradient(.6px .6px at 49% 50%,#fff,transparent 70%),radial-gradient(.6px .6px at 39% 58%,#fff,transparent 70%)}
+.sky .twinkle,.sky .twinkle::after{position:absolute;inset:0;pointer-events:none;
+  background-image:
+    radial-gradient(1.6px 1.6px at 8% 22%,#fff,transparent 70%),radial-gradient(1.4px 1.4px at 86% 12%,#DCE8FA,transparent 70%),
+    radial-gradient(1.8px 1.8px at 64% 58%,#fff,transparent 70%),radial-gradient(1.4px 1.4px at 22% 84%,#FFF1D8,transparent 70%),
+    radial-gradient(1.5px 1.5px at 93% 70%,#fff,transparent 70%),radial-gradient(1.3px 1.3px at 40% 30%,#DCE8FA,transparent 70%);
+  animation:twinkle 4.6s ease-in-out infinite alternate}
+.sky .twinkle::after{content:"";animation-duration:6.3s;animation-delay:-2s;
+  background-image:
+    radial-gradient(1.5px 1.5px at 16% 46%,#fff,transparent 70%),radial-gradient(1.7px 1.7px at 74% 36%,#FFF1D8,transparent 70%),
+    radial-gradient(1.3px 1.3px at 52% 9%,#DCE8FA,transparent 70%),radial-gradient(1.5px 1.5px at 81% 90%,#fff,transparent 70%),
+    radial-gradient(1.4px 1.4px at 31% 68%,#fff,transparent 70%)}
+@keyframes twinkle{0%{opacity:.25}55%{opacity:1}100%{opacity:.5}}
+/* a shooting star, about every twenty seconds, high in the sky */
+.sky .meteor{position:absolute;top:9%;left:72%;width:130px;height:1.5px;border-radius:2px;opacity:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(220,232,250,0),rgba(220,232,250,.9) 85%,#fff);
+  transform:rotate(155deg);transform-origin:right center;animation:meteor 21s linear infinite 6s}
+@keyframes meteor{0%,93%{opacity:0;translate:0 0}94%{opacity:1}100%{opacity:0;translate:-46vw 22vw}}
+@media (prefers-reduced-motion:reduce){.sky .twinkle,.sky .twinkle::after{animation:none;opacity:.7}.sky .meteor{display:none}}
+
+/* ---------- The sky band: the zodiac, live, under the header ----------
+   Every screen opens on the real sky: the twelve signs as one line, the Sun in the
+   middle, the Moon and planets where they are right now. Tap for the positions. */
+.skyband{display:block;width:100%;max-width:40rem;margin:-.15rem auto .35rem;padding:.1rem 1.25rem .35rem;
+  background:none;border:0;color:var(--ink-3);font:inherit;cursor:pointer;text-align:left;position:relative;z-index:2;
+  -webkit-tap-highlight-color:transparent}
+.skyband[hidden]{display:none}
+.skyband svg{display:block;width:100%;height:auto;overflow:visible}
+.skyband .ecl{stroke:rgba(169,200,240,.5);stroke-width:1}
+.skyband .tk{stroke:rgba(169,200,240,.4);stroke-width:.8}
+.skyband .tk.big{stroke:rgba(246,232,204,.6);stroke-width:1}
+.skyband .sg{font-family:'Noto Sans Symbols 2','Segoe UI Symbol','Apple Symbols',var(--tn-text);font-size:11px;fill:rgba(207,205,218,.7);text-anchor:middle}
+.skyband .sg.sun{fill:#F2B27A}
+.skyband .sg.moon{fill:var(--sky)}
+.skyband .pt{fill:var(--sky)}
+.skyband .pt.sun{fill:#FFE9C2}
+.skyband .pt.moon{fill:#F6E8CC}
+.skyband .halo{fill:rgba(242,178,122,.22);filter:blur(2px)}
+.skyband .pg{font-family:'Noto Sans Symbols 2','Segoe UI Symbol','Apple Symbols',var(--tn-text);font-size:12.5px;fill:var(--ink);text-anchor:middle}
+.skyband .pg.sun{fill:#F8C48E;font-size:14px}
+.skyband .pg.moon{fill:#F6E8CC;font-size:14px}
+.skyband .pg.rx{fill:#F2B27A}
+.skyband .cap{display:block;margin-top:.15rem;font-size:.6875rem;letter-spacing:.06em;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skyband .cap b{font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sky);font-size:.625rem}
+.skyband .cap i{font-style:normal;color:#F2B27A}
+.skyband:hover .ecl{stroke:rgba(169,200,240,.6)}
+.skyband:focus-visible{outline:2px solid var(--sky);outline-offset:2px;border-radius:12px}
+/* the Sun drifts a degree a day, the Moon thirteen: let the band settle in, not pop */
+.skyband:not([hidden]) svg{animation:bandin 1.2s var(--ease,ease) both}
+@keyframes bandin{from{opacity:0;transform:translateY(-3px)}}
+/* the room covers it; the band only belongs on the main screens */
+body:has(.room:not([hidden])) .skyband{visibility:hidden}
+
+/* labels get a tiny orbit instead of a plain dot */
+.oneline .k::before{background:radial-gradient(circle,var(--sky) 0 30%,transparent 34% 56%,rgba(169,200,240,.7) 60% 70%,transparent 74%);
+  width:.75rem;height:.75rem;box-shadow:none}
+
+/* the sign-in orbit wears the new logo: cream star, moonlit-blue ring, an apricot and a blue planet */
+#vAuth .orbit use{fill:#F6E8CC;filter:drop-shadow(0 0 14px rgba(246,232,204,.45))}
+#vAuth .orbit .ring:not([stroke-dasharray]){stroke:rgba(169,200,240,.75);stroke-width:1.6}
+#vAuth .orbit .ring[stroke-dasharray]{stroke:rgba(169,200,240,.45)}
+#vAuth .orbit .spin:not(.rev) circle{fill:#F2B27A;r:5}
+#vAuth .orbit .spin.rev circle{fill:var(--sky)}
+
+/* ---------- Sparkles on the writing (2026-11-30) ----------
+   1. Headlines: one moonlight sweep through the letters as they arrive, then still.
+   2. The emphasised word (a name, "them", "people"): a slow shimmer, and small
+      four-point stars, our logo's star, twinkling in and out around it (sparkle.js).
+   3. Today's line ends on a star that glints now and then.
+   The text itself stays solid and sharp; nothing sits on top of a letter. */
+.hero,.greet h1,.mhead,.rd-name,.pl-hero h2,.oneline blockquote{
+  background:linear-gradient(100deg,var(--ink) 0 40%,#FFFFFF 47%,#DCE8FA 53%,var(--ink) 60% 100%);
+  background-size:300% 100%;background-position:0 0;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:moonsweep 2.4s cubic-bezier(.3,.6,.2,1) .2s both}
+@keyframes moonsweep{from{background-position:100% 0}to{background-position:0 0}}
+/* when the view is shown again, sweep again */
+.view.on :is(.hero,.mhead,.rd-name,.pl-hero h2,.oneline blockquote,.greet h1){animation-name:moonsweep}
+
+em.sparkly{position:relative;font-style:normal;
+  background:linear-gradient(100deg,var(--sky) 0 30%,#E4EEFC 41%,#FFFFFF 50%,#E4EEFC 59%,var(--sky) 70% 100%);
+  background-size:260% 100%;background-position:0 0;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shimmer 6s ease-in-out 1.2s infinite}
+@keyframes shimmer{0%,45%{background-position:0 0}85%,100%{background-position:100% 0}}
+.spk{position:absolute;left:calc(var(--x) * 100%);top:calc(var(--y) * 100%);width:var(--s);height:var(--s);
+  margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2);pointer-events:none;opacity:0;overflow:visible;
+  filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px currentColor) drop-shadow(0 0 14px rgba(169,200,240,.7));
+  animation:spk var(--d) ease-in-out var(--w) infinite}
+.spk path{fill:currentColor}
+.spk-box{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+@keyframes spk{0%{opacity:0;transform:scale(.1) rotate(0)}12%{opacity:1;transform:scale(1.15) rotate(25deg)}
+  20%{opacity:.9;transform:scale(.9) rotate(45deg)}32%{opacity:0;transform:scale(.2) rotate(80deg)}100%{opacity:0;transform:scale(.1) rotate(80deg)}}
+/* zero width and not atomic, so it can never wrap onto a line of its own */
+.spk-end{display:inline;position:relative}
+.spk-end .spk{left:.32em;top:-.62em}
+@media (prefers-reduced-motion:reduce){
+  .hero,.greet h1,.mhead,.rd-name,.pl-hero h2,.oneline blockquote,em.sparkly{animation:none}
+}
