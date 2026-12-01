@@ -57,3 +57,9 @@ def test_sparkles_are_decoration_only():
     css = (root / "tonight.css").read_text()
     assert "prefers-reduced-motion:reduce" in css.split("Sparkles on the writing")[1]
     assert "/static/sparkle.js" in (root / "index.html").read_text()
+
+
+def test_your_own_messages_are_readable():
+    # the Tonight bubble is cream moonlight: its text must be night ink, not near-white
+    css = (pathlib.Path(__file__).parent.parent / "app" / "static" / "tonight.css").read_text()
+    assert ".msg.user{color:#141526" in css

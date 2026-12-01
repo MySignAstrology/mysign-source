@@ -103,6 +103,9 @@ button.primary{background:var(--glow-deep);color:#141526;border-radius:999px;fon
 button.primary:not(:disabled):hover{box-shadow:0 0 0 1px rgba(255,255,255,.35) inset,0 18px 40px -12px rgba(246,232,204,.7)}
 button.ghost,.pill{border-radius:999px;border-color:var(--rule-2);background:rgba(255,255,255,.06);color:var(--ink)}
 .msg.paywall .plans .annual{background:var(--accent-2);color:#141526}
+/* your own messages sit on the cream moonlight, so they read in night ink (near-white text there was unreadable) */
+.msg.user{color:#141526;box-shadow:0 0 0 1px rgba(255,255,255,.25) inset,0 12px 26px -14px rgba(246,232,204,.45)}
+.msg.user a{color:#141526}
 
 /* ---------- Tab bar ---------- */
 .tabbar{background:color-mix(in srgb,#06070C 88%,transparent);border-color:var(--rule)}

@@ -176,7 +176,7 @@ def shell(title, description, path, image, body, ld, track):
 <link rel="stylesheet" href="/fonts/fonts.css?v=2">
 <link rel="stylesheet" href="/brand.css?v=6">
 <style>{STYLE}</style>
-<link rel="stylesheet" href="/static/tonight.css?v=9">
+<link rel="stylesheet" href="/static/tonight.css?v=10">
 <link rel="stylesheet" href="/static/web.css?v=5">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 </head>
