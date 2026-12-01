@@ -103,6 +103,7 @@ def test_router_keeps_repeated_params():
     ("/ig", "/ig.html"),
     ("/ig/", "/ig.html"),
     ("/check", "/check.html"),
+    ("/2027", "/2027.html"),
     ("/gifts", "/gifts/index.html"),
     ("/gifts/", "/gifts/index.html"),
     ("/gifts/scorpio", "/gifts/scorpio.html"),
@@ -302,10 +303,10 @@ def test_staging_serves_static_from_s3_and_dynamic_from_lambda(synth):
     d = _dist(t)
     assert d["Aliases"] == ["staging.mysignapp.com"]
     by_path = {b["PathPattern"]: b for b in d["CacheBehaviors"]}
-    assert set(by_path) == {"/api/*", "/bt/*", "/ops*", "/couples*", "/e", "/static/*", "/sw.js",
+    assert set(by_path) == {"/api/*", "/bt/*", "/q/*", "/ops*", "/couples*", "/e", "/static/*", "/sw.js",
                             "/manifest.webmanifest"}
     lambda_origin = by_path["/api/*"]["TargetOriginId"]
-    assert {by_path[p]["TargetOriginId"] for p in ("/bt/*", "/ops*", "/couples*", "/e")} == {lambda_origin}
+    assert {by_path[p]["TargetOriginId"] for p in ("/bt/*", "/q/*", "/ops*", "/couples*", "/e")} == {lambda_origin}
     s3_origin = d["DefaultCacheBehavior"]["TargetOriginId"]
     assert s3_origin != lambda_origin
     assert {by_path[p]["TargetOriginId"] for p in ("/static/*", "/sw.js")} == {s3_origin}

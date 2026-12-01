@@ -16,7 +16,7 @@ async function violations(page) {
   }).join(' | '));
 }
 
-const PAGES = ['/', '/ig', '/check', '/accuracy', '/privacy', '/terms', '/refunds', '/support', '/cookies', '/shop', '/couples', '/gifts', '/gifts/scorpio'];
+const PAGES = ['/', '/ig', '/check', '/2027', '/accuracy', '/privacy', '/terms', '/refunds', '/support', '/cookies', '/shop', '/couples', '/gifts', '/gifts/scorpio'];
 for (const scheme of ['light', 'dark']) {
   for (const path of PAGES) {
     test(`${path} has no WCAG A/AA failures (${scheme})`, async ({ page }) => {

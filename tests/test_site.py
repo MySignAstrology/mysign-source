@@ -272,13 +272,13 @@ def test_every_font_face_has_its_file_and_its_licence():
 
 def test_robots_and_sitemap():
     robots = (SITE / "robots.txt").read_text()
-    for rule in ("Disallow: /app", "Disallow: /api/", "Disallow: /ops", "Disallow: /bt/"):
+    for rule in ("Disallow: /app", "Disallow: /api/", "Disallow: /ops", "Disallow: /bt/", "Disallow: /q/"):
         assert rule in robots
     assert "Sitemap: https://mysignapp.com/sitemap.xml" in robots
     locs = re.findall(r"<loc>https://mysignapp\.com(/[^<]*)</loc>",
                       (SITE / "sitemap.xml").read_text())
     core = [x for x in locs if not x.startswith(("/couples", "/gifts"))]
-    assert sorted(core) == ["/", "/accuracy", "/check", "/cookies", "/privacy", "/refunds", "/support", "/terms"]
+    assert sorted(core) == ["/", "/2027", "/accuracy", "/check", "/cookies", "/privacy", "/refunds", "/support", "/terms"]
     # Every celebrity couple page, written by tools/couples_build.py.
     from engine import couples
     assert sorted(x for x in locs if x.startswith("/couples")) == sorted(

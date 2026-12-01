@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your 2027, from your real birth chart — My Sign</title>
+<meta name="description" content="Enter your birthday and get the three dates that matter for you in 2027, from real planetary positions checked against NASA. Free, no sign-up, nothing saved.">
+<link rel="canonical" href="https://mysignapp.com/2027">
+<meta name="theme-color" content="#090B17">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-title" content="My Sign">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="My Sign">
+<meta property="og:url" content="https://mysignapp.com/2027">
+<meta property="og:title" content="Your 2027, from your real chart">
+<meta property="og:description" content="One birthday. Three dates that matter for you in 2027, from planets checked against NASA. No sign-up.">
+<meta property="og:image" content="https://mysignapp.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="My Sign — the sky, read against your own life, and remembered.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Your 2027, from your real chart">
+<meta name="twitter:description" content="One birthday. Three dates that matter for you in 2027, from planets checked against NASA. No sign-up.">
+<meta name="twitter:image" content="https://mysignapp.com/og.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<script src="/sky.js?v=2"></script>
+<link rel="stylesheet" href="/fonts/fonts.css?v=2">
+<link rel="stylesheet" href="/brand.css?v=6">
+<style>
+/* Page layout only. Colours, type, buttons, fields, glass: brand.css. */
+html{scroll-behavior:smooth;scroll-padding-top:5rem}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.page{position:relative;z-index:2}
+.wrap{width:100%;max-width:72rem;margin:0 auto;padding:0 1.25rem}
+.skip{position:absolute;left:1rem;top:-4rem;z-index:100;background:var(--surface-solid);color:var(--ink);
+  padding:.6rem 1rem;border-radius:var(--r-pill);border:1px solid var(--rule-2)}
+.skip:focus{top:1rem}
+
+/* header: clear at the top, frosted once content scrolls under it (as the app) */
+.top{position:sticky;top:0;z-index:20;border-bottom:1px solid transparent;
+  transition:background .3s,border-color .3s,backdrop-filter .3s}
+.top.scrolled{background:color-mix(in srgb,var(--s0) 80%,transparent);border-bottom-color:var(--rule);
+  -webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}
+.top .wrap{display:flex;align-items:center;gap:.6rem;padding-top:calc(.8rem + env(safe-area-inset-top));padding-bottom:.75rem}
+.top nav{margin-left:auto;display:flex;align-items:center;gap:.4rem}
+.top nav .ghost{min-height:2.75rem;padding:.4rem 1rem}
+.top .navlink{display:none;font-size:.875rem;font-weight:500;color:var(--ink-2);text-decoration:none;padding:.5rem .75rem;border-radius:var(--r-pill)}
+.top .navlink:hover{color:var(--ink)}
+.top .startsm{display:none}
+
+main{padding:1.2rem 0 4rem}
+h1{font-family:var(--head);font-weight:500;font-size:clamp(2.5rem,11vw,4.5rem);line-height:.98;letter-spacing:-.02em;margin:.6rem 0 .8rem;text-wrap:balance}
+h1 em,h2 em{font-style:italic;padding-right:.06em;background:var(--text-glow);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:1.0625rem;color:var(--ink-2);max-width:32rem;margin:0 0 1.2rem;text-wrap:pretty}
+.col{max-width:30rem}
+.got{padding:.9rem 1.1rem;margin:0 0 1.2rem;font-size:.9375rem;line-height:1.4}
+.got[hidden]{display:none}
+.got b{font-family:var(--display);font-weight:400;font-size:1.25rem}
+.got small{display:block;color:var(--ink-2);margin-top:.15rem}
+.chk{padding:1.15rem 1.25rem .9rem}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.7rem;align-items:end}
+@media (max-width:22rem){.row{grid-template-columns:minmax(0,1fr);gap:0}}
+.row input{min-width:0;width:100%;box-sizing:border-box}
+/* Half a phone's width: the year must not clip behind the calendar icon. */
+.row input[type=date]{padding-left:.6rem;padding-right:.5rem}
+.chk label,.chk legend{display:block}
+.chk .field{margin-bottom:.8rem}
+.chk .err:empty{display:none}
+.chk .hint{text-align:center;margin:.6rem 0 .1rem}
+.kinds{border:0;margin:0 0 .9rem;padding:0}
+.kinds legend{padding:0;margin-bottom:.4rem;font-size:.875rem;color:var(--ink-2)}
+.kinds div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+.kinds input{position:absolute;opacity:0;width:1px;height:1px}
+.kinds label{display:flex;align-items:center;justify-content:center;min-height:2.75rem;border:1px solid var(--rule-2);border-radius:var(--r-pill);font-size:.875rem;font-weight:600;color:var(--ink-2);cursor:pointer}
+.kinds input:checked + label{background:var(--accent-wash);border-color:var(--accent);color:var(--ink)}
+.kinds input:focus-visible + label{outline:2px solid var(--accent);outline-offset:2px}
+.res{margin-top:1.4rem}
+.res[hidden]{display:none}
+.res h2{font-family:var(--head);font-style:italic;font-weight:500;font-size:1.6rem;margin:0;text-align:center;overflow-wrap:anywhere}
+.res h2:focus{outline:none}
+.score{padding:1.4rem 1.25rem 1.2rem;text-align:center}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:clamp(5rem,28vw,7rem);line-height:1;margin:.5rem 0 .2rem;color:var(--accent)}
+.band{font-family:var(--mono);font-size:.8125rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-2);margin:0}
+.ln{font-family:var(--flair);font-style:italic;font-size:1.5rem;line-height:1.18;margin:.8rem 0 .6rem;text-wrap:balance}
+.rng,.sn{font-size:.875rem;color:var(--ink-2);margin:.3rem 0 0;text-wrap:pretty}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.8rem}
+.acts .ghost{min-height:2.75rem;font-size:.875rem;padding:.4rem .6rem}
+.acts .primary{grid-column:1/-1}
+.shared{min-height:1.2rem;margin:.5rem 0 0;font-size:.875rem;color:var(--ink-2);text-align:center;overflow-wrap:anywhere}
+.dims{list-style:none;margin:.8rem 0 0;padding:1rem 1.25rem;display:grid;gap:.75rem}
+.dims .t{display:flex;justify-content:space-between;gap:.6rem;font-size:.9375rem;font-weight:600}
+.dims .t span{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.dims small{display:block;font-size:.8125rem;color:var(--ink-3)}
+.bar{height:4px;border-radius:2px;background:var(--rule);margin:.3rem 0;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.why{list-style:none;margin:.8rem 0 0;padding:0;display:grid;gap:.6rem}
+.why li{padding:1rem 1.25rem}
+.why .lab{margin:0 0 .3rem;font-size:.75rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.why q{display:block;font-family:var(--flair);font-style:italic;font-size:1.25rem;line-height:1.22;quotes:none;text-wrap:pretty}
+.why small{display:block;margin-top:.35rem;font-size:.8125rem;color:var(--ink-3)}
+.save{padding:1.3rem 1.25rem;margin-top:.8rem}
+.save h3{font-family:var(--head);font-weight:500;font-size:1.6rem;line-height:1.15;margin:0 0 .5rem}
+.save p{margin:0 0 .9rem;color:var(--ink-2);font-size:.9375rem;text-wrap:pretty}
+.again{display:block;margin:1rem auto 0}
+.fun{margin:1rem 0 0;font-size:.8125rem;color:var(--ink-3);text-align:center}
+
+/* the start sheet: a native <dialog>, a bottom sheet on phones, centred above */
+dialog.start{padding:0;border:0;background:transparent;color:var(--ink);width:100%;max-width:100%;max-height:100dvh;
+  margin:auto 0 0;overflow:visible}
+dialog.start::backdrop{background:rgba(8,4,6,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fade .25s var(--ease) both}
+dialog.start .sheet{position:relative;margin:0 auto;max-height:calc(100dvh - 1rem);overflow-y:auto;padding-top:1.6rem}
+dialog.start .x{position:absolute;right:.7rem;top:.7rem;width:2.75rem;height:2.75rem;display:grid;place-items:center;
+  background:none;border:0;border-radius:50%;color:var(--ink-2);cursor:pointer}
+dialog.start .x:hover{background:var(--accent-wash);color:var(--ink)}
+dialog.start .x:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+dialog.start .x svg{width:1.1rem;height:1.1rem;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round}
+dialog.start .mk{width:2rem;height:2rem;display:block;margin:0 0 .9rem;filter:drop-shadow(0 0 8px rgba(230,200,150,.5))}
+dialog.start h2{font-size:2.3rem;margin:0 0 .45rem}
+dialog.start [hidden]{display:none!important}
+dialog.start .resend{margin:-.4rem 0 1rem;font-size:.8125rem;color:var(--ink-3)}
+dialog.start .fine{font-size:.75rem;color:var(--ink-3);margin:1rem 0 0;text-align:center}
+dialog.start .fine a{color:var(--ink-2)}
+dialog.start .status{min-height:0;margin:0}
+
+.yr{padding:1.3rem 1.25rem 1.1rem}
+.yr .sg{font-family:var(--mono);font-size:.8125rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-2);margin:0 0 .2rem;text-align:center}
+.yr .cusp{font-size:.8125rem;color:var(--ink-3);text-align:center;margin:.2rem 0 0}
+.mo{list-style:none;margin:.9rem 0 0;padding:0;display:grid;gap:1rem}
+.mo li{border-top:1px solid var(--rule);padding-top:.9rem}
+.mo .d{font-family:var(--mono);font-size:.8125rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0}
+.mo h3{font-family:var(--head);font-weight:500;font-size:1.5rem;line-height:1.15;margin:.25rem 0 .3rem}
+.mo p{margin:0;color:var(--ink-2);font-size:.9375rem;text-wrap:pretty}
+.mo small{display:block;margin-top:.3rem;color:var(--ink-3);font-size:.8125rem}
+.alt{display:block;text-align:center;margin:1rem 0 0;font-size:.9375rem}
+@media (min-width:40rem){
+  .wrap{padding:0 2rem}
+  .top .startsm{display:inline-flex}
+  dialog.start{margin:auto;width:30rem}
+  dialog.start .sheet{border-radius:26px;border-bottom:1px solid var(--rule-2);padding:2rem 1.75rem 1.6rem;animation:rise .4s var(--ease) both}
+  dialog.start .sheet::before{display:none}
+}
+@media (min-width:60rem){.top .navlink{display:inline-block}}
+</style>
+<script src="/static/inapp.js"></script><link rel="stylesheet" href="/static/tonight.css?v=10">
+<link rel="stylesheet" href="/static/web.css?v=5">
+</head>
+<body data-page="year">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="ms-brass" x1="0" y1="0" x2=".35" y2="1">
+    <stop offset="0" stop-color="#EFC97E"/><stop offset=".55" stop-color="#D9A94E"/>
+    <stop offset="1" stop-color="#B8842C"/></linearGradient>
+  <linearGradient id="ms-rose" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#E6CFA8"/><stop offset=".5" stop-color="#E7A79C"/>
+    <stop offset="1" stop-color="#B4485C"/></linearGradient>
+  <symbol id="ms-star" viewBox="0 0 120 120"><path d="M 60 3 C 61.27 52.02, 66.86 58.52, 109 60 C 66.86 61.48, 61.27 67.98, 60 117 C 58.73 67.98, 53.14 61.48, 11 60 C 53.14 58.52, 58.73 52.02, 60 3 Z"/></symbol>
+  <symbol id="ms-glint" viewBox="0 0 120 120"><path d="M 97 10 C 97.4 24.62, 99.17 26.56, 112.5 27 C 99.17 27.44, 97.4 29.38, 97 44 C 96.6 29.38, 94.83 27.44, 81.5 27 C 94.83 26.56, 96.6 24.62, 97 10 Z"/></symbol>
+</defs></svg>
+<div class="sky" aria-hidden="true"><div class="milky"></div><div class="haze"></div><div class="twinkle"></div><i class="meteor"></i><div class="orb"><i></i></div></div><div class="grain" aria-hidden="true"></div>
+
+<div class="page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="lockup" href="/" aria-label="My Sign, home">
+      <svg class="mark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="36" fill="none" stroke="#A9C8F0" stroke-width="5"/><path d="M60 28C61.1 54.5 65.5 58.9 92 60C65.5 61.1 61.1 65.5 60 92C58.9 65.5 54.5 61.1 28 60C54.5 58.9 58.9 54.5 60 28Z" fill="#F6E8CC"/><circle cx="85.5" cy="34.5" r="9" fill="#F2B27A"/><circle cx="34.5" cy="85.5" r="6.5" fill="#A9C8F0"/></svg>
+      <span class="brand">My&nbsp;Sign</span>
+    </a>
+    <nav aria-label="Primary">
+      <a class="navlink" href="/accuracy">Accuracy</a>
+      <a class="navlink" href="/shop" data-track="shop_open">Shop</a>
+      <button class="ghost" type="button" data-open="signin" data-track="signin_open">Sign in</button>
+      <button class="ghost startsm" type="button" data-open="start" data-track="start_open">Start</button>
+    </nav>
+  </div>
+</header>
+<button type="button" class="skyband" id="skyBand" hidden><svg viewBox="0 0 360 64" aria-hidden="true"></svg><span class="cap"></span></button>
+
+
+<main id="main">
+  <div class="wrap"><div class="col">
+    <h1 id="h-year">Your <em>2027,</em> from your real chart.</h1>
+    <p class="lede">One birthday. The three dates that matter most for you next year, from where the planets will really be, <a href="/accuracy">checked against NASA</a>. No sign-up.</p>
+    <form class="chk card" id="yf" novalidate>
+      <div class="field"><label for="yDate">Your birthday</label><input type="date" id="yDate" autocomplete="bday"></div>
+      <button class="primary" type="submit" id="yGo" data-track="year_submit">Show my 2027</button>
+      <p class="err" id="yErr" role="alert"></p>
+      <p class="hint">No sign-up. We don’t save your birthday. For people 18 and over. <a href="/privacy">Privacy</a>.</p>
+    </form>
+
+    <section class="res" id="res" data-section="year_result" aria-labelledby="rHead" hidden>
+      <div class="yr card">
+        <h2 id="rHead" tabindex="-1">Your 2027</h2>
+        <p class="sg" id="rSign"></p>
+        <p class="cusp" id="rCusp" hidden>Born on a cusp: your exact birth time in the app settles which side.</p>
+        <ul class="mo" id="rMo"></ul>
+      </div>
+      <div class="acts">
+        <button class="primary" type="button" id="rPost" data-track="year_post">Post my 2027 to my story</button>
+        <button class="ghost" type="button" id="rSend" data-track="year_send">Send it to a friend</button>
+        <a class="ghost" href="/check" id="rCheck" data-track="year_to_check">Check us two</a>
+      </div>
+      <p class="shared" id="rShared" role="status"></p>
+      <div class="save card">
+        <h3>Now get all of 2027, day by day.</h3>
+        <p>Add your birth time and city for your houses and Moon, every transit that touches you, and an astrologer that remembers what you told her. Free account.</p>
+        <button class="primary" type="button" id="rSave" data-track="year_save">Get my full 2027</button>
+      </div>
+      <button class="link again" type="button" id="rAgain" data-track="year_again">Try another birthday</button>
+      <p class="fun">For fun and reflection. Nothing here decides how your year goes.</p>
+    </section>
+  </div></div>
+</main>
+
+
+<footer>
+  <div class="wrap">
+    <a class="lockup" href="/" aria-label="My Sign, home">
+      <svg class="mark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="36" fill="none" stroke="#A9C8F0" stroke-width="5"/><path d="M60 28C61.1 54.5 65.5 58.9 92 60C65.5 61.1 61.1 65.5 60 92C58.9 65.5 54.5 61.1 28 60C54.5 58.9 58.9 54.5 60 28Z" fill="#F6E8CC"/><circle cx="85.5" cy="34.5" r="9" fill="#F2B27A"/><circle cx="34.5" cy="85.5" r="6.5" fill="#A9C8F0"/></svg>
+      <span class="brand">My&nbsp;Sign</span>
+    </a>
+    <nav aria-label="Footer">
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/refunds">Refunds</a>
+      <a href="/support">Support</a>
+      <a href="/cookies">Cookies</a>
+      <a href="/accuracy">Accuracy</a>
+      <a href="/shop">Shop</a>
+      <a href="mailto:support@mysignapp.com">support@mysignapp.com</a>
+    </nav>
+    <p class="fine">© <span id="yr">2026</span> XII Studios LLC, Sunny Isles Beach, Florida. My Sign is for reflection and entertainment. It is not medical, legal, financial or psychological advice, and it is not a crisis service.</p>
+  </div>
+</footer>
+
+
+<!-- ============ the start sheet ============ -->
+<dialog class="start" id="start" aria-labelledby="sTitle" aria-describedby="sLede">
+  <form class="sheet" id="sForm" novalidate>
+    <button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <svg class="mk" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="36" fill="none" stroke="#A9C8F0" stroke-width="5"/><path d="M60 28C61.1 54.5 65.5 58.9 92 60C65.5 61.1 61.1 65.5 60 92C58.9 65.5 54.5 61.1 28 60C54.5 58.9 58.9 54.5 60 28Z" fill="#F6E8CC"/><circle cx="85.5" cy="34.5" r="9" fill="#F2B27A"/><circle cx="34.5" cy="85.5" r="6.5" fill="#A9C8F0"/></svg>
+    <h2 id="sTitle">Make your <em>chart.</em></h2>
+    <p id="sLede">Enter your email and we’ll send you a six-digit code. There’s no password to forget or leak.</p>
+    <div id="sStep1">
+      <div class="field">
+        <label for="sId" id="sIdLabel">Email</label>
+        <input type="text" id="sId" name="id" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"
+               placeholder="you@example.com" aria-describedby="sIdHint">
+        <p class="hint" id="sIdHint" aria-live="polite"></p>
+      </div>
+    </div>
+    <div id="sStep2" hidden>
+      <p class="sent" id="sSent"></p>
+      <div class="field">
+        <label for="sCode">Six-digit code</label>
+        <input type="text" id="sCode" name="code" class="code-input" inputmode="numeric" autocomplete="one-time-code"
+               maxlength="6" pattern="[0-9]{6}" placeholder="000000">
+      </div>
+      <p class="resend"><button class="link" type="button" id="sResend">Send a new code</button> <span id="sWait"></span></p>
+    </div>
+    <button class="primary" type="submit" id="sGo" disabled data-track="start_submit">Send me a code</button>
+    <p class="err" id="sErr" role="alert"></p>
+    <p class="hint status" id="sStatus" role="status"></p>
+    <div class="devcode" id="devCode" hidden></div>
+    <p class="fine">By continuing you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
+  </form>
+</dialog>
+
+<script>
+/* Your 2027. POST /api/year takes the date and keeps nothing; the card is a
+   POST too, so the birthday never sits in a URL. */
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var form = $('#yf'), err = $('#yErr'), go = $('#yGo'), res = $('#res'), last = null, date = null;
+  function say(t){ $('#rShared').textContent = t; }
+  function counted(){ fetch('/api/year/shared', {method: 'POST', credentials: 'same-origin'}).catch(function(){}); }
+  function day(m){
+    var d = new Date(m.date + 'T12:00:00Z');
+    return (m.around ? 'around ' : '') + d.toLocaleDateString('en-GB', {day: 'numeric', month: 'long', timeZone: 'UTC'});
+  }
+  function png(svg){
+    return new Promise(function(ok, no){
+      var url = URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'})), img = new Image();
+      img.onload = function(){
+        var c = document.createElement('canvas');
+        c.width = 1080; c.height = 1920;
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function(b){ b ? ok(b) : no(new Error('no image')); }, 'image/png');
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); no(new Error('no image')); };
+      img.src = url;
+    });
+  }
+  function saveCard(file){
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = file.name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
+    say('Card saved. Post it from your photos.');
+  }
+  function post(){
+    counted();
+    fetch('/api/year/card.svg', {method: 'POST', credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json'}, body: JSON.stringify({date: date})})
+      .then(function(r){ if (!r.ok) throw new Error('no card'); return r.text(); })
+      .then(png)
+      .then(function(b){
+        var file = new File([b], 'my-' + last.year + '.png', {type: 'image/png'});
+        if (navigator.canShare && navigator.canShare({files: [file]})) {
+          return navigator.share({files: [file], title: 'My ' + last.year}).catch(function(e){
+            if (e && e.name === 'NotAllowedError') return saveCard(file);
+            throw e;
+          });
+        }
+        saveCard(file);
+      })
+      .catch(function(e){ if (!e || e.name !== 'AbortError') say('Couldn’t make the card. Try again?'); });
+  }
+  function send(){
+    counted();
+    var url = location.origin + '/' + last.year,
+        text = 'My ' + last.year + ' from my real chart: ' + last.moments[0].title.toLowerCase() + ', ' + day(last.moments[0]) + '. Yours:';
+    if (navigator.share) {
+      navigator.share({title: 'My Sign', text: text, url: url}).catch(function(){});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(text + ' ' + url).then(function(){ say('Link copied.'); }, function(){ say(url); });
+    } else say(url);
+  }
+  function show(r){
+    last = r;
+    $('#rHead').textContent = 'Your ' + r.year;
+    $('#rSign').textContent = r.sign + ' Sun';
+    $('#rCusp').hidden = r.sign_certain;
+    var ul = $('#rMo'); ul.textContent = '';
+    r.moments.forEach(function(m){
+      var li = document.createElement('li'), d = document.createElement('p'), h = document.createElement('h3'),
+          p = document.createElement('p');
+      d.className = 'd'; d.textContent = day(m);
+      h.textContent = m.title; p.textContent = m.line;
+      li.append(d, h, p);
+      if (m.also && m.also.length) {
+        var sm = document.createElement('small');
+        sm.textContent = 'And again ' + m.also.map(function(a){ return day({date: a, around: m.around}); }).join(', ') + '.';
+        li.append(sm);
+      }
+      ul.append(li);
+    });
+    say('');
+    form.hidden = true; res.hidden = false;
+    res.scrollIntoView({block: 'start'});
+    $('#rHead').focus({preventScroll: true});
+  }
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    err.textContent = '';
+    var d = $('#yDate').value;
+    if (!d) { err.textContent = 'Add your birthday first.'; $('#yDate').focus(); return; }
+    go.disabled = true; go.textContent = 'Reading the sky…';
+    fetch('/api/year', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({date: d})})
+      .then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(j){
+          if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'That didn’t work. Try again?');
+          return j;
+        });
+      })
+      .then(function(r){ date = d; show(r); })
+      .catch(function(x){ err.textContent = x instanceof TypeError ? 'That didn’t work. Try again?' : x.message; })
+      .then(function(){ go.disabled = false; go.textContent = 'Show my 2027'; });
+  });
+  $('#rPost').addEventListener('click', post);
+  $('#rSend').addEventListener('click', send);
+  $('#rSave').addEventListener('click', function(){
+    var btn = this;
+    fetch('/api/state', {credentials: 'same-origin'}).then(function(r){ return r.ok ? r.json() : {}; })
+      .catch(function(){ return {}; }).then(function(st){
+        if (st.signed_in) location.assign('/app');
+        else if (window.MsStart) window.MsStart.open('start', btn);
+      });
+  });
+  $('#rAgain').addEventListener('click', function(){
+    res.hidden = true; form.hidden = false; form.reset(); last = null; date = null;
+    form.scrollIntoView({block: 'center'});
+    $('#yDate').focus({preventScroll: true});
+  });
+})();
+</script>
+<script src="/consent.js?v=2" defer></script>
+<script src="/track.js?v=2" defer></script>
+<script src="/site.js?v=4" defer></script>
+<script src="/static/skyband.js?v=3" defer></script>
+<script src="/static/sparkle.js?v=5" defer></script>
+</body>
+</html>

@@ -1820,6 +1820,7 @@ button.ghost,.pill{background:transparent}
 #cOpen::after{content:"+";display:block;position:static;inset:auto;transform:none;background:none;z-index:auto;
   font-family:var(--sans);font-style:normal;font-size:1.4rem;color:var(--accent-2)}
 #cOpen:not(:disabled):hover{filter:none;background:var(--accent-wash)}
+.askbtn{margin:0 0 .9rem}
 .pminor{display:flex;flex-wrap:wrap;gap:0 1.4rem;margin:-.2rem 0 .3rem}
 .pminor .invitebtn{width:auto;margin:0;padding:.2rem 0;border:0;border-radius:0;background:none;font-size:.9375rem;
   text-decoration:underline;text-decoration-color:var(--rule-2);text-underline-offset:.3em;text-decoration-thickness:1px}
@@ -2263,6 +2264,7 @@ button.ghost,.pill{background:transparent}
       <figure class="wheel ppl" id="pMap" role="img" hidden></figure>
 
       <button class="primary" id="cOpen" style="margin-bottom:.6rem">Who are we checking?</button>
+      <button class="ghost invitebtn askbtn" id="askBtn" type="button">✦ Send a “check our compatibility” link</button>
       <div class="addbox" id="cBox" hidden>
         <div class="field">
           <label for="cName">Their name</label>
@@ -6842,6 +6844,24 @@ $('#inviteBtn').onclick = async () => {
   return shareLink(inv.url, `${inv.from} invited you to link charts on My Sign ✦`);
 };
 
+// "Check our compatibility": a link they answer on the web, no account. Each
+// tap makes a new one, because each works for one person (app/server.py,
+// compatibility links); they land in People and she gets a push.
+$('#askBtn').onclick = async () => {
+  let a;
+  try { a = await post('/api/invites/ask'); }
+  catch (e) {
+    if (e.status === 402 && e.detail && e.detail.code === 'plus_people') return peoplePaywall(e.detail);
+    return toast(e.message);
+  }
+  renderInvites();
+  const r = await sheet({title: 'Check your compatibility with someone',
+    body: `Send this to one person. They add their birthday on the web, no app needed, see your score, and land in your People. You’ll get a notification when they do. It works once, for ${a.expires_in_days} days, and you can cancel it in People. For a group chat, make one link per friend.`,
+    input: {value: a.url, label: 'Link'}, ok: navigator.share ? 'Send' : 'Copy link', cancel: 'Not now'});
+  if (r === null) return;
+  return shareLink(a.url, a.text);
+};
+
 async function shareLink(url, text){
   try {
     if (navigator.share) await navigator.share({title: 'My Sign', text, url});
@@ -6865,8 +6885,8 @@ async function renderInvites(){
   if (!list.length) { box.innerHTML = ''; return; }
   const day = t => new Date(t * 1000).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
   box.innerHTML = `<ul>${list.map(i => `<li>
-      <span>${i.joined.length ? `Joined: ${i.joined.map(j => esc(j.name)).join(', ')}`
-                              : `${i.for ? `Sent to ${esc(i.for)}` : 'Link waiting'} · expires ${esc(day(i.expires))}`}</span>
+      <span>${i.joined.length ? `${i.ask ? 'Checked' : 'Joined'}: ${i.joined.map(j => esc(j.name)).join(', ')}`
+                              : `${i.for ? `Sent to ${esc(i.for)}` : i.ask ? 'Compatibility link waiting' : 'Link waiting'} · expires ${esc(day(i.expires))}`}</span>
       ${i.open ? `<button type="button" class="ghost" data-inv-cancel="${esc(i.token)}">Cancel link</button>` : ''}
     </li>`).join('')}</ul>`;
 }

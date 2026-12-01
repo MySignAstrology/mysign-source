@@ -4,5 +4,6 @@ Disallow: /app
 Disallow: /api/
 Disallow: /ops
 Disallow: /bt/
+Disallow: /q/
 
 Sitemap: https://mysignapp.com/sitemap.xml

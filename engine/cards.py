@@ -9,6 +9,7 @@ through.
 
 Text is escaped. A name is user input.
 """
+import datetime as dt
 from xml.sax.saxutils import escape
 
 # Velvet Sky, the same tokens the app uses: wine-black ground, oxblood, blush,
@@ -344,3 +345,84 @@ def pattern_card(c):
         f'<text x="{w // 2}" y="1170" text-anchor="middle" font-family="{SANS}" font-size="24" '
         f'fill="{INK2}">straight from my own check-ins</text>')
     return _frame(w, h, inner, foot="MY SIGN · mysignapp.com")
+
+
+# Instagram covers about the top 250 and bottom 380 pixels of a story with its
+# own buttons, so everything that has to be read sits between them.
+STORY_W, STORY_H = 1080, 1920
+
+
+def _story(inner, cta):
+    W, H = STORY_W, STORY_H
+    pill_w = int(len(cta) * 21 + 96)
+    pill = (f'<rect x="{(W - pill_w) // 2}" y="1478" width="{pill_w}" height="84" rx="42" '
+            f'fill="none" stroke="{CHAMP}" stroke-width="2"/>'
+            f'<text x="{W // 2}" y="1532" text-anchor="middle" font-family="{MONO}" font-size="32" '
+            f'letter-spacing="1" fill="{CHAMP}">{escape(cta)}</text>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">'
+            f'{FONTS}{DEFS}<rect width="{W}" height="{H}" fill="url(#sky)"/>'
+            f'<rect width="{W}" height="{H}" fill="url(#ember)"/>'
+            f'<g transform="translate({W - 170},270) scale(.7)" fill="{CHAMP}">{MARK}</g>'
+            f'{inner}{pill}'
+            f'<text x="{W // 2}" y="1640" text-anchor="middle" font-family="{MONO}" font-size="22" '
+            f'letter-spacing="4" fill="{INK2}">{SKY_FOOT}</text></svg>')
+
+
+def compat_story_card(me, them, score, band, estimate=False, line=None):
+    """
+    The check's result as a story (1080x1920), the size people actually post.
+    compat_card stays for the feed. Names only, never birth data, and the
+    address sits in the safe zone because a story can't be tapped through.
+    """
+    W, cy, r, off = STORY_W, 820, 250, 130
+    pair = f"{escape(_name(me))} &amp; {escape(_name(them))}"
+    lens_op = round(.12 + .5 * max(0, min(99, score)) / 100, 3)
+    lines = "".join(f'<text x="{W // 2}" y="{1250 + i * 60}" text-anchor="middle" '
+                    f'font-family="{SERIF}" font-size="50" fill="{INK}">{ln}</text>'
+                    for i, ln in enumerate(_wrap(escape(line or COMPAT_LINES.get(band, "")), 34)[:2]))
+    note = (f'<text x="{W // 2}" y="1410" text-anchor="middle" font-family="{SANS}" '
+            f'font-size="26" fill="{INK2}">An estimate: no exact birth times yet</text>'
+            if estimate else "")
+    inner = (
+        f'<text x="{W // 2}" y="470" text-anchor="middle" font-family="{SERIF}" font-style="italic" '
+        f'font-size="76" fill="{INK}">{pair}</text>'
+        f'<defs><clipPath id="lc"><circle cx="{W // 2 - off}" cy="{cy}" r="{r}"/></clipPath></defs>'
+        f'<circle cx="{W // 2 + off}" cy="{cy}" r="{r}" fill="{BLUSH}" opacity="{lens_op}" clip-path="url(#lc)"/>'
+        f'<circle cx="{W // 2 - off}" cy="{cy}" r="{r}" fill="none" stroke="{CHAMP}" stroke-width="2"/>'
+        f'<circle cx="{W // 2 + off}" cy="{cy}" r="{r}" fill="none" stroke="{BLUSH}" stroke-width="2"/>'
+        f'<text x="{W // 2}" y="{cy + 64}" text-anchor="middle" font-family="{MONO}" '
+        f'font-size="200" fill="{CHAMP}">{int(score)}</text>'
+        f'<text x="{W // 2}" y="{cy + 340}" text-anchor="middle" font-family="{MONO}" font-size="32" '
+        f'letter-spacing="6" fill="{BLUSH}">{escape(str(band)).upper()}</text>{lines}{note}')
+    return _story(inner, "check yours: mysignapp.com/check")
+
+
+def yearahead_card(year, sign, moments):
+    """
+    "My 2027": her three dated moments as a story. Her Sun sign and the dates,
+    never her birthday. A date given as "around" is a slow planet read from a
+    birthday without a time, and says so.
+    """
+    W = STORY_W
+    rows, y = "", 620
+    for m in moments[:3]:
+        d = dt.date.fromisoformat(m["date"])
+        when = (("around " if m.get("around") else "") + f"{d.day} {d.strftime('%b')}").upper()
+        rows += (f'<text x="110" y="{y}" font-family="{MONO}" font-size="30" letter-spacing="4" '
+                 f'fill="{CHAMP}">{escape(when)}</text>')
+        y += 68
+        for t in _wrap(escape(m["title"]), 28)[:2]:
+            rows += f'<text x="110" y="{y}" font-family="{SERIF}" font-size="56" fill="{INK}">{t}</text>'
+            y += 60
+        # The first sentence of the line: "A checkpoint.", "Slow, steady support."
+        gist = (m.get("line") or "").split(". ")[0].rstrip(".") + "."
+        if len(gist) > 2:
+            rows += (f'<text x="110" y="{y - 6}" font-family="{SANS}" font-size="30" '
+                     f'fill="{INK2}">{escape(_name(gist, 52))}</text>')
+            y += 40
+        y += 62
+    inner = (f'<text x="110" y="420" font-family="{SERIF}" font-size="128" fill="{INK}">'
+             f'My <tspan font-style="italic" fill="{CHAMP}">{int(year)}</tspan></text>'
+             f'<text x="110" y="488" font-family="{SANS}" font-size="34" fill="{INK2}">'
+             f'{escape(sign)} Sun · three dates from my real chart</text>{rows}')
+    return _story(inner, f"yours: mysignapp.com/{int(year)}")

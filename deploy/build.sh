@@ -217,7 +217,7 @@ for page in privacy terms refunds support cookies accuracy; do cp "app/static/$p
 cp app/static/icons/icon-192.png "$SITE/favicon.ico"
 for f in index.html app/index.html sw.js manifest.webmanifest privacy.html terms.html refunds.html support.html cookies.html \
          accuracy.html favicon.ico static/icons/icon-192.png \
-         $([ -d site ] && echo brand.css sky.js site.js track.js consent.js fonts/fonts.css og.png robots.txt sitemap.xml ig.html check.html gifts/index.html gifts/scorpio.html); do
+         $([ -d site ] && echo brand.css sky.js site.js track.js consent.js fonts/fonts.css og.png robots.txt sitemap.xml ig.html check.html 2027.html gifts/index.html gifts/scorpio.html); do
   [ -s "$SITE/$f" ] || { echo "site/$f missing from the build" >&2; exit 1; }
 done
 echo "built $SITE  ($(find "$SITE" -type f | wc -l | tr -d ' ') files)"

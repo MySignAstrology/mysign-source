@@ -5,9 +5,9 @@
 // straight to /app. Until the website exists the build puts the app's own
 // index.html at the root, so a stranger sees exactly what they always did.
 //
-// /api, /bt, /ops and /e never reach this — they are Lambda's behaviours.
+// /api, /bt, /q, /ops and /e never reach this — they are Lambda's behaviours.
 
-var PAGES = { '/privacy': '/privacy.html', '/terms': '/terms.html', '/refunds': '/refunds.html', '/support': '/support.html', '/cookies': '/cookies.html', '/accuracy': '/accuracy.html', '/ig': '/ig.html', '/check': '/check.html' };
+var PAGES = { '/privacy': '/privacy.html', '/terms': '/terms.html', '/refunds': '/refunds.html', '/support': '/support.html', '/cookies': '/cookies.html', '/accuracy': '/accuracy.html', '/ig': '/ig.html', '/check': '/check.html', '/2027': '/2027.html' };
 var APP_PARAMS = ['invite', 'p', 'sky'];
 // /shop is our own storefront page; Shopify (on its subdomain) does product
 // pages and checkout, so deeper /shop/... links redirect there, temporarily.

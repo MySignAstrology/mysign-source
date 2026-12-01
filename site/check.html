@@ -205,7 +205,7 @@ dialog.start .status{min-height:0;margin:0}
       </div>
       <div class="acts">
         <button class="primary" type="button" id="rSend" data-track="check_send">Send it to them</button>
-        <button class="ghost" type="button" id="rPost" data-track="check_post">Post the card</button>
+        <button class="ghost" type="button" id="rPost" data-track="check_post">Post to my story</button>
         <button class="ghost" type="button" id="rCopy" data-track="check_copy">Copy the link</button>
       </div>
       <p class="shared" id="rShared" role="status"></p>
@@ -324,7 +324,7 @@ dialog.start .status{min-height:0;margin:0}
   }
   function post(){
     counted();
-    fetch('/api/vs/card/' + encodeURIComponent(last.token) + '.svg')
+    fetch('/api/vs/story/' + encodeURIComponent(last.token) + '.svg')
       .then(function(r){ if (!r.ok) throw new Error('no card'); return r.text(); })
       .then(png)
       .then(function(b){

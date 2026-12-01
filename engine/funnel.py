@@ -23,6 +23,7 @@ from engine.store import load, save
 STEPS = ("signed_up", "consented", "onboarded", "returned_day2", "first_message",
          "week_one", "invite_created", "invite_accepted", "card_sent", "card_opened",
          "card_joined", "check_made", "check_shared", "check_opened", "check_joined",
+         "ask_answered", "year_made", "year_shared",
          "paywall_intent", "paid")
 
 

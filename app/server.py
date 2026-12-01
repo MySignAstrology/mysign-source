@@ -103,6 +103,7 @@ from engine import (  # noqa: E402
     voice,
 )
 from engine import check as checker  # noqa: E402
+from engine import yearahead  # noqa: E402
 from engine import chips as chips_mod  # noqa: E402
 from engine import memory as M  # noqa: E402
 from engine import mood as mood_mod  # noqa: E402
@@ -1872,6 +1873,62 @@ def vs_card(token: str):
                              "Cache-Control": "no-store"})
 
 
+@app.get("/api/vs/story/{token}.svg")
+def vs_story(token: str):
+    """The same result as a 1080x1920 story card: the size people post."""
+    got = _vs_token(token)
+    if not got:
+        raise HTTPException(404, "That card doesn't exist.")
+    a, b = got["names"]
+    svg = cards.compat_story_card(a or "You", b or "Them", got["score"], got["band"],
+                                  estimate=True, line=got["line"])
+    return Response(svg, media_type="image/svg+xml",
+                    headers={"Content-Disposition": 'inline; filename="my-sign-check.svg"',
+                             "Cache-Control": "no-store"})
+
+
+class YearIn(BaseModel):
+    date: str = Field(max_length=20)
+
+
+def _year_read(b: YearIn):
+    y, m, d, *_ = _parse_birth(b.date, "")
+    if not checker.old_enough((y, m, d), MIN_AGE):
+        raise HTTPException(403, f"This is only for people {MIN_AGE} and over.")
+    return yearahead.read((y, m, d))
+
+
+@app.post("/api/year")
+def year_ahead(b: YearIn, request: Request):
+    """
+    The public "Your 2027": a birthday in, three dated moments out. Like
+    /api/vs it is a POST so the date stays out of URLs, it is arithmetic on the
+    ephemeris (no model call), and nothing is saved or logged.
+    """
+    out = _year_read(b)
+    if _public_ok(request, "yearmade", 30):
+        funnel.tally("year_made")
+    return JSONResponse(out, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/year/card.svg")
+def year_card_public(b: YearIn):
+    """Her three dates as a story card. Her sign and the dates, never the birthday."""
+    r = _year_read(b)
+    svg = cards.yearahead_card(r["year"], r["sign"], r["moments"])
+    return Response(svg, media_type="image/svg+xml",
+                    headers={"Content-Disposition": f'inline; filename="my-sign-{r["year"]}.svg"',
+                             "Cache-Control": "no-store"})
+
+
+@app.post("/api/year/shared")
+def year_shared(request: Request):
+    """She tapped post or send on /2027. A count, with nothing attached."""
+    if _public_ok(request, "yearshared", 30):
+        funnel.tally("year_shared")
+    return {"ok": True}
+
+
 # The parts of a reading that are computed text, not model writing.
 READING_FIXED = ("cards", "balance", "standout", "wiring", "personal", "facts",
                  "sky", "old", "sky_facts")
@@ -2577,6 +2634,12 @@ def cookies_page():
 @app.get("/ig", include_in_schema=False)
 def ig_page():
     return FileResponse(SITE / "ig.html", headers={"Cache-Control": "no-cache"})
+
+
+# The public "Your 2027". deploy/edge/router.js does the same.
+@app.get("/2027", include_in_schema=False)
+def year_page():
+    return FileResponse(SITE / "2027.html", headers={"Cache-Control": "no-cache"})
 
 
 # The public compatibility check. deploy/edge/router.js does the same.
@@ -3830,6 +3893,48 @@ def people_today(uid: str = Depends(consented)):
             "streak": daily.streak(checked, ctx["day"])}
 
 
+PEOPLE_MAX = 100
+
+
+def _saved_row(uid, prof, name, relation, date, time_, city_, fold=0, given_precision=None,
+               given_kind=None):
+    """A People row for someone she (or they, through a compatibility link)
+    typed in, scored against her chart. Not saved: the caller does that."""
+    their, birth_ut, known, city, note = _chart_from(date, time_, city_, fold, with_note=True)
+    # A time with no place was set aside above; the row must not claim it.
+    time_ = time_ if city else None
+    precision = _precision(time_, given_precision)
+    kind = _kind(given_kind, relation)
+    mine = _natal(uid)
+    sc = synastry.score(mine, their,
+                        time_known_a=prof.get("birth_time_known", False),
+                        time_known_b=known)
+    row = {
+        "id": uuid.uuid4().hex[:12],
+        "name": name,
+        "relation": (relation or "").strip() or None,
+        "born": f"{date} {time_ or '(time unknown)'} {city['name'] if city else '(place unknown)'}",
+        "birth_ut": birth_ut,
+        "birth_time_known": known,
+        "birth_date": date, "birth_time": time_ or None, "birth_city": city_ or None,
+        "place_known": bool(city),
+        "birth_time_note": note,
+        "time_precision": precision, "kind": kind,
+        "checked_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "overall": sc["overall"],
+        "band": sc["band"],
+        "dimensions": sc["dimensions"],
+        "drivers": sc["drivers"],
+        "frictions": sc["frictions"],
+        "overlays": sc["overlays"],
+        "elements": sc["elements"],
+        "contacts": sc["contacts"],
+        "confidence": sc["confidence"],
+    }
+    _apply_report(row, compat.report_for(uid, row, recompute=True))
+    return row
+
+
 @app.post("/api/connections")
 def add_connection(c: Connection, uid: str = Depends(consented)):
     prof = _profile(uid)
@@ -3847,43 +3952,12 @@ def add_connection(c: Connection, uid: str = Depends(consented)):
         raise HTTPException(402, {"code": "plus_people", "message": plan.PEOPLE_CAP_MESSAGE,
                                   "prices": plan.PRICES, "free_people": plan.FREE_PEOPLE})
 
-    their, birth_ut, known, city, note = _chart_from(c.date, c.time, c.city, c.fold,
-                                                     with_note=True)
-    # A time with no place was set aside above; the row must not claim it.
-    time_ = c.time if city else None
-    precision = _precision(time_, c.time_precision)
-    kind = _kind(c.kind, c.relation)
-    mine = _natal(uid)
-    sc = synastry.score(mine, their,
-                        time_known_a=prof.get("birth_time_known", False),
-                        time_known_b=known)
-
-    row = {
-        "id": uuid.uuid4().hex[:12],
-        "name": name,
-        "relation": (c.relation or "").strip() or None,
-        "born": f"{c.date} {time_ or '(time unknown)'} {city['name'] if city else '(place unknown)'}",
-        "birth_ut": birth_ut,
-        "birth_time_known": known,
-        "birth_date": c.date, "birth_time": time_ or None, "birth_city": c.city or None,
-        "place_known": bool(city),
-        "birth_time_note": note,
-        "time_precision": precision, "kind": kind,
-        "checked_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-        "overall": sc["overall"],
-        "band": sc["band"],
-        "dimensions": sc["dimensions"],
-        "drivers": sc["drivers"],
-        "frictions": sc["frictions"],
-        "overlays": sc["overlays"],
-        "elements": sc["elements"],
-        "contacts": sc["contacts"],
-        "confidence": sc["confidence"],
-    }
     rows = _connections(uid)
-    if len(rows) >= 100:
+    if len(rows) >= PEOPLE_MAX:
         raise HTTPException(400, "You've reached the limit of 100 people. Remove someone first.")
-    _apply_report(row, compat.report_for(uid, row, recompute=True))
+    row = _saved_row(uid, prof, name, c.relation, c.date, c.time, c.city, c.fold,
+                     c.time_precision, c.kind)
+    kind, precision = row["kind"], row["time_precision"]
     rows.append(row)
     save(uid, "connections", rows)
     if not (c.source == "check" and name == "Them"):     # a placeholder isn't a person she named
@@ -4308,7 +4382,7 @@ def _forget_invites(uid):
             save("_invites", f"inv-{t}", rec, ttl=int(rec.get("expires", time.time())))
 
 
-def _new_invite(uid, prof, pair=None):
+def _new_invite(uid, prof, pair=None, ask=False):
     mine = _my_invites(uid)
     if sum(_invite_open(r) for _, r in mine) >= INVITE_OPEN_MAX:
         raise HTTPException(429, f"You have {INVITE_OPEN_MAX} invite links waiting. "
@@ -4320,6 +4394,8 @@ def _new_invite(uid, prof, pair=None):
            "max_uses": INVITE_MAX_USES, "used_by": [], "accepted": []}
     if pair:
         rec["pair"] = pair
+    if ask:
+        rec["ask"] = True       # answerable on the web, without an account (/q/)
     # The ttl means the table forgets an unused link on its own (audit M4).
     save("_invites", _invite_key(token), rec, ttl=int(expires))
     save(uid, "invites", [t for t, _ in mine] + [token])
@@ -4425,10 +4501,10 @@ def list_invites(uid: str = Depends(consented)):
     out = []
     for t, rec in reversed(_my_invites(uid)):
         joined = [{"name": a.get("name") or "Someone", "at": a.get("at"),
-                   "person_id": (by_link.get(a.get("uid")) or {}).get("id")}
+                   "person_id": a.get("row") or (by_link.get(a.get("uid")) or {}).get("id")}
                   for a in rec.get("accepted") or []]
         out.append({"token": t, "created": rec.get("created"), "expires": rec.get("expires"),
-                    "open": _invite_open(rec), "joined": joined,
+                    "open": _invite_open(rec), "joined": joined, "ask": bool(rec.get("ask")),
                     "for": (rec.get("pair") or {}).get("them")})
     return {"invites": out}
 
@@ -4587,6 +4663,176 @@ def accept_invite(token: str, a: Accept, uid: str = Depends(consented)):
             "they_see_you_as": theirs["name"], "already": already,
             "mood_shared": bool(theirs.get("shared_mood")) and master,
             "mood_master_off": bool(a.share_mood) and not master}
+
+
+# ------------------------------------------------- compatibility links
+#
+# "Check our compatibility." She shares a link; a friend opens it in any
+# browser, types their own first name and birthday (time and city if they know
+# them), ticks that they're happy to share it with her, and sees the score. She
+# gets a push, and they're in her People like anyone she'd added by hand. No
+# account on their side; that is the point, because every sign-up step between a
+# group chat and a result loses people.
+#
+# It is an invite (the record, the week, the single use, the list in People,
+# cancel, account deletion) with `ask` set, so every rule above holds. The same
+# link still works as an ordinary invite for a friend who already has My Sign.
+# What the friend gives goes to her People row and nowhere else: no account is
+# made for them, nothing is kept beside the row, and the page shows them only
+# the score, never her chart.
+
+ASK_LINE_KIND = {"romantic": "romantic"}        # check.LINES: everything else reads as friends
+
+
+def _ask_room(uid):
+    """People she has, plus links still waiting to become one."""
+    waiting = sum(1 for _, r in _my_invites(uid) if r.get("ask") and _invite_open(r))
+    return len(_connections(uid)) + waiting
+
+
+@app.post("/api/invites/ask")
+def create_ask(request: Request, uid: str = Depends(consented)):
+    """
+    A fresh link every time: each is for one person, so a group chat gets one
+    per friend. The free plan's people cap counts links still waiting, so
+    links can't be a way round it. An answer that lands after she has since
+    filled her People by hand is still saved: the friend did their part.
+    """
+    prof = _profile(uid)
+    if not prof:
+        raise HTTPException(400, "Finish your own chart first.")
+    room = _ask_room(uid)
+    if not plan.may_add_person(uid, room):
+        log.emit("plan.gated_people", uid=uid)
+        activity.track(uid, "paywall_shown", screen="people", source="ask_link")
+        raise HTTPException(402, {"code": "plus_people", "message": plan.PEOPLE_CAP_MESSAGE,
+                                  "prices": plan.PRICES, "free_people": plan.FREE_PEOPLE})
+    if room >= PEOPLE_MAX:
+        raise HTTPException(400, "You've reached the limit of 100 people. Remove someone first.")
+    token, first = _new_invite(uid, prof, ask=True)
+    log.emit("ask.created", uid=uid)
+    activity.track(uid, "ask_link_created", screen="people")
+    base = public_url(request)          # never the Host header (audit M2)
+    return {"token": token, "url": f"{base}/q/{token}", "from": first,
+            "expires_in_days": INVITE_DAYS,
+            "text": "Let's check our compatibility ✨ It takes 30 seconds, no app needed:"}
+
+
+def _ask_state(token):
+    """(record, status): 'ok', 'gone' (used, cancelled, expired, or her account
+    is gone) or 'missing'. A plain invite isn't answerable here: 'missing'."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]{10,40}", token or ""):
+        return None, "missing"
+    rec = load("_invites", f"inv-{token}", None)
+    if not rec or not rec.get("ask"):
+        return None, "missing"
+    if rec.get("expires", 0) < time.time() or not _invite_open(rec) \
+            or not _profile(rec["from"]):
+        return rec, "gone"
+    return rec, "ok"
+
+
+_ASK_PAGE = STATIC / "q.html"
+
+
+@app.get("/q/{token}", include_in_schema=False)
+def ask_page(token: str, request: Request):
+    """
+    The friend's page, and what the link unfurls to in a chat: it carries its
+    own preview tags, so there is no redirect to lose. Server-rendered with her
+    first name only. Reading it changes nothing — previews fetch it too.
+    """
+    rec, st = _ask_state(token)
+    base = public_url(request)
+    name = rec["name"] if rec and st == "ok" else ""
+    title = (f"{name} wants to check your compatibility" if name
+             else "Check your compatibility on My Sign")
+    fill = {"{{TITLE}}": html.escape(title), "{{BASE}}": html.escape(base),
+            "{{NAME}}": html.escape(name), "{{TOKEN}}": html.escape(token if st == "ok" else ""),
+            "{{STATE}}": {"ok": "open"}.get(st, st), "{{MIN_AGE}}": str(MIN_AGE)}
+    page = _ASK_PAGE.read_text()
+    for k, v in fill.items():
+        page = page.replace(k, v)
+    return HTMLResponse(page, status_code=200 if st == "ok" else (410 if st == "gone" else 404),
+                        headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+                                 "X-Robots-Tag": "noindex"})
+
+
+class AskAnswer(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    date: str = Field(max_length=20)
+    time: Optional[str] = Field(default=None, max_length=8)
+    city: Optional[str] = Field(default=None, max_length=200)
+    kind: Optional[str] = Field(default=None, max_length=20)
+    share: bool = False
+
+
+@app.post("/api/q/{token}")
+def answer_ask(token: str, a: AskAnswer):
+    """
+    Public: the friend has no account. Everything that can be wrong with what
+    they typed is said before the link is claimed, so a typo never spends it.
+    Then one claim (the same counter as an in-app accept, so the link is single
+    use whichever way it's answered), the row, and her push.
+    """
+    rec, st = _ask_state(token)
+    if st == "missing":
+        raise HTTPException(404, "That link isn't valid.")
+    if st == "gone":
+        raise HTTPException(410, "This link has already been used or has expired.")
+    if not a.share:
+        raise HTTPException(400, f"Tick the box to share your birthday with {rec['name']}. "
+                                 "Without it, nothing is sent and nothing is saved.")
+    name = " ".join(a.name.split())[:60]
+    if not name:
+        raise HTTPException(400, "Add your first name.")
+    try:
+        y, m, d = (int(x) for x in a.date.split("-"))
+        dt.date(y, m, d)
+    except (ValueError, TypeError) as err:
+        raise HTTPException(400, "That birth date didn't parse.") from err
+    if not checker.old_enough((y, m, d), MIN_AGE):
+        raise HTTPException(403, f"My Sign is for people {MIN_AGE} and over.")
+    if a.time:
+        _bt_parse(a.time)
+    kind = a.kind if a.kind in compat.KINDS else "friend"
+    inviter = rec["from"]
+    row = _saved_row(inviter, _profile(inviter), name, None, a.date, a.time or None,
+                     (a.city or "").strip() or None, given_kind=kind)
+    row["source"] = "link"
+
+    if store.incr("_invites", f"claims-{token}", "claims", limit=INVITE_MAX_USES,
+                  ttl=int(rec["expires"])) is None:
+        raise HTTPException(410, "This link has already been used or has expired.")
+    try:
+        rows = _connections(inviter)
+        if len(rows) >= PEOPLE_MAX:
+            raise HTTPException(409, f"{rec['name']}'s People is full, so this can't be "
+                                     "saved. Ask them to make room and send a new link.")
+        save(inviter, "connections", rows + [row])
+        rec = load("_invites", f"inv-{token}", rec)
+        rec["used_by"] = (rec.get("used_by") or []) + [f"link:{row['id']}"]
+        rec.setdefault("accepted", []).append({
+            "uid": None, "row": row["id"], "name": name.split()[0][:30],
+            "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")})
+        save("_invites", _invite_key(token), rec, ttl=int(rec["expires"]))
+    except Exception:
+        store.incr("_invites", f"claims-{token}", "claims", by=-1)
+        raise
+    M.learn_people(inviter, [name])
+    funnel.tally("ask_answered")
+    log.emit("ask.answered", uid=inviter, kind=row["kind"], precision=row["time_precision"])
+    activity.track(inviter, "person_added", screen="people", kind=row["kind"],
+                   precision=row["time_precision"], count=len(rows) + 1)
+    first = name.split()[0][:30]
+    try:
+        push.send(inviter, "My Sign", f"{first} checked your compatibility: {row['overall']}. "
+                                      "Tap to see why.", url=f"/app?p={row['id']}", kind="notice")
+    except Exception as e:                  # the answer stands without the ping
+        log.error("ask.push_failed", exc=e, uid=inviter)
+    return {"ok": True, "from": rec["name"], "name": first, "score": row["overall"],
+            "band": row["band"], "kind": row["kind"],
+            "line": checker.line(ASK_LINE_KIND.get(row["kind"], "friend"), row["band"])}
 
 
 class ShareMood(BaseModel):

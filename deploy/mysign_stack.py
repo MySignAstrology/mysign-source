@@ -834,6 +834,8 @@ class MySignStack(Stack):
         return default, {
             "/api/*": app,
             "/bt/*": app,
+            # Compatibility links: the friend's page, with its own preview tags.
+            "/q/*": app,
             "/ops*": app,
             # Celebrity couples: rendered by the app so each page has its own
             # title and share card; cached briefly at the edge (Cache-Control).
