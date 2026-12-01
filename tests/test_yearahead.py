@@ -51,6 +51,13 @@ def test_every_birthday_gets_three_dated_moments_in_2027_in_order():
         assert len({m["kind"] for m in r["moments"]}) == 3, b
 
 
+def test_an_eclipse_and_its_own_new_or_full_moon_are_one_moment():
+    for b in _birthdays(step=3):
+        ms = yearahead.read(b)["moments"]
+        ecl = {m["date"] for m in ms if m["kind"] == "eclipse"}
+        assert not any(m["kind"] in ("new_moon", "full_moon") and m["date"] in ecl for m in ms), (b, ms)
+
+
 def test_nothing_it_says_predicts_or_frightens():
     for b in _birthdays(step=17):
         for m in yearahead.read(b)["moments"]:

@@ -203,9 +203,11 @@ def read(birth, year=YEAR):
     """birth is (y, m, d). Returns her Sun and exactly three dated moments."""
     sun = sun_of(birth)
     _, _, ecl, sta, lun = _sky(year)
+    eclipse = _eclipse_item(sun["lon"], ecl)
+    # A solar eclipse is a new moon and a lunar eclipse a full moon: never list the same night twice.
+    moons = [m for m in _lunation_items(sun["sign"], lun) if not (eclipse and m["date"] == eclipse["date"])]
     pool = [_slow_item("Jupiter", sun["lon"], year), _slow_item("Saturn", sun["lon"], year),
-            _eclipse_item(sun["lon"], ecl), _station_item(sun["lon"], sta),
-            *_lunation_items(sun["sign"], lun), _return_item(sun["lon"], year, birth)]
+            eclipse, _station_item(sun["lon"], sta), *moons, _return_item(sun["lon"], year, birth)]
     pool = sorted((p for p in pool if p), key=lambda p: -p["weight"])
     picked, kinds = [], set()
     for p in pool:
