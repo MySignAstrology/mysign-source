@@ -37,12 +37,12 @@ PRICES = {
     # it. Each line names its free allowance too: a feature list that only
     # says what Plus has reads as if free has none of it.
     "features": (
-        "Unlimited AI conversation, on our stronger model (free: three questions a day)",
-        "Everyone in your People (free: your first five)",
+        "Unlimited questions, with my sharpest read: why you do what you do, and what they're really doing (free: three a day)",
+        "Everyone you're curious about in your People, not just five (free: your first five)",
         "Circles: your first circle is free, and Plus lets you have as many as you like",
-        "Before you date: the three strongest links between your charts, and the best day this week",
-        "The why behind every best day, and the whole week ahead (free: the best day and its score)",
-        "Every written deep read, as often as you like (free: a few a day)",
+        "Before you date: all three pulls between your charts, and the one day this week to use them",
+        "Why a day works for the two of you, and the whole week ahead (free: the best day and its score)",
+        "The deep read on every part of you, as often as you want (free: a few a day)",
     ),
 }
 
@@ -69,11 +69,11 @@ TIERS = {
         "A few written deep reads a day",
     ),
     "plus": (
-        "Unlimited AI conversation, on our stronger model",
+        "Unlimited questions, with my sharpest read",
         "Unlimited people and circles",
         "Best-day planner: the why, and the whole week",
-        "Before you date: the three strongest links and the best day",
-        "Every written deep read, as often as you like",
+        "Before you date: all three pulls and the one day to use them",
+        "The deep read on every part of you, as often as you want",
     ),
     "fair_use": FAIR_USE,
 }
@@ -92,8 +92,8 @@ PRODUCTS = {
 # account are seen as two.
 PROVIDERS = ("stripe", "apple")
 
-PEOPLE_CAP_MESSAGE = ("Your first five people are free. With Plus you can add everyone, "
-                      "and see who is easiest to be around three days ahead.")
+PEOPLE_CAP_MESSAGE = ("Your first five people are free. Plus keeps everyone you're curious "
+                      "about, and tells you who's easiest to be around three days out.")
 
 
 def get(uid):

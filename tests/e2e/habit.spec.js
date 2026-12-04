@@ -22,7 +22,7 @@ test('ask your mom: link, answer without an account, rising sign arrives', async
   const pill = her.locator('#rdBig3 [data-askmom]').first();
   await expect(pill).toBeVisible();
   await pill.click();
-  await expect(her.locator('#sheetTitle')).toHaveText('Ask your mom');
+  await expect(her.locator('#sheetTitle')).toHaveText('Ask someone who was there');
   await her.click('#sheetOk');
   await expect.poll(() => her.evaluate(() => window.__copied || '')).toContain('/bt/');
   const text = await her.evaluate(() => window.__copied);

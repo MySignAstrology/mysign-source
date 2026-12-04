@@ -71,6 +71,38 @@ def compose(e, now):
     return "My Sign", body
 
 
+# The rewrite (copy arm v3, prompts/voice.md): the title carries the astrology
+# and where it lands in her chart; the body is one thing to do and when. Never
+# a forecast of events.
+ACT_V3 = {
+    ("station_rx", "Mercury"): "Reread every text twice, especially the confident ones.",
+    ("station_rx", "Venus"): "Old crushes will look better than they were. Let them stay old.",
+    ("station_rx", "Mars"): "Finish the fights you already started. Skip the new ones.",
+    ("station_rx", "Jupiter"): "Fewer big leaps, better second looks.",
+    ("station_rx", "Saturn"): "The rule you've been dodging comes back for review.",
+    ("station_d", None): "The thing you kept going back over can finally move.",
+    ("solar_eclipse", None): "Start the thing you'd still be shy to say out loud.",
+    ("new_moon", None): "Start the thing you'd still be shy to say out loud.",
+    ("lunar_eclipse", None): "Whatever you've been half-ignoring is about to get very clear.",
+    ("full_moon", None): "Whatever you've been half-ignoring is about to get very clear.",
+    ("ingress", None): "New season. Change one habit to match it.",
+}
+ACT_V3_SLOW = "A slow second look at what changed this year."
+
+
+def compose_v3(e, now):
+    """Title: the event and where it lands in her chart. Body: one action and
+    when. Under 140 characters where the names allow."""
+    t = dt.datetime.fromisoformat(e["utc"].replace("Z", "+00:00"))
+    title = e["title"] + (f", in your {_ord(e['her_house'])} house" if e.get("her_house") else "")
+    act = ACT_V3.get((e["kind"], e.get("body"))) or ACT_V3.get((e["kind"], None)) or ACT_V3_SLOW
+    when = _until(t - now)
+    body = f"{act} It starts {when}." if e["kind"] == "station_rx" else f"{act} {when[0].upper()}{when[1:]}."
+    if e.get("people") and len(body) < 110:
+        body += f" {e['people'][0]['name']} feels it too."
+    return title, body
+
+
 def _ord(n):
     from engine.skyevents import _ord as o
     return o(n)
@@ -111,7 +143,8 @@ def one(uid, now, remaining=None):
         if load(uid, stamp, None):
             return "sent-already"
         save(uid, stamp, {"at": now.isoformat(timespec="seconds")})
-        title, body = compose(e, now)
+        from engine import experiment
+        title, body = (compose_v3 if experiment.is_v3(uid) else compose)(e, now)
         push.send(uid, title, body, url="/app?sky=events", kind="sky")
         log.emit("sky.pushed", uid=uid, kind=e["kind"])
         return "pushed"

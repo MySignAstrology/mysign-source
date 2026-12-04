@@ -32,8 +32,8 @@ test.describe('memory', () => {
     await signIn(page, 'qa-mem');
     await onboard(page);
     await go(page, 'patterns');
-    await expect(page.locator('#mSub')).toContainText('Nothing yet');
-    await expect(page.locator('#mBody')).toContainText('Days show up here after they end.');
+    await expect(page.locator('#mSub')).toContainText('Nothing to show yet');
+    await expect(page.locator('#mBody')).toContainText("Each day shows up here once it's over.");
     await shot(page, '61-memory-empty');
   });
 });

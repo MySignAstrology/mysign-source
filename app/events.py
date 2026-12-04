@@ -48,7 +48,10 @@ VERSION_RE = re.compile(r"^[0-9A-Za-z][0-9A-Za-z.+_-]{0,23}$")
 PROPS = {"kind": 24, "tier": 8, "mood": 2, "band": 8, "style": 8, "source": 24,
          "precision": 12, "count": 6, "ok": 5, "step": 24, "from": 20, "to": 20,
          "value": 16, "status": 3, "channel": 12, "new": 5,
-         "time_skipped": 5, "section": 24}
+         "time_skipped": 5, "section": 24,
+         # The copy arm a person is in (engine/experiment.py), and which line or
+         # tone they saw: what lets reactions and reading be split by version.
+         "variant": 4, "tone": 12, "secs": 4, "surface": 16}
 # No spaces, no "@": an option value or a time, never a sentence or an address.
 VALUE_RE = re.compile(r"^[A-Za-z0-9_.:/+-]*$")
 

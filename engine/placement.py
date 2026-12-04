@@ -500,6 +500,63 @@ PROMPT = PROMPT + "\n\n" + glossary.PLAIN_RULE
 
 
 
+def _voice_block():
+    import pathlib
+    p = pathlib.Path(__file__).parent.parent / "prompts" / "voice.md"
+    return p.read_text().replace("{", "{{").replace("}", "}}")
+
+# The rewrite (copy arm v3): no hedging, a claim on top of every section and
+# about two thirds of the length, so the read gets finished and the next one
+# opened (docs/voice-plan.md).
+PROMPT_V3 = """You are writing the deep read of ONE placement in My Sign, an astrology
+app for adults. They tapped their {label} card because they want to get lost
+reading about themselves. Make it impossible to stop.
+
+""" + _voice_block() + """
+
+How each section is built (plain text, no headings, no lists):
+1. The first paragraph is ONE sentence, under 20 words: a claim about them
+   they could disagree with. It sits alone as its own paragraph.
+2. Then two to four short paragraphs (two or three sentences each): the claim
+   in everyday pictures, the contradiction or trade-off, and where it shows up
+   in their days. Finish on one thing to try or notice, not a moral.
+3. 140–210 words per section in total. Depth is what readers praise; padding
+   is what they leave over. Every sentence has to tell them something new.
+
+The astrology is the reason, said plainly and confidently, never a disclaimer:
+not "tradition reads this as", "this placement is associated with" or "you may
+recognise", but what it does to them, then the placement as the because. Say
+once, where it fits, that a chart describes tendencies, not fate. Weave in the
+decan, term, ruler chain, aspects and house where they genuinely add
+something: that is what makes this theirs and not every {sign}'s.
+
+Hard rules:
+- Use ONLY the facts below. Never mention a planet, sign, house or aspect that
+  is not listed. Never invent a degree.
+- The "data" section may only use THEIR DATA below. If it says there isn't
+  enough yet, say so plainly and tell them what checking in will reveal. Never
+  claim a pattern the numbers don't show; repeat numbers exactly. Their words
+  may be echoed back, never twisted.
+- If they marked a section as "not me" before, come at that theme from a
+  different angle.
+- The tagline is one line under 90 characters, the line they'd send a friend.
+
+FACTS
+{facts}
+
+THEIR DATA
+{data}
+
+NOT ME (sections they rejected before)
+{rejected}
+""" + "\n\n" + glossary.PLAIN_RULE_V3
+
+
+def prompt_for(voice):
+    return PROMPT_V3 if voice == "v3" else PROMPT
+
+
+
 def facts_text(st, chart, analysis, sky_l, classical_l):
     s, kb = st, st["sign_kb"]
     where = (f"{' or '.join(s['signs'])} (birth time unknown; {s['degree_range']})"
@@ -576,7 +633,7 @@ def _ground(text, context):
 
 
 def narrative(st, chart, analysis, sky_l, classical_l, her, episodes, rejected=(),
-              client=None):
+              client=None, voice="v2"):
     """The long read, or None without a model / on failure."""
     if client is None:
         if not os.environ.get("ANTHROPIC_API_KEY"):
@@ -593,7 +650,7 @@ def narrative(st, chart, analysis, sky_l, classical_l, her, episodes, rejected=(
             # medium, not high: the read has to land inside the Lambda's 120s.
             output_config={"effort": "medium",
                            "format": {"type": "json_schema", "schema": SCHEMA}},
-            messages=[{"role": "user", "content": PROMPT.format(
+            messages=[{"role": "user", "content": prompt_for(voice).format(
                 label=st["label"], sign=st["sign"], facts=facts, data=data,
                 rejected=", ".join(rejected) or "none")}])
     except Exception as e:
@@ -674,7 +731,7 @@ def fallback_narrative(st, her):
 
 def build(chart, analysis, point, *, episodes=(), patterns=(), sky=None, time_known=True,
           rejected=(), want_narrative=False, client=None, birth_ut=None,
-          rulerships=None):
+          rulerships=None, voice="v2"):
     if point not in POINTS:
         raise ValueError(point)
     if point == "rising" and not time_known:
@@ -690,7 +747,9 @@ def build(chart, analysis, point, *, episodes=(), patterns=(), sky=None, time_kn
         "sections": [{"key": k, "title": t} for k, t in SECTIONS],
     }
     if want_narrative:
-        n = narrative(st, chart, analysis, sky_l, cls, her, list(episodes), rejected, client)
+        n = narrative(st, chart, analysis, sky_l, cls, her, list(episodes), rejected, client,
+                      voice=voice)
+        out["voice"] = voice
         out["generated"] = n is not None
         out["narrative"] = n or fallback_narrative(st, her)
     return out
@@ -704,5 +763,6 @@ def data_bucket(n_checkins):
     return 10_000
 
 
-def cache_key(point):
-    return f"placement-{point}-v{VERSION}"
+def cache_key(point, voice="v2"):
+    # The rewrite (copy arm v3) is a different read, kept beside the old one.
+    return f"placement-{point}-v{VERSION}" + ("-v3" if voice == "v3" else "")

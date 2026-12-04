@@ -471,7 +471,7 @@ test.describe('settings', () => {
     await go(page, 'settings');
     const btn = page.locator('#pushBtn');
     // Disabled until it knows, so an early tap can't hit the wrong action.
-    await expect(btn).not.toHaveText('Checking…');
+    await expect(btn).not.toHaveText('One sec…');
     const label = await btn.innerText();
     expect(['Turn on', 'Turn off', 'Blocked', 'Unavailable', 'Add to Home Screen']).toContain(label);
     if (label === 'Unavailable') return expect(btn).toBeDisabled();

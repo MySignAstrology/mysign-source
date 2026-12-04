@@ -209,7 +209,7 @@ def test_milestones_count_check_ins_and_never_go_backwards():
     assert mood.milestones(0) == {"reached": [], "next": {"n": 1, "label": "first check-in", "to_go": 1}}
     m = mood.milestones(15)
     assert [x["n"] for x in m["reached"]] == [1, 7, 14]
-    assert m["next"] == {"n": 30, "label": "a month in colour", "to_go": 15}
+    assert m["next"] == {"n": 30, "label": "a month in color", "to_go": 15}
     assert mood.milestones(120)["next"] is None
 
 
@@ -290,7 +290,7 @@ def test_year_grid_and_card(c):
     assert yr and all(k.startswith(str(today.year)) for k in yr)
     if len(yr) >= 7:
         r = c.get("/api/card/year.svg")
-        assert r.status_code == 200 and "in colour" in r.text and "private" not in r.text
+        assert r.status_code == 200 and "in color" in r.text and "private" not in r.text
 
 
 def test_period_is_a_tag():

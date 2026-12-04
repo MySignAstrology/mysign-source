@@ -8,7 +8,7 @@ test.describe('mood', () => {
     await go(page, 'chat');
 
     // An empty conversation opens with My Sign, not a blank box.
-    await expect(page.locator('#thread .msg.opener')).toContainText('How\'s today, really?');
+    await expect(page.locator('#thread .msg.opener')).toContainText('How\'s today, honestly?');
 
     // One tap at a time: number, energy, a word with its meaning, a tag.
     await expect(page.locator('#ciEnergy')).toBeHidden();

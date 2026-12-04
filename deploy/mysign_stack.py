@@ -242,6 +242,8 @@ class MySignStack(Stack):
                 "PORT": "8000",
                 "MYSIGN_TABLE": table.table_name,
                 "MYSIGN_SECRET_ARN": secret.secret_arn,
+                # Copy arm v3 share (engine/experiment.py). 0 rolls everyone back.
+                "MYSIGN_COPY_V3_PCT": "100",
             },
         )
         table.grant_read_write_data(fn)
@@ -307,6 +309,8 @@ class MySignStack(Stack):
             environment={
                 "MYSIGN_TABLE": table.table_name,
                 "MYSIGN_SECRET_ARN": secret.secret_arn,
+                # Copy arm v3 share (engine/experiment.py). 0 rolls everyone back.
+                "MYSIGN_COPY_V3_PCT": "100",
             },
         )
         table.grant_read_write_data(cron)

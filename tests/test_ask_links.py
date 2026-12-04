@@ -15,7 +15,6 @@ import app.server as server
 from engine import plan, store
 from tests.test_invites import person
 
-
 FRIEND = {"name": "Jo Ann", "date": "1995-03-14", "kind": "romantic", "share": True}
 
 

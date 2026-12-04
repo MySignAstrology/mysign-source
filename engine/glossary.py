@@ -237,7 +237,7 @@ GLOSSARY = {
                      "what": "These are the different methods astrologers use to draw the 12 houses.",
                      "you": "You can switch in Settings; it can move a planet into a neighbouring house."},
     "ephemeris": {"match": ["ephemeris", "Swiss Ephemeris"],
-                  "what": "It's a precise table of where the planets are at any moment, from NASA data.",
+                  "what": "It's a precise table of where the planets are at any moment, built on NASA JPL data.",
                   "you": "It's why the positions in My Sign are exact — the astronomy is real, even though the meanings are a lens."},
 }
 
@@ -249,6 +249,19 @@ def terms():
            for t, v in GLOSSARY.items()]
     return out
 
+
+# The rewrite (copy arm v3): the same promise to beginners, without the
+# bracketed gloss that made every read sound like a lab report.
+PLAIN_RULE_V3 = (
+    "They may know nothing about astrology. Write so a complete beginner can follow. "
+    "Lead with what it means in their life; name the astrology after, as the reason. "
+    "The first time a technical word appears (house, aspect, square, trine, rising sign, "
+    "retrograde, decan, ruler, composite and so on), say what it does to them in plain "
+    "words in the same or the next sentence, never in brackets: 'Mars is clashing with "
+    "your Moon. That is your drive and your feelings pulling different ways.' Never stack "
+    "jargon. Complete sentences that stand on their own: no verbless fragments, no stacked "
+    "adjectives, no metaphors they would have to decode."
+)
 
 PLAIN_RULE = (
     "She may know nothing about astrology. Write so a complete beginner can follow: "

@@ -67,7 +67,7 @@ def test_nothing_typed_gets_through(c):
     j = c.get(f"/api/ops/activity/user/{uid}", headers=OPS).json()
     app_events = [e for s in j["sessions"] for e in s["events"] if e["type"] != "server"]
     assert [e["name"] for e in app_events] == ["send", "send"]
-    assert all(e["props"] == {} for e in app_events)
+    assert all(e["props"] == {"variant": "v2"} for e in app_events)  # only the arm, stamped by the server
 
 
 def test_long_prop_values_are_cut(c):
@@ -122,7 +122,7 @@ def test_server_side_actions_are_recorded(c):
     j = c.get(f"/api/ops/activity/user/{last_uid()}", headers=OPS).json()
     server_evs = {e["name"]: e for s in j["sessions"] for e in s["events"] if e["type"] == "server"}
     assert {"chart_built", "checked_in"} <= set(server_evs)
-    assert server_evs["checked_in"]["props"] == {"mood": 7}
+    assert server_evs["checked_in"]["props"] == {"mood": 7, "variant": "v2"}
     assert "secret" not in json.dumps(j)
 
 

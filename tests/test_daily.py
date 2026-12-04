@@ -139,7 +139,7 @@ def test_a_hard_day_says_when_it_eases(pair):
     for i in range(60):
         d = daily.for_pair(prof, row, rep, dt.date(2026, 1, 1) + dt.timedelta(days=i), NY)
         if d["delta"] <= -daily.STEADY:
-            assert d["outlook"] and d["headline"].startswith("Things are touchier with Theo")
+            assert d["outlook"] and d["headline"].startswith("Tread lighter with Theo")
             return
     pytest.fail("no tender day in two months")
 

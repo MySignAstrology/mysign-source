@@ -72,8 +72,11 @@ def record(uid, session, evs, acct=None, anon_id=None):
         session = "unknown"
     now = time.time()
     clean = [c for c in (_clean(e, now) for e in (evs or [])[:MAX_BATCH]) if c]
+    arm = _arm(uid)
     for c in clean:
         c["s"] = session
+        if arm:
+            c.setdefault("p", {})["variant"] = arm
     try:
         kept = _store(uid, [c for c in clean if c["ty"] in STORED], acct, now)
     except Exception as e:
@@ -87,6 +90,16 @@ def record(uid, session, evs, acct=None, anon_id=None):
                                   session_id=None if session == "unknown" else session)
                   for c in clean])
     return kept
+
+
+def _arm(uid):
+    """The copy arm (engine/experiment.py) stamped on every event of hers, set
+    by the server so a client can't mislabel itself. Never fails an event."""
+    try:
+        from engine import experiment
+        return experiment.copy_variant(uid)
+    except Exception:
+        return None
 
 
 def server_event(name, screen, props):
@@ -105,7 +118,7 @@ def track(uid, name, screen=None, **props):
     acct = load(uid, "account", {}) or {}
     if not enabled(acct) or not NAME_RE.match(name):
         return 0
-    ev = server_event(name, screen, props)
+    ev = server_event(name, screen, {**props, "variant": _arm(uid)} if _arm(uid) else props)
     try:
         kept = _store(uid, [ev], acct, time.time())
     except Exception as e:       # analytics must never break the thing it watches
@@ -144,7 +157,9 @@ def track_lake(uid, name, screen=None, **props):
     except Exception as e:
         log.emit("activity.track_failed", uid=uid, name=name, error=type(e).__name__)
         return 0
-    _forward([events.envelope(server_event(name, screen, props), source="server", uid=uid)])
+    arm = _arm(uid)
+    _forward([events.envelope(server_event(name, screen, {**props, "variant": arm} if arm else props),
+                              source="server", uid=uid)])
     return 1
 
 

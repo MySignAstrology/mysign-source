@@ -524,6 +524,7 @@ def test_push_send_marks_the_url_and_counts_push_sent(c, fh, monkeypatch):
     assert push.send(uid, "t", "b", url="/app?p=1", kind="person")["sent"] == 1
     assert sent[-1]["url"] == "/app?p=1&from=push&pk=person" and sent[-1]["kind"] == "person"
     (e,) = fh.envelopes()
+    e["props"].pop("variant", None)      # the copy arm rides on every event of hers
     assert (e["name"], e["type"], e["uid"], e["props"]) == (
         "push_sent", "server", uid, {"kind": "person"})
     acts = {k: store.load(uid, k, None) for k in store.keys(uid) if k.startswith("act-")}
@@ -547,7 +548,7 @@ def test_paywall_shown_when_chat_is_capped(c, fh, monkeypatch):
     with c.stream("POST", "/api/message", json={"text": "hi"}) as r:
         assert r.status_code == 402
     (e,) = _named(fh, "paywall_shown")
-    assert e["screen"] == "chat" and e["props"] == {"source": "chat_cap"}
+    assert e["screen"] == "chat" and e["props"] == {"source": "chat_cap", "variant": "v2"}
 
 
 def test_plan_changes_are_subscription_events(c, fh):
@@ -559,7 +560,7 @@ def test_plan_changes_are_subscription_events(c, fh):
     plan.grant(uid, "plus", "apple")
     plan.grant(uid, "free", "apple")
     plan.grant(uid, "free", "apple")                  # free to free: nothing
-    got = [(e["name"], e["props"]) for e in fh.envelopes()]
+    got = [(e["name"], {k: v for k, v in e["props"].items() if k != "variant"}) for e in fh.envelopes()]
     assert got == [("subscription_started", {"tier": "plus", "source": "apple"}),
                    ("subscription_renewed", {"tier": "plus", "source": "apple"}),
                    ("subscription_canceled", {"tier": "plus", "source": "apple"})]

@@ -79,10 +79,13 @@ def lang_of(uid):
 
 TEXT = {
     "cap": {
-        "en": ("That's three for today. Tomorrow's reading and check-in are yours either way, "
-               "and the conversation opens again in the morning."),
-        "es": ("Son tres por hoy. La lectura y el check-in de mañana son tuyos de todas formas, "
-               "y la conversación se abre otra vez por la mañana."),
+        # Opens with the client's cap headline (index.html CAP_TITLE), which
+        # the paywall strips so it isn't said twice. No mention of Plus here.
+        "en": ("Three in. The fourth question is usually the real one. Hold it until the "
+               "morning, when we pick this up again. Your reading and check-in are yours "
+               "either way."),
+        "es": ("Van tres. La cuarta pregunta suele ser la de verdad. Guárdala para mañana, "
+               "cuando seguimos. Tu lectura y tu check-in son tuyos de todas formas."),
     },
     "fallback": {
         "en": ("I lost my thread there and didn't get an answer out. Ask me again? That one "

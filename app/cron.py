@@ -39,14 +39,31 @@ BUDGET_S = 300          # the Lambda timeout; used when there is no context to a
 RESERVE_S = 30          # stop starting users with this much left
 
 
+# The rewrite (copy arm v3, prompts/voice.md): a call-out they recognise, then
+# the planet as the reason, short enough to screenshot.
+V3_PUSH = ("Write the morning notification in the voice below. One or two short "
+           "sentences, under 120 characters in all. Open on a habit or moment they'll "
+           "recognise from today's strongest transit, then one thing to do or skip, "
+           "with the planet as the reason in a few words. Confident, a little rude in "
+           "a loving way, never about their body or worth. No greeting, no emoji, no "
+           "question, no predictions of events. ")
+
+
 def _compose(uid, verdict, block, name):
     """Model-written when we can reach it, deterministic when we can't."""
+    from engine import experiment
+    v3 = experiment.is_v3(uid)
     if verdict["band"] == "low":
-        return "My Sign", "It's a quiet day in your chart. How are you doing?"
+        return "My Sign", ("Nothing loud in your chart today. Do the thing you keep postponing."
+                           if v3 else "It's a quiet day in your chart. How are you doing?")
 
     top = verdict["headlines"][0] if verdict["headlines"] else None
-    fallback = (f"{top['transit']} is on your {top['natal']} today."
-                if top else "Something in the sky is active for you today.")
+    if v3:
+        fallback = (f"{top['transit']} is on your {top['natal']} today. Open to see what it wants from you."
+                    if top else "Today's sky is pressing on one part of you. Open to see which.")
+    else:
+        fallback = (f"{top['transit']} is on your {top['natal']} today."
+                    if top else "Something in the sky is active for you today.")
 
     if not os.environ.get("ANTHROPIC_API_KEY"):
         return "My Sign", fallback
@@ -62,10 +79,12 @@ def _compose(uid, verdict, block, name):
             model=models.PUSH, max_tokens=2000,   # thinking is on; 300 could truncate
             output_config={"effort": "low"},
             messages=[{"role": "user", "content":
-                       "Write the morning notification. ONE sentence, under 140 "
-                       "characters. Say what today may feel like for her first, "
-                       "then name the planet behind it. No greeting, no emoji, no "
-                       "question. It shows on a lock screen anyone nearby can "
+                       (V3_PUSH if v3 else
+                        "Write the morning notification. ONE sentence, under 140 "
+                        "characters. Say what today may feel like for her first, "
+                        "then name the planet behind it. No greeting, no emoji, no "
+                        "question. ") +
+                       "It shows on a lock screen anyone nearby can "
                        "read: never mention her mood, anything she wrote, or any "
                        "person by name — only the sky. Return only the sentence.\n\n"
                        f"<context>\n{block}\n</context>"}],
@@ -162,7 +181,8 @@ def _one(uid, prof, local, now, remaining, style="line"):
             quiet = verdict.get("band") == "low"
             heads = [h for h in verdict.get("headlines") or []
                      if all(h.get(k) for k in ("transit", "aspect", "natal"))]
-            ln = lines.for_user(heads, day.isoformat(), uid, quiet=quiet or not heads)
+            ln = lines.for_user(heads, day.isoformat(), uid, quiet=quiet or not heads,
+                                natal=_natal(uid), name=prof.get("name"))
             # The line's own reason, as a title. A low-salience day can still
             # have a real transit behind its line (engine/lines.py), so "quiet"
             # is only the fallback when the line gives no reason at all.

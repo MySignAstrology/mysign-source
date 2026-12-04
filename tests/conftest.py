@@ -10,3 +10,7 @@ import os
 import tempfile
 
 os.environ.setdefault("MYSIGN_DATA", tempfile.mkdtemp(prefix="mysign-test-"))
+# The copy experiment (engine/experiment.py) splits people by a hash of their
+# id. Tests written against the current copy pin everyone to it; the v3 tests
+# set MYSIGN_COPY_FORCE themselves.
+os.environ.setdefault("MYSIGN_COPY_FORCE", "v2")

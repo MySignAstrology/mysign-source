@@ -60,7 +60,7 @@ def test_pair_card_headline_is_the_engines():
          "reasons": [{"weight": 1.0, "short": "Venus is warming your Moon"}]}
     line = daily.headline(d, "Maya")
     svg = cards.pair_card("Me", "Maya", "WEDNESDAY · OCTOBER 28", 71, 9, d["mood"], line)
-    assert "▲ 9" in svg and "Things are easier with Maya today" in svg
+    assert "▲ 9" in svg and "Maya is easy to be around today" in svg
     assert cards.pair_card("A" * 40, "B", "", 50, -6, "a bit tender", "")\
         .count("A" * 17 + "…") == 1
 

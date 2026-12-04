@@ -9,6 +9,7 @@ and lets her choose how deep to go. Same rules about the sky, same safety tiers.
 MYSIGN_VOICE=v1 brings the old voice back without a code change, so the two
 can be compared on real people before v1 is deleted.
 """
+import functools
 import os
 import pathlib
 import re as _re
@@ -17,10 +18,33 @@ VOICE = os.environ.get("MYSIGN_VOICE", "v2")
 _PROMPTS = pathlib.Path(__file__).parent.parent / "prompts"
 
 
+_FILES = {"v1": "system-prompt-v1.md", "v2": "system-prompt.md", "v3": "system-prompt-v3.md"}
+
+
 def system_prompt(voice=None):
     v = voice or VOICE
-    name = "system-prompt-v1.md" if v == "v1" else "system-prompt.md"
+    text = _read(_FILES.get(v, "system-prompt.md"))
+    # v3 shares prompts/voice.md with every other surface, read at the same
+    # moment, so the chat can't drift from the readings.
+    if "<<VOICE>>" in text:
+        text = text.replace("<<VOICE>>", _read("voice.md").replace(
+            "# The My Sign voice (v3)", "## The house voice (shared with every surface)"))
+    return text
+
+
+@functools.cache
+def _read(name):
     return (_PROMPTS / name).read_text()
+
+
+def for_user(uid):
+    """The chat voice for one person. MYSIGN_VOICE=v1 still wins for everyone;
+    otherwise the copy experiment (engine/experiment.py) decides between the
+    current voice (v2) and the rewrite (v3)."""
+    if VOICE == "v1":
+        return "v1"
+    from engine import experiment
+    return experiment.copy_variant(uid)
 
 
 def history_window(voice=None):

@@ -251,15 +251,15 @@ def day_score(report, mine, theirs, day, tz=dt.timezone.utc, name="them",
                 a = _aspect(sky[p]["lon"], lon, min(ORB[p], 3.0))
                 if a and a[0] in ("conjunction", "square", "opposition"):
                     lit.add((c["text"], p))
-                    carry = ("brings out a strength already built into your two charts"
+                    carry = ("plays on something your charts already share"
                              if c["harmony"] > 0 else
-                             "presses on a sore spot already built into your two charts")
+                             "presses on a sore spot your charts already share")
                     # Words follow the combined effect, so a lift never reads as a warning.
                     v = 0.5 * _valence(p, a[0]) + 0.5 * c["harmony"] * 1.2
                     says = DOES[p][0] if v >= 0 else DOES[p][1]
                     hit("contact", p, a[0], a[1], min(ORB[p], 3.0), WEIGHT_CONTACT,
-                        f"Today's {p} sets off the {c['aspect']} between {name}'s "
-                        f"{c['theirs']} and your {c['yours']}",
+                        f"Today's {p} {'lights up' if c['harmony'] > 0 else 'presses on'} "
+                        f"the {c['aspect']} between {name}'s {c['theirs']} and your {c['yours']}",
                         f"{_cap(says)}. It {carry}. {c['meaning']}",
                         harmony=c["harmony"],
                         short=f"{_cap(says)}, "
@@ -297,10 +297,26 @@ def day_score(report, mine, theirs, day, tz=dt.timezone.utc, name="them",
         "delta": score - base,
         "mood": mood(score - base),
         "band": S._band(score),
-        "reasons": hits[:3],
+        "reasons": _distinct(hits, 3),
         "all": len(hits),
-        "season": sorted(season, key=lambda s: -abs(s["weight"]))[:2],
+        "season": _distinct(sorted(season, key=lambda s: -abs(s["weight"])), 2),
     }
+
+
+def _distinct(items, n):
+    """The strongest n that don't open with the same sentence. One planet
+    crossing three points reads "Tempers run short, which affects..." three
+    times; the first (strongest) says it, the next reason says something else."""
+    out, seen = [], set()
+    for it in items:
+        key = it["meaning"].split(", which")[0]
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(it)
+        if len(out) == n:
+            break
+    return out
 
 
 def mood(delta):
@@ -319,19 +335,20 @@ def headline(d, name):
     up = next((r for r in d["reasons"] if r["weight"] > 0), None)
     down = next((r for r in d["reasons"] if r["weight"] < 0), None)
     if d["delta"] >= STEADY:
-        return (f"Things are easier with {name} today — {low(up)}." if up
-                else f"Things are easier with {name} today.")
+        return (f"{name} is easy to be around today: {low(up)}." if up
+                else f"{name} is easy to be around today.")
     if d["delta"] <= -STEADY:
-        return (f"Things are touchier with {name} today — {low(down)}." if down
-                else f"Things are touchier with {name} today.")
-    lead = f"It's an ordinary day with {name}"
+        return (f"Tread lighter with {name} today: {low(down)}." if down
+                else f"Tread lighter with {name} today.")
+    lead = f"An ordinary day with {name}"
     if up and down:
         return f"{lead}, with a pull both ways: {low(up)}, but {low(down)}."
     if down:
         return f"{lead}. One thing to watch: {low(down)}."
     if up:
         return f"{lead}. The bright spot: {low(up)}."
-    return f"{lead}, and the sky is quiet between you."
+    return (f"Nothing up there is stirring things between you and {name} today. "
+            "What happens is on you two.")
 
 
 # ------------------------------------------------------------- a stretch of days
@@ -359,9 +376,9 @@ def for_pair(prof, row, report, today, tz):
     better = next((s for s in upcoming if s["score"] > d["score"] + STEADY), None)
     if d["delta"] <= -STEADY and better:
         day_name = dt.date.fromisoformat(better["date"]).strftime("%A")
-        d["outlook"] = f"Things look easier by {day_name}."
+        d["outlook"] = f"It eases by {day_name}."
     elif d["delta"] <= -STEADY:
-        d["outlook"] = "The next few days stay close to this — go gently."
+        d["outlook"] = "This holds for the next few days. Go gently."
     else:
         d["outlook"] = None
     return d

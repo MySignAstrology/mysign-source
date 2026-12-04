@@ -114,12 +114,12 @@ FAMILY = {"conjunction": "fused", "trine": "flow", "sextile": "flow",
 # reading built from the keywords — plainer, but never invented.
 PAIR = {
     ("Moon", "Sun"): {
-        "fused": "This is the classic marriage contact: one of you is the person the other feels at home with.",
+        "fused": "One of you is home to the other. It's the contact long marriages are full of.",
         "flow": "Who one of you is fits easily with what the other needs, so you rarely have to explain yourselves.",
         "friction": "Who one of you is and what the other needs pull in different directions. It's real, but you can work with it.",
     },
     ("Sun", "Sun"): {
-        "fused": "You share the same core, so you recognise each other fast — and can end up competing for the same space.",
+        "fused": "You recognize each other fast, and you end up competing for the same spotlight.",
         "flow": "Your identities support each other. You make each other more yourselves.",
         "friction": "You have very different ways of being yourselves, which is interesting and sometimes tiring.",
     },
@@ -129,7 +129,7 @@ PAIR = {
         "friction": "When things get hard, you each need something different at the same moment.",
     },
     ("Mars", "Venus"): {
-        "fused": "This is the classic attraction contact: one of you wants, and the other wants to be wanted.",
+        "fused": "One of you wants, and the other wants to be wanted. The oldest attraction there is.",
         "flow": "The chemistry comes easily — wanting and being wanted line up.",
         "friction": "The attraction is hot and a little combative: the pull is real, and so are the arguments.",
     },
@@ -150,7 +150,7 @@ PAIR = {
     },
     ("Mars", "Moon"): {
         "fused": "Feelings get stirred up fast between you. You can be fiercely protective of each other, and quick to react.",
-        "flow": "Energy from one of you lifts the other's mood.",
+        "flow": "One of you walks in and the other's mood lifts.",
         "friction": "When one of you comes on fast or angry, it lands hard on the other's feelings.",
     },
     ("Sun", "Venus"): {
@@ -159,7 +159,7 @@ PAIR = {
         "friction": "You value different things, but the affection between you is still real.",
     },
     ("Mars", "Sun"): {
-        "fused": "This is energising: one of you pushes the other into action.",
+        "fused": "One of you gets the other off the couch and into action.",
         "flow": "You spur each other on — good for doing things together.",
         "friction": "Your wills clash, and you can end up in power struggles over who leads.",
     },
@@ -189,8 +189,8 @@ PAIR = {
         "friction": "Debates can turn into fights, so watch your tone.",
     },
     ("Saturn", "Sun"): {
-        "fused": "This brings commitment and weight: one of you takes the other seriously — sometimes too seriously.",
-        "flow": "This is stabilising: one of you keeps the other's ambitions grounded.",
+        "fused": "One of you takes the other seriously, sometimes too seriously.",
+        "flow": "One of you keeps the other's big plans on the ground.",
         "friction": "One of you can feel judged or held back by the other.",
     },
     ("Moon", "Saturn"): {
@@ -199,9 +199,9 @@ PAIR = {
         "friction": "Feelings meet restraint: one of you needs warmth that the other holds back.",
     },
     ("Saturn", "Venus"): {
-        "fused": "This is a sign of commitment: love that means to last, with a sense of duty in it.",
+        "fused": "Love that means to last, with a sense of duty in it.",
         "flow": "Your affection has staying power. It isn't flashy, but it lasts.",
-        "friction": "Love can come with conditions, and one of you may feel the other is holding back.",
+        "friction": "Love comes with conditions, and one of you feels the other holding back.",
     },
     ("Mars", "Saturn"): {
         "fused": "One of you puts the brakes on the other's drive, which can feel like discipline or like frustration.",
@@ -214,7 +214,7 @@ PAIR = {
         "friction": "One of you can make the other feel stupid or unheard.",
     },
     ("Jupiter", "Sun"): {
-        "fused": "This is generous: one of you makes the other feel bigger.",
+        "fused": "One of you makes the other feel bigger in every room.",
         "flow": "There's optimism and support here, and things feel possible together.",
         "friction": "You can overpromise, letting enthusiasm run ahead of reality.",
     },
@@ -234,59 +234,59 @@ PAIR = {
         "friction": "Obsession and control can creep into the affection.",
     },
     ("Moon", "Pluto"): {
-        "fused": "This is emotionally intense: you see each other's depths — all of them.",
-        "flow": "You share a profound emotional bond that can heal, if you handle it with care.",
+        "fused": "You see each other's depths, all of them, whether you meant to or not.",
+        "flow": "The bond goes deep, and it heals things if you handle it with care.",
         "friction": "Feelings get pushed hard, and jealousy or power plays can creep in.",
     },
     ("Pluto", "Sun"): {
-        "fused": "This is transforming: one of you changes who the other is.",
-        "flow": "This is empowering: you bring out each other's strength.",
+        "fused": "One of you changes who the other is, for good.",
+        "flow": "You make each other braver.",
         "friction": "You can struggle over control, and one of you can feel taken over.",
     },
     ("Mars", "Pluto"): {
-        "fused": "The energy between you is raw, physical and high-voltage.",
-        "flow": "Together your drive could move mountains.",
-        "friction": "This is volatile: anger escalates fast between you.",
+        "fused": "It's raw and physical between you, and the air changes when you're both in a room.",
+        "flow": "Point you both at one goal and it gets done.",
+        "friction": "Anger goes from zero to loud fast between you.",
     },
     ("Uranus", "Venus"): {
         "fused": "The attraction is electric and unpredictable — exciting, but not restful.",
         "flow": "This keeps things fresh, with room for freedom inside the affection.",
-        "friction": "The energy runs on and off, and the attraction resists settling down.",
+        "friction": "Hot one week, distant the next. The attraction won't settle down.",
     },
     ("Moon", "Uranus"): {
-        "fused": "This is exciting and unsettling: feelings get jolted.",
+        "fused": "One of you jolts the other's feelings, which is exciting and unsettling.",
         "flow": "You give each other room to be yourselves emotionally.",
         "friction": "Expect emotional whiplash: one of you needs security that the other can't promise.",
     },
     ("Neptune", "Venus"): {
-        "fused": "This is romantic and dreamy, and you may idealise each other. It's beautiful, but keep your eyes open.",
+        "fused": "Romantic and dreamy: you see each other at your best. Keep your eyes open anyway.",
         "flow": "The romance here is gentle, tender and imaginative.",
-        "friction": "You may idealise each other in a way that sets up disappointment.",
+        "friction": "You idealize each other, then feel let down when real life shows up.",
     },
     ("Moon", "Neptune"): {
-        "fused": "You feel close in an almost psychic way, and boundaries can blur.",
+        "fused": "You pick up each other's moods from across a room, and boundaries blur.",
         "flow": "You understand each other's feelings without needing words.",
         "friction": "It can be hard to tell what the other actually feels.",
     },
     ("Neptune", "Sun"): {
         "fused": "One of you sees the other through a soft filter.",
         "flow": "You inspire each other and treat each other with compassion.",
-        "friction": "You may fool yourselves, or each other, about who the other really is.",
+        "friction": "It's easy to fool yourselves about who the other really is.",
     },
     ("Sun", "TrueNode"): {
-        "fused": "This contact can feel fated: one of you points the other toward where their life is headed.",
+        "fused": "One of you points the other toward where their life is headed. It feels fated.",
         "flow": "You support each other's direction in life.",
         "friction": "You can pull each other off course, or back into old patterns.",
     },
     ("Moon", "TrueNode"): {
-        "fused": "You may get a 'have we met before?' feeling — this feels emotionally familiar from the start.",
+        "fused": "It feels like you've met before. Familiar from the first conversation.",
         "flow": "You support each other emotionally in the life each of you is growing into.",
         "friction": "The comfort here can keep one of you stuck in old habits.",
     },
     ("TrueNode", "Venus"): {
-        "fused": "The attraction can feel destined, like love with a purpose.",
+        "fused": "The attraction feels like it has a purpose.",
         "flow": "Your affection helps each of you grow.",
-        "friction": "You may be drawn to what's familiar rather than to what's next for you.",
+        "friction": "You're drawn to what's familiar instead of what's next.",
     },
     ("Chiron", "Moon"): {
         "fused": "One of you touches the other's old hurt — to heal it or to press on it.",
@@ -304,7 +304,7 @@ PAIR = {
         "friction": "Fears of rejection can get triggered.",
     },
     ("Ascendant", "Sun"): {
-        "fused": "You recognise each other instantly: one of you brings out the best in how the other comes across.",
+        "fused": "You recognize each other instantly, and one of you makes the other look good.",
         "flow": "You look good together and you know it.",
         "friction": "Your first impressions of each other clash, but the second ones are better.",
     },
@@ -320,7 +320,7 @@ PAIR = {
     },
     ("Ascendant", "Mars"): {
         "fused": "There's a physical charge, maybe some irritation, and you're very aware of each other.",
-        "flow": "You find each other energising to be around.",
+        "flow": "You find each other energizing to be around.",
         "friction": "One of you rubs the other the wrong way — and it's sometimes attractive.",
     },
 }

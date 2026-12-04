@@ -41,7 +41,7 @@ def test_the_free_cap_answers_in_her_language(c):
     assert load(last_uid(), "profile", {})["lang"] == "es"
     # One clearly English message switches back.
     status, body = _send(c, "ok what is my moon sign then")
-    assert status == 402 and "That's three for today" in json.loads(body)["detail"]
+    assert status == 402 and "Three in. The fourth question" in json.loads(body)["detail"]
 
 
 def test_reading_starters_follow_her_language(c):

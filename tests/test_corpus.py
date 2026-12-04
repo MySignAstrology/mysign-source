@@ -150,7 +150,11 @@ def test_the_reading_reports_dignity():
     titles = [x["title"] for x in r["standout"]]
     # Mars in Scorpio is domicile, Venus in Aries is detriment
     assert "Mars in Scorpio" in because or "Venus in Aries" in because
-    assert "What comes naturally to you" in titles or "Where you work harder than people see" in titles
+    kinds = {x.get("kind") for x in r["standout"]}
+    assert kinds & {"dignity_strong", "dignity_strained"}
+    dignity_titles = [x["title"] for x in r["standout"]
+                      if x.get("kind") in ("dignity_strong", "dignity_strained")]
+    assert not any(p in t for t in dignity_titles for p in ("Mars", "Venus", "Scorpio", "Aries")), titles
 
 
 def test_the_honesty_card_is_never_cut_by_the_cap():
@@ -185,9 +189,67 @@ def test_a_transit_reading_is_about_her_life_first():
     life, and the planets travel separately as the mechanism."""
     r = C.transit("Saturn", "Moon", "square")
     assert r["reading"].startswith("Things around your heart")
+    assert r["reading"].endswith("It runs for months, so pace yourself.")
     assert "Saturn" not in r["reading"] and "Saturn" in r["mechanism"]
     for mover in C.YOUR_DAY:
         for point in C.YOUR_AREA:
             for asp in ("conjunction", "trine", "sextile", "square", "opposition"):
                 text = C.transit_for_you(mover, point, asp)
                 assert text and text[0].isupper() and "{" not in text and "  " not in text
+
+
+# ------------------------------------------------------- template voice
+
+def _template_strings():
+    from engine import interpret as I
+    from engine import personal, profile, reading
+    out = []
+    for d in (I.SUN, I.MOON, I.RISING, I.ELEMENT_NOTE, I.MODALITY_NOTE, I.ASPECT_NOTE,
+              C.DIGNITY_NOTE, C.LINK_FOR_YOU, profile.TOXIC_TRAITS, profile.NEEDS,
+              profile.SEEN, profile.UNDER, profile.SUPERPOWER, profile.SUPERPOWER_MIX, profile.VIBE_MIX,
+              reading.STRONG, reading.STRAINED, personal.RETRO):
+        out += list(d.values())
+    for d in (reading.HOUSE_LOADED, reading.SIGN_LOADED, reading.RULER_ROUTE,
+              reading.RETRO_STANDOUT, reading.ANGULAR, personal.VENUS, personal.MARS,
+              personal.MERCURY):
+        out += [x for pair in d.values() for x in pair]
+    from engine import compat
+    for d in (C.PAIR_FOR_YOU, C.SLOW_FOR_YOU, C.SLOW_FOR_YOU_ALT, C.YOUR_DAY, compat.PAIR):
+        out += [x for v in d.values() for x in v.values()]
+    return out
+
+
+def test_template_copy_keeps_the_house_voice():
+    """prompts/voice.md: no hedging, no abstract filler, and none of the
+    stock endings that made every trine read the same."""
+    banned = (" may ", "is associated with", "tradition reads", "universe", "journey",
+              "vibes", " energy", "under-use", "when you make the effort")
+    for line in _template_strings():
+        low = f" {line.lower()} "
+        assert not any(b in low for b in banned), line
+
+
+def test_one_reading_never_says_the_same_thing_twice():
+    from engine import reading
+    from engine.chart import natal, with_time
+    for args, known in (((1997, 3, 14, 15.5, 25.76, -80.19), True),
+                        ((1999, 3, 14, 10.7, 41.8781, -87.6298), True),
+                        ((1985, 1, 30, 12, 40.7, -74.0), False)):
+        ch = natal(*args) if known else with_time(natal(*args), False)
+        r = reading.build(ch, want_prose=False, time_known=known, birth_ymd=args[:3])
+        bodies = [w["body"] for w in r["wiring"]]
+        titles = [s["title"] for s in r["standout"]]
+        assert len(bodies) == len(set(bodies)), bodies
+        assert len(titles) == len(set(titles)), titles
+
+
+def test_what_she_needs_comes_from_her_own_moon():
+    """A Gemini Moon used to be told it needed "safety, and something familiar"."""
+    from engine import interpret as I
+    from engine import profile
+    from engine.chart import natal
+    ch = natal(1997, 3, 14, 15.5, 25.76, -80.19)
+    prof = profile.fallback(ch, I.analyze(ch), True)
+    assert prof["needs"]["text"] == profile.NEEDS["Gemini"]
+    assert "familiar" not in prof["needs"]["text"]
+    assert "is a strength. It works" not in prof["superpower"]["text"]

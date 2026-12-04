@@ -167,8 +167,8 @@ def reflect_text(rec: dict) -> str:
 
 # Check-in counts worth marking, and what each one unlocks. Counts, never a
 # streak: a gap never takes one away.
-MILESTONES = [(1, "first check-in"), (7, "a week in colour"), (14, "first early reads"),
-              (30, "a month in colour"), (60, "two months"), (90, "patterns get checked")]
+MILESTONES = [(1, "first check-in"), (7, "a week in color"), (14, "first early reads"),
+              (30, "a month in color"), (60, "two months"), (90, "patterns get checked")]
 
 
 def milestones(n: int) -> dict:
@@ -297,7 +297,7 @@ def add_note(notes: list, day: str, mood: int, text: str) -> list:
     if not text:
         raise ValueError("Write something first.")
     if mood < GOOD:
-        raise ValueError("These are written on good days.")
+        raise ValueError("Notes to a harder day get written on a good one. Come back when today is.")
     notes = [n for n in notes if n.get("date") != day]           # one a day; the latest wins
     notes.append({"date": day, "mood": mood, "text": text, "given": None})
     return notes[-NOTES_KEPT:]

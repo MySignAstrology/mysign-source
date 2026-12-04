@@ -109,6 +109,12 @@ are the ones with fixed names. Server events are `type = 'server'`,
 | `subscription_started` / `subscription_renewed` / `subscription_canceled` | `server` | server | `tier` (`plus`), `source`: `apple`\|`google`\|`stripe`\|`web`\|`operator` | yes | `engine/plan.grant()`: free→plus, plus→plus, plus→free. `operator` is a hand grant from `/ops`; leave it out of revenue |
 | `message_sent`, `person_added`, … | `server` | server | as before | yes | existing `activity.track()` calls |
 | `funnel.<step>` | `server` | server | — | never | existing `funnel.hit()` |
+| `read` | `heartbeat` | app | `surface`, `section`, `secs` (2/5/10/20/40/60/120: the largest bucket reached) | yes | a part of a reading was at least half on screen, with the app in front, for that long. Sent when it grows past a bucket, on hide and every minute. Lake only. See docs/copy-experiment.md |
+| `line_react` | `tap` | app | `value`: `yes`\|`sort`\|`no`; v3 also `kind`: `gen`\|`lib`, `tone` | yes | the one-tap "Does this land?" under the line of the day |
+
+Every event with a uid also carries `variant` (`v2`\|`v3`), the copy arm from
+`engine/experiment.py`, stamped by the server (`activity._arm`), never trusted
+from the client.
 
 Push kinds come from `app/push.py` `KINDS`; the marker is added in one place
 (`push.mark()`), whatever path the push opens, so the URLs themselves can change.

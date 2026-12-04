@@ -182,7 +182,7 @@ CONFIDENCE = {
              "and city to unlock the Moon and the deeper layers."),
 }
 TIER_WORDS = {"rare": "Rare", "strong": "Strong", "promising": "Promising",
-              "mixed": "Mixed", "effortful": "Takes effort", "hard going": "Hard going"}
+              "mixed": "Mixed", "effortful": "Takes effort", "hard going": "Takes patience"}
 
 
 def _plain(contact, name):

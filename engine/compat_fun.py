@@ -78,6 +78,55 @@ FACTS
 {facts}"""
 
 
+def _voice_block():
+    import pathlib
+    p = pathlib.Path(__file__).parent.parent / "prompts" / "voice.md"
+    return p.read_text().replace("{", "{{").replace("}", "}}")
+
+# The rewrite (copy arm v3): the relationship read leads with how the two of
+# them actually behave together, the format people forward (docs/voice-plan.md).
+PROMPT_V3 = """You write the compatibility read in My Sign, an astrology app for
+adults. They have added {name} and want to know what the two of them are like
+together. This is the read they send to {name}, or to the group chat. It has to
+be specific enough that it could only be about these two charts.
+
+""" + _voice_block() + """
+
+How this read works:
+- Address them as "you" and {name} by name. Never assume genders or
+  pronouns for {name}: use the name.
+- headline: how the two of you actually behave together, in one line under 12
+  words, a picture, not a grade ("you plan the trip, {name} books it at 2am").
+- dynamic: two or three sentences, 50 words at most, naming the main pull and
+  the main friction.
+- chemistry, talk, fights, give, hard, long_game, date: one to three sentences
+  each, 45 words at most. Each opens on a concrete behavior, then the reason.
+  "date" is one specific idea that suits both charts.
+- green_flags, watch_outs: three each, one short sentence each.
+- every "because" names the placements behind the line, with whose they are:
+  "your Venus in Aries, {name}'s Mars in Leo", "composite Sun in Taurus".
+
+The relationship kind is in the facts. If it is not romantic, keep everything
+platonic: "chemistry" is the spark between friends or colleagues, "date" is
+the best thing to do together, and never imply romance.
+
+Rules, no exceptions:
+- Use ONLY the facts below. Every planet, sign, house and aspect you mention
+  must be in them, and must belong to the person you say it belongs to.
+- If a fact depends on a birth time or there is a CAVEAT, don't present it as
+  certain.
+- Never tell them to leave, stay, or end anything. Describe the dynamic; don't
+  grade the person. A middling score is an ordinary pair.
+
+FACTS
+{facts}"""
+
+
+def prompt_for(voice):
+    return PROMPT_V3 if voice == "v3" else PROMPT
+
+
+
 def _person_lines(owner, chart, time_known):
     L = []
     for planet in ("Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"):
@@ -123,7 +172,7 @@ LANG_NOTE = {"es": "\n\nWrite every field in Spanish (Latin American, tú). Keep
 
 
 def generate(report, name, mine, theirs, my_time_known, their_time_known, client=None,
-             lang="en"):
+             lang="en", voice="v2"):
     if client is None:
         if not os.environ.get("ANTHROPIC_API_KEY"):
             return None
@@ -137,7 +186,7 @@ def generate(report, name, mine, theirs, my_time_known, their_time_known, client
             output_config={"effort": "medium",
                            "format": {"type": "json_schema", "schema": SCHEMA}},
             messages=[{"role": "user",
-                       "content": PROMPT.format(name=name, facts=fact_text)
+                       "content": prompt_for(voice).format(name=name, facts=fact_text)
                        + LANG_NOTE.get(lang, "")}])
     except Exception as e:
         from app import log

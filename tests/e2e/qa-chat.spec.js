@@ -95,7 +95,7 @@ test.describe('today', () => {
       await route.fulfill({ response: res, json: j });
     });
     await go(page, 'today');
-    await expect(page.locator('#today')).toContainText('It’s a quiet day');
+    await expect(page.locator('#today')).toContainText('No planet is pushing on you today');
     await shot(page, '34-today-quiet');
   });
 
@@ -155,7 +155,7 @@ test.describe('chat', () => {
     await ask(page, 'one more?');
     const card = page.locator('#thread .msg.paywall');
     await expect(card).toBeVisible({ timeout: 10000 });
-    await expect(card).toContainText("That's three for today");
+    await expect(card).toContainText('Three in. The fourth question is usually the real one.');
     await card.scrollIntoViewIfNeeded();
     await shot(page, '38-chat-paywall', false);
     // UX: headline and body repeat each other ("That's three for today." /
@@ -246,7 +246,7 @@ test.describe('chat', () => {
     await context.setOffline(true);
     await expect(page.locator('#offline')).toBeVisible();
     await ask(page, 'are you there?');
-    await expect(lastBot(page)).toContainText("couldn't reach the server");
+    await expect(lastBot(page)).toContainText('never left your phone');
     await shot(page, '41-chat-offline', false);
     await expect(page.locator('#input')).toHaveValue('are you there?', { timeout: 1000 });
   });

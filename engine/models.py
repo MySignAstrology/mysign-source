@@ -47,6 +47,9 @@ PATTERNS = _env("PATTERNS", SONNET)
 READING = _env("READING", SONNET)
 PUSH = _env("PUSH", HAIKU)
 CHIPS = _env("CHIPS", HAIKU)
+# The line of the day written for one person (engine/dayline.py): one short
+# sentence a day, so the light model, at a fraction of a cent a month each.
+DAYLINE = _env("DAYLINE", HAIKU)
 CRISIS = _env("CRISIS", OPUS)
 CRISIS_EFFORT = os.environ.get("MYSIGN_CRISIS_EFFORT", "low")
 

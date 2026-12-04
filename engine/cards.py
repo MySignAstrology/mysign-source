@@ -49,7 +49,7 @@ def _frame(w, h, inner, foot="MY SIGN"):
 # The foot on cards that show planets. True because every position is held to
 # NASA JPL Horizons (engine/accuracy.py, /accuracy). Never on pattern_card: that
 # card is her own check-ins, not the sky.
-SKY_FOOT = "MY SIGN · PLANETS CHECKED AGAINST NASA"
+SKY_FOOT = "MY SIGN · PLANET POSITIONS CHECKED AGAINST NASA JPL"
 
 
 def chart_card(name, big3, birth_line, tradition=None):
@@ -77,7 +77,7 @@ def chart_card(name, big3, birth_line, tradition=None):
 def today_card(name, date_line, band, headline, meaning):
     """The day's top aspect. The card someone posts when it was uncannily right."""
     n = escape(name or "")
-    band_txt = {"high": "A loud day", "medium": "Something moving", "low": "A quiet day"}.get(band, "")
+    band_txt = {"high": "A loud day", "medium": "Something's stirring", "low": "A quiet day"}.get(band, "")
     body = _wrap(escape(meaning or ""), 40)
     lines = "".join(f'<text x="48" y="{372 + i*34}" font-family="{SANS}" '
                     f'font-size="24" fill="{INK}">{line}</text>' for i, line in enumerate(body[:5]))
@@ -121,7 +121,7 @@ def line_card(date_line, line, why):
     inner = (f'<text x="96" y="230" font-family="{MONO}" font-size="30" letter-spacing="5" '
              f'fill="{CHAMP}">{escape((date_line or "").upper())}</text>'
              f'<text x="96" y="300" font-family="{SANS}" font-size="34" fill="{INK2}">'
-             f'my line for today</text>{body}{reason}')
+             f'my line</text>{body}{reason}')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">'
             f'{FONTS}{DEFS}<rect width="{W}" height="{H}" fill="url(#sky)"/>'
             f'<rect width="{W}" height="{H}" fill="url(#ember)"/>'
@@ -202,7 +202,7 @@ def year_card(year, moods):
     inner = (f'<text x="96" y="230" font-family="{MONO}" font-size="30" letter-spacing="5" '
              f'fill="{CHAMP}">{year}</text>'
              f'<text x="96" y="330" font-family="{SERIF}" font-size="88" fill="{INK}">my year, '
-             f'<tspan font-style="italic" fill="{BLUSH}">in colour</tspan></text>{out}'
+             f'<tspan font-style="italic" fill="{BLUSH}">in color</tspan></text>{out}'
              f'<text x="96" y="1690" font-family="{SANS}" font-size="36" fill="{INK}">'
              f'{n} days checked in</text>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">'
@@ -239,8 +239,12 @@ COMPAT_LINES = {
     "promising": "A little above an ordinary pair.",
     "mixed": "About what an ordinary pair gets.",
     "effortful": "Below an ordinary pair. Real work, some real reward.",
-    "hard going": "Well below an ordinary pair. That's the honest number.",
+    "hard going": "Well below an ordinary pair. You both knew. Now it's in writing.",
 }
+# The band as the app says it (BAND_WORDS in index.html), so the card and
+# the People tab never disagree about the same pair.
+BAND_LABEL = {"rare": "Rare", "strong": "Strong", "promising": "Promising", "mixed": "Mixed",
+              "effortful": "Takes work", "hard going": "Takes patience"}
 
 
 def compat_card(me, them, score, band, estimate=False, line=None):
@@ -256,7 +260,7 @@ def compat_card(me, them, score, band, estimate=False, line=None):
                     f'font-family="{SERIF}" font-size="46" fill="{INK}">{ln}</text>'
                     for i, ln in enumerate(_wrap(escape(line or COMPAT_LINES.get(band, "")), 36)[:3]))
     note = (f'<text x="{w // 2}" y="1190" text-anchor="middle" font-family="{SANS}" '
-            f'font-size="26" fill="{INK2}">An estimate: no exact birth time yet</text>'
+            f'font-size="26" fill="{INK2}">Estimate: no exact birth time yet</text>'
             if estimate else "")
     inner = (
         f'<text x="{w // 2}" y="150" text-anchor="middle" font-family="{SERIF}" font-style="italic" '
@@ -269,7 +273,7 @@ def compat_card(me, them, score, band, estimate=False, line=None):
         f'<text x="{w // 2}" y="{cy + 50}" text-anchor="middle" font-family="{MONO}" '
         f'font-size="170" fill="{CHAMP}">{int(score)}</text>'
         f'<text x="{w // 2}" y="{cy + 310}" text-anchor="middle" font-family="{MONO}" font-size="30" '
-        f'letter-spacing="6" fill="{BLUSH}">{escape(str(band)).upper()}</text>'
+        f'letter-spacing="6" fill="{BLUSH}">{escape(BAND_LABEL.get(band, str(band))).upper()}</text>'
         f'{lines}{note}')
     return _frame(w, h, inner, foot=SKY_FOOT + " · mysignapp.com")
 
@@ -381,7 +385,7 @@ def compat_story_card(me, them, score, band, estimate=False, line=None):
                     f'font-family="{SERIF}" font-size="50" fill="{INK}">{ln}</text>'
                     for i, ln in enumerate(_wrap(escape(line or COMPAT_LINES.get(band, "")), 34)[:2]))
     note = (f'<text x="{W // 2}" y="1410" text-anchor="middle" font-family="{SANS}" '
-            f'font-size="26" fill="{INK2}">An estimate: no exact birth times yet</text>'
+            f'font-size="26" fill="{INK2}">Estimate: no exact birth times yet</text>'
             if estimate else "")
     inner = (
         f'<text x="{W // 2}" y="470" text-anchor="middle" font-family="{SERIF}" font-style="italic" '
@@ -393,7 +397,7 @@ def compat_story_card(me, them, score, band, estimate=False, line=None):
         f'<text x="{W // 2}" y="{cy + 64}" text-anchor="middle" font-family="{MONO}" '
         f'font-size="200" fill="{CHAMP}">{int(score)}</text>'
         f'<text x="{W // 2}" y="{cy + 340}" text-anchor="middle" font-family="{MONO}" font-size="32" '
-        f'letter-spacing="6" fill="{BLUSH}">{escape(str(band)).upper()}</text>{lines}{note}')
+        f'letter-spacing="6" fill="{BLUSH}">{escape(BAND_LABEL.get(band, str(band))).upper()}</text>{lines}{note}')
     return _story(inner, "check yours: mysignapp.com/check")
 
 
@@ -403,7 +407,6 @@ def yearahead_card(year, sign, moments):
     never her birthday. A date given as "around" is a slow planet read from a
     birthday without a time, and says so.
     """
-    W = STORY_W
     rows, y = "", 620
     for m in moments[:3]:
         d = dt.date.fromisoformat(m["date"])

@@ -146,7 +146,7 @@ test.describe('H5: App Store wrapper readiness', () => {
     const html = await page.evaluate(async () => {
       const prices = (await (await fetch('/api/state')).json()).plan.prices;
       return paywallHTML('Keep everyone.',
-        'Your first five people are free. With Plus you can add everyone, and see who is easiest to be around three days ahead.',
+        "Your first five people are free. Plus keeps everyone you're curious about, and tells you who's easiest to be around three days out.",
         { ...prices, available: true }, 'people_cap');
     });
     expect(html).not.toContain('$');
@@ -260,7 +260,7 @@ test.describe('M1-M3: city picker', () => {
     await page.fill('#fName', 'Maya');
     await page.fill('#fDate', '1999-03-14');
     await page.fill('#fTime', '04:42');
-    await expect(page.locator('#goWhy')).toHaveText('Still needed: your birth city.');
+    await expect(page.locator('#goWhy')).toHaveText('I still need your birth city.');
     await page.locator('#fCity').focus();
     await page.keyboard.type('chicago, il');
     await expect(page.locator('#ac button[data-id]').first()).toBeVisible();

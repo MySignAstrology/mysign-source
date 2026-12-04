@@ -36,7 +36,7 @@ from app.edge import NativeCors, OriginGuard, public_url
 
 load_secrets()          # must run before DEMO reads the environment
 
-from engine import costs, meter  # noqa: E402
+from engine import costs, experiment, meter  # noqa: E402
 from engine import grounding as grounding_mod  # noqa: E402
 
 meter.install_lazy()    # every model call logs its cost (engine/meter.py)
@@ -101,9 +101,9 @@ from engine import (  # noqa: E402
     tradition,
     unlocks,
     voice,
+    yearahead,
 )
 from engine import check as checker  # noqa: E402
-from engine import yearahead  # noqa: E402
 from engine import chips as chips_mod  # noqa: E402
 from engine import memory as M  # noqa: E402
 from engine import mood as mood_mod  # noqa: E402
@@ -179,7 +179,7 @@ def consented(request: Request, uid: str = Depends(me)):
     until they have."""
     acct = getattr(request.state, "account", None) or load(uid, "account", {}) or {}
     if not acct.get("consented_at") or acct.get("consent_version") != CONSENT_VERSION:
-        raise HTTPException(403, "consent required")
+        raise HTTPException(403, "Say yes to how this works first, then I can read for you.")
     # She told us she is under 18: normal service stops. /api/message decides
     # for itself, so a red message still gets an answer.
     if acct.get("age_flag") and request.url.path != "/api/message":
@@ -1298,7 +1298,7 @@ def card_today(uid: str = Depends(consented)):
     head = t["headlines"][0] if t.get("headlines") else ""
     meaning = t.get("meanings", [""])[0] if t.get("meanings") else (
         "Nothing in the sky is pressing on your chart today. Quiet days are normal." if t.get("quiet") else "")
-    svg = cards.today_card((_profile(uid) or {}).get("name"), t["date"], t["band"], head, meaning)
+    svg = cards.today_card((_profile(uid) or {}).get("name"), dt.date.fromisoformat(t["date"]).strftime("%A %d %B"), t["band"], head, meaning)
     return Response(svg, media_type="image/svg+xml",
                     headers={"Content-Disposition": 'inline; filename="my-sign-today.svg"'})
 
@@ -1627,7 +1627,7 @@ def _parse_birth(date, time_):
         hh, mm = (int(x) for x in time_.split(":")) if known else (12, 0)
         dt.time(hh, mm)
     except (ValueError, TypeError, OverflowError) as err:
-        raise HTTPException(400, "That birth date or time didn't parse.") from err
+        raise HTTPException(400, "I couldn't read that birth date or time. Check both and try once more.") from err
     if not 1900 <= y <= dt.date.today().year:
         raise HTTPException(400, "That birth year doesn't look right.")
     if dt.date(y, m, d) > dt.date.today():
@@ -1943,7 +1943,7 @@ def reading_starters(uid: str = Depends(consented)):
     """
     prof = _profile(uid)
     if not prof:
-        raise HTTPException(400, "not onboarded")
+        raise HTTPException(400, "Your chart isn't built yet. Add your birth details first.")
     _, rulers = _tradition(uid)
     ut = prof["birth_ut"]
     qs = reading.starters(_natal(uid), time_known=prof.get("birth_time_known", True),
@@ -1958,9 +1958,11 @@ def natal_reading(uid: str = Depends(consented)):
     paragraph costs a model call.
     """
     if not _profile(uid):
-        raise HTTPException(400, "not onboarded")
+        raise HTTPException(400, "Your chart isn't built yet. Add your birth details first.")
     houses, rulers = _tradition(uid)
-    key = f"reading-{houses}-{rulers}"
+    arm = experiment.copy_variant(uid)
+    # The rewrite (copy arm v3) writes a new read, kept beside the old one.
+    key = f"reading-{houses}-{rulers}" + ("-v3" if arm == "v3" else "")
     cached = load(uid, key, None)
     # Readings cached before the personality read existed are rebuilt, not served
     # half-empty for the life of the account.
@@ -1996,7 +1998,7 @@ def natal_reading(uid: str = Depends(consented)):
                       rulerships=rulers,
                       time_known=prof.get("birth_time_known", True),
                       birth_ymd=(ut[0], ut[1], ut[2]),
-                      birth_ut=ut, tz=prof.get("tz"))
+                      birth_ut=ut, tz=prof.get("tz"), voice=arm)
     r["name"] = prof.get("name")
     r["birth"] = prof.get("birth_local")
     r["time_known"] = prof.get("birth_time_known", True)
@@ -2120,13 +2122,13 @@ def _chapters(uid, w):
 
 def _placement_key(uid, point):
     houses, rulers = _tradition(uid)
-    return f"{placement.cache_key(point)}-{houses}-{rulers}"
+    return f"{placement.cache_key(point, experiment.copy_variant(uid))}-{houses}-{rulers}"
 
 
 def _placement_inputs(uid):
     prof = _profile(uid)
     if not prof:
-        raise HTTPException(400, "not onboarded")
+        raise HTTPException(400, "Your chart isn't built yet. Add your birth details first.")
     _, rulers = _tradition(uid)
     ut = prof["birth_ut"]
     known = prof.get("birth_time_known", True)
@@ -2202,7 +2204,8 @@ def placement_narrative(point: str, uid: str = Depends(consented)):
                               patterns=kw["patterns"], sky=kw["sky"],
                               time_known=kw["time_known"], birth_ut=kw["birth_ut"],
                               rejected=rejected, want_narrative=True,
-                              rulerships=kw["rulerships"])
+                              rulerships=kw["rulerships"],
+                              voice=experiment.copy_variant(uid))
         if out.get("unavailable"):
             return out
         # Cache only what the model finished, or what was never going to call it.
@@ -2255,6 +2258,9 @@ def placement_feedback(point: str, b: PlacementFeedback, uid: str = Depends(cons
         mine[b.section] = b.fit
     save(uid, "placement-feedback", fb)
     log.emit("placement.feedback", uid=uid, point=point, section=b.section, fit=b.fit)
+    # Recognition per section, split by copy arm (docs/copy-experiment.md).
+    activity.track(uid, "placement_fit", screen="place", section=b.section, value=b.fit,
+                   kind=point)
     return {"feedback": mine}
 
 
@@ -2281,7 +2287,7 @@ def _apply_birth_time(uid, time_str, fold=0):
     time from either invalidates the same caches and rescores the same rows."""
     prof = _profile(uid)
     if not prof:
-        raise HTTPException(400, "not onboarded")
+        raise HTTPException(400, "Your chart isn't built yet. Add your birth details first.")
     try:
         hh, mm = (int(x) for x in time_str.split(":"))
         assert 0 <= hh < 24 and 0 <= mm < 60
@@ -2345,7 +2351,7 @@ def add_event(e: LifeEvent, uid: str = Depends(consented)):
     try:
         dt.date.fromisoformat(e.date)
     except ValueError as e:
-        raise HTTPException(400, "That date didn't parse. Use YYYY-MM-DD.") from e
+        raise HTTPException(400, "I couldn't read that date. Pick it from the calendar.") from e
     events = load(uid, "life_events", [])
     if len(events) >= 50:
         raise HTTPException(400, "You've added 50 events, which is the most I can use.")
@@ -2365,7 +2371,7 @@ def run_rectify(uid: str = Depends(consented)):
     """
     prof = _profile(uid)
     if not prof:
-        raise HTTPException(400, "not onboarded")
+        raise HTTPException(400, "Your chart isn't built yet. Add your birth details first.")
     events = load(uid, "life_events", [])
     if len(events) < 3:
         return {"ok": False, "reason": "Give me at least three dated events first.",
@@ -2401,7 +2407,7 @@ def set_tradition(b: Tradition, uid: str = Depends(consented)):
     """
     prof = _profile(uid)
     if not prof:
-        raise HTTPException(400, "not onboarded")
+        raise HTTPException(400, "Your chart isn't built yet. Add your birth details first.")
     try:
         if b.houses:
             prof["houses"] = tradition.house_system(b.houses)
@@ -2436,7 +2442,7 @@ def set_country(b: Country, uid: str = Depends(consented)):
         raise HTTPException(400, "Pick the country you live in from the list.")
     prof = _profile(uid)
     if not prof:
-        raise HTTPException(400, "not onboarded")
+        raise HTTPException(400, "Your chart isn't built yet. Add your birth details first.")
     prof["country"] = code
     prof["country_source"] = "confirmed"
     save(uid, "profile", prof)
@@ -2474,7 +2480,7 @@ def get_about(uid: str = Depends(consented)):
     """Her hobbies, interests, skills and passions, the options to pick from,
     and where each option's planet sits in her chart."""
     if not _profile(uid):
-        raise HTTPException(400, "not onboarded")
+        raise HTTPException(400, "Your chart isn't built yet. Add your birth details first.")
     return {**_about_view(uid, load(uid, "about", None)),
             "catalog": about_mod.CATALOG, "limits": about_mod.LIMITS,
             "custom_max": about_mod.CUSTOM_MAX}
@@ -2483,7 +2489,7 @@ def get_about(uid: str = Depends(consented)):
 @app.put("/api/about")
 def put_about(b: About, uid: str = Depends(consented)):
     if not _profile(uid):
-        raise HTTPException(400, "not onboarded")
+        raise HTTPException(400, "Your chart isn't built yet. Add your birth details first.")
     try:
         clean = about_mod.clean(b.model_dump())
     except ValueError as e:
@@ -2809,7 +2815,10 @@ def today(uid: str = Depends(consented)):
             # transit, with the reason in plain words. See engine/lines.py.
             "line": lines.for_user(verdict["headlines"], d.isoformat(), uid,
                                quiet=verdict["band"] == "low",
-                               moon_sign=sky.get("moon_sign")),
+                               moon_sign=sky.get("moon_sign"), natal=_natal(uid),
+                               name=(_profile(uid) or {}).get("name")),
+            # The copy arm (engine/experiment.py), so the app can label what it sends.
+            "copy_variant": experiment.copy_variant(uid),
             "checkin": checkin.get("mood") and checkin,
             # Today drawn over her chart; the line it draws is the first headline.
             "wheel": _today_wheel(uid, d, [] if verdict["band"] == "low" else verdict["headlines"]),
@@ -3176,7 +3185,7 @@ async def psychic_speak(b: Speak, uid: str = Depends(consented)):
 @app.post("/api/message")
 async def message(m: Msg, uid: str = Depends(consented)):
     if not _profile(uid):
-        raise HTTPException(400, "not onboarded")
+        raise HTTPException(400, "Your chart isn't built yet. Add your birth details first.")
     d = _today(uid)
     text = m.text.strip()
     reflect, free_key = False, None
@@ -3397,7 +3406,7 @@ async def message(m: Msg, uid: str = Depends(consented)):
                     # (engine/guard.py): an invented aspect is held back, not shown.
                     grd = guard.Guard(block)
                     try:
-                        for kind, payload in agent.run(client, SYSTEM, block, text, history,
+                        for kind, payload in agent.run(client, voice.system_prompt(voice.for_user(uid)), block, text, history,
                                                        uid, _natal(uid), tools, today=d,
                                                        model=model, preload=preload,
                                                        effort=models.chat_effort(tier.tier)):
@@ -3756,7 +3765,7 @@ def _chart_from(date, time_, city, fold=0, with_note=False):
             y, m, d = (int(x) for x in date.split("-"))
             born = dt.date(y, m, d)
         except (ValueError, TypeError) as err:
-            raise HTTPException(400, "That birth date didn't parse.") from err
+            raise HTTPException(400, "I couldn't read that birth date. Pick it from the calendar.") from err
         if y < CONNECTION_MIN_YEAR:
             raise HTTPException(400, f"I can only chart births from {CONNECTION_MIN_YEAR} on.")
         if born > dt.date.today():
@@ -3775,7 +3784,7 @@ def _chart_from(date, time_, city, fold=0, with_note=False):
         hh, mm = (int(x) for x in time_.split(":")) if known else (12, 0)
         dt.time(hh, mm)
     except (ValueError, TypeError) as err:
-        raise HTTPException(400, "That birth date or time didn't parse.") from err
+        raise HTTPException(400, "I couldn't read that birth date or time. Check both and try once more.") from err
     if y < CONNECTION_MIN_YEAR:
         raise HTTPException(400, f"I can only chart births from {CONNECTION_MIN_YEAR} on.")
     if born > dt.date.today():
@@ -4234,7 +4243,10 @@ def connection_reading(cid: str, uid: str = Depends(consented)):
     natal reading first went wrong."""
     row = _row(uid, cid)
     rep = compat.report_for(uid, row)
-    if rep.get("fun"):
+    arm = experiment.copy_variant(uid)
+    # A read written in the other voice is kept for whoever it was written for;
+    # someone in the rewrite (v3) gets a new one, once.
+    if rep.get("fun") and (rep["fun"].get("voice") or "v2") == arm:
         return {"reading": rep.get("reading"), "fun": rep["fun"]}
     if DEMO:
         return {"reading": None, "fun": compat_fun.fallback(rep, row["name"])}
@@ -4252,8 +4264,9 @@ def connection_reading(cid: str, uid: str = Depends(consented)):
     fun = compat_fun.generate(rep, row["name"], _natal(uid), theirs,
                               prof.get("birth_time_known", True),
                               row.get("birth_time_known", False),
-                              lang=i18n.lang_of(uid))
+                              lang=i18n.lang_of(uid), voice=arm)
     if fun:
+        fun["voice"] = arm
         rep["fun"], rep["reading"] = fun, fun.get("dynamic")
         save(uid, f"compat-{cid}", rep)
         return {"reading": rep["reading"], "fun": fun}
@@ -4790,7 +4803,7 @@ def answer_ask(token: str, a: AskAnswer):
         y, m, d = (int(x) for x in a.date.split("-"))
         dt.date(y, m, d)
     except (ValueError, TypeError) as err:
-        raise HTTPException(400, "That birth date didn't parse.") from err
+        raise HTTPException(400, "I couldn't read that birth date. Pick it from the calendar.") from err
     if not checker.old_enough((y, m, d), MIN_AGE):
         raise HTTPException(403, f"My Sign is for people {MIN_AGE} and over.")
     if a.time:
@@ -5156,7 +5169,8 @@ def _widget_payload(uid):
     _, verdict = context.build(uid, _natal(uid), sky, checkin, today=d, surface="push")
     quiet = verdict["band"] == "low"
     line = lines.for_user(verdict["headlines"], d.isoformat(), uid, quiet=quiet,
-                      moon_sign=sky.get("moon_sign"))
+                      moon_sign=sky.get("moon_sign"), natal=_natal(uid),
+                      name=(_profile(uid) or {}).get("name"))
     briefs, _ = _people_briefs(uid, d)
     top = easiest = None
     if briefs:

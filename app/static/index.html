@@ -432,6 +432,11 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 .oneline blockquote{margin:.7rem 0 0;font-family:var(--display);font-weight:400;
   font-size:clamp(2rem,9.6vw,2.45rem);line-height:1.06;letter-spacing:-.015em;color:var(--ink);text-wrap:balance;
   animation:reveal 1.4s var(--ease) both .15s}
+/* Yes today / Not today: two short lists under a line written for her (v3). */
+.oneline .yesno{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;margin:.9rem 0 0}
+.oneline .yesno .k{margin:0 0 .3rem}
+.oneline .yesno ul{list-style:none;margin:0;padding:0;display:grid;gap:.2rem;font-size:.9rem;color:var(--ink)}
+.oneline .yesno li{line-height:1.35}
 .oneline figcaption{margin:.85rem 0 0;font-size:.875rem;color:var(--ink);opacity:.86;line-height:1.45}
 .oneline figcaption button{font:inherit;font-size:.8125rem;font-weight:600;color:var(--ink);text-decoration-color:var(--accent)!important;background:none;border:0;
   padding:.6rem 0;margin-left:.15rem;cursor:pointer;text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px}
@@ -841,6 +846,8 @@ h1,h2,.rd-name,.conn .nm,.greet h1,.hero,.mhead{overflow-wrap:anywhere}
 .pl-story article{padding:1.1rem 1.15rem;margin-bottom:.7rem}
 .pl-story h3{font-family:var(--display);font-style:italic;font-weight:500;font-size:1.45rem;line-height:1.15;margin:0 0 .5rem}
 .pl-story p{font-size:1rem;line-height:1.62;margin:0;color:var(--ink)}
+/* v3 reads open each section on one claim, its own short paragraph. */
+.pl-story p.lead{font-family:var(--display);font-size:1.18rem;line-height:1.35;margin-bottom:.55rem}
 .pl-story .fit{display:flex;gap:.4rem;margin-top:.8rem}
 .pl-story .fit button{font:inherit;font-size:.75rem;padding:.4em .85em;border-radius:var(--r-pill);border:1px solid var(--rule-2);
   background:none;color:var(--ink-2);cursor:pointer}
@@ -1948,7 +1955,7 @@ button.ghost,.pill{background:transparent}
         </svg>
       </div>
       <h1 class="hero">You and <em>them.</em></h1>
-      <p class="lede">I read your birth chart against anyone’s (a crush, a partner, an ex, a friend) and tell you what’s really going on between you. <span id="authHow">Your email, then a six-digit code.</span> There’s no password to forget or leak.</p>
+      <p class="lede">I read your chart against anyone’s: a crush, an ex, a best friend. Then I tell you what’s really going on. <span id="authHow">Your email, then a six-digit code.</span> No password to leak.</p>
       <div class="field">
         <!-- One box for both: label and placeholder change when SMS is on (/api/auth/channels). -->
         <label for="fEmail" id="fEmailLabel">Email</label>
@@ -1962,7 +1969,7 @@ button.ghost,.pill{background:transparent}
       <button class="primary" id="authGo" disabled>Send me a code</button>
       <p class="err" id="authErr" role="alert"></p>
       <div class="devcode" id="devCode" hidden></div>
-      <p class="hint" id="accuracyLink" style="margin-top:1.4rem">Every planet position is checked against NASA data, down to the arcsecond. <a href="/accuracy" target="_blank" rel="noopener">See the evidence</a></p>
+      <p class="hint" id="accuracyLink" style="margin-top:1.4rem">Planet positions checked against NASA JPL. <a href="/accuracy" target="_blank" rel="noopener">See the evidence</a></p>
     </section>
 
     <!-- ============ consent ============ -->
@@ -1997,7 +2004,7 @@ button.ghost,.pill{background:transparent}
     <!-- ============ onboarding ============ -->
     <section class="view" id="vOnboard">
       <h1 class="hero">First, <em>your</em> side.</h1>
-      <p class="lede">To read you and someone else, I need you first. We start with a map of the sky at the exact moment and place you were born — astrologers call it your birth chart. The time matters more than people think: it decides your rising sign (how you come across) and which area of your life — love, work, home — each planet speaks to.</p>
+      <p class="lede">Your birth minute decides how people read you before you say a word. Give me the date, time and place, and I’ll show you.</p>
 
       <div class="field">
         <label for="fName">What should I call you?</label>
@@ -2023,7 +2030,7 @@ button.ghost,.pill{background:transparent}
           <input type="text" id="fCity" autocomplete="off" placeholder="Chicago, or Lagos, or Reykjavik">
           <div class="ac" id="ac" hidden></div>
         </div>
-        <p class="hint">I know 230,000 places. Add the state or country if the name is common.</p>
+        <p class="hint">Add the state or country if there’s more than one.</p>
       </div>
       <!-- Where she lives now — the crisis line is for here, not the birth city. -->
       <p class="hint" id="obHome" hidden style="margin:-.3rem 0 1.1rem"></p>
@@ -2081,16 +2088,16 @@ button.ghost,.pill{background:transparent}
     <section class="view" id="vMe">
       <div class="me-kick">Astrology for your relationships</div>
       <h2 class="mhead me-head">What’s really going on between you and <em id="meWho">them?</em></h2>
-      <p class="msub me-sub">My Sign reads your birth chart against anyone’s: a crush, a partner, an ex, your best friend. Then ask it anything about the two of you.</p>
+      <p class="msub me-sub">I read your chart against anyone’s: a crush, a partner, an ex, your best friend. Then ask me anything about the two of you.</p>
       <button type="button" class="me-orb" id="meOrb">
         <span class="ball" aria-hidden="true"><i></i></span>
         <b>Ask <span data-ps-name>Madame Lune</span></b>
-        <small>Tap the ball and say who’s on your mind. You’ll hear the answer out loud.</small>
+        <small>Tap the orb and say who’s on your mind. You’ll hear the answer out loud.</small>
       </button>
       <button type="button" class="me-type me-psy" id="meOrbSet">Change the name, look and voice <i aria-hidden="true">→</i></button>
       <div class="me-asks" id="meAsks" aria-label="Questions to start with"></div>
       <div class="me-cta">
-        <button type="button" class="primary" id="meCheck">Check you and someone</button>
+        <button type="button" class="primary" id="meCheck">Check someone</button>
         <button type="button" class="me-type" id="meAsk">or type your question <i aria-hidden="true">→</i></button>
       </div>
       <h3 class="me-h">It starts with <em>you</em></h3>
@@ -2172,17 +2179,17 @@ button.ghost,.pill{background:transparent}
         <div class="srow"><span class="l">Your chart<small id="sBirth"></small></span>
           <button class="ghost" id="addTime" style="display:none">Add time</button></div>
         <div class="srow" id="rectRow" style="display:none"><span class="l">Don't know your birth time?
-          <small id="rectSub">I can try to narrow it down from events in your life. Usually that isn't possible, and I'll tell you if so.</small></span>
+          <small id="rectSub">Give me a few big moments from your life and I'll try to work out your birth time. If your life doesn't narrow it down, I'll say so.</small></span>
           <button class="ghost" id="rectGo">Try</button></div>
         <!-- team2/habit: ask whoever was in the room -->
-        <div class="srow" id="askMomRow" style="display:none"><span class="l">Ask your mom
+        <div class="srow" id="askMomRow" style="display:none"><span class="l">Ask someone who was there
           <small id="askMomSub">Send a link to whoever was there. They can type in the time without the app or an account.</small></span>
           <button class="ghost" id="askMomBtn" type="button">Ask</button></div>
         <!-- /team2/habit -->
       </div>
       <div class="sgroup" id="psGroup">
         <div class="srow"><span class="l">Your reader
-          <small id="psSum">The reader behind the crystal ball. Give them your own name, look and voice.</small></span>
+          <small id="psSum">The reader behind the orb. Give them your own name, look and voice.</small></span>
           <button class="ghost" id="psCustom" type="button">Customize</button></div>
       </div>
       <div class="sgroup" id="abGroup">
@@ -2200,14 +2207,14 @@ button.ghost,.pill{background:transparent}
       <div class="sgroup">
         <div class="srow" id="pushRow"><span class="l">Morning notification
           <small id="pushSub">7:30am, your time.</small></span>
-          <button class="ghost" id="pushBtn" disabled>Checking…</button></div>
+          <button class="ghost" id="pushBtn" disabled>One sec…</button></div>
         <div class="srow"><span class="l"><label for="nTime">Send it at</label>
           <small>Your time, wherever you are.</small></span>
           <select id="nTime" style="max-width:8.5rem"></select></div>
         <div class="srow"><span class="l"><label for="nStyle">What it says</label>
-          <small id="nStyleSub">Your daily line, chosen by today's sky.</small></span>
+          <small id="nStyleSub">Your line, picked by today's sky.</small></span>
           <select id="nStyle" style="max-width:10rem">
-            <option value="line">Daily line</option>
+            <option value="line">Your line</option>
             <option value="sky">What the sky is doing</option></select></div>
         <!-- team2/habit: name a person in the morning notification -->
         <div class="srow" id="pushPeopleRow"><span class="l">Mention my people in the morning notification
@@ -2227,7 +2234,7 @@ button.ghost,.pill{background:transparent}
         <div class="srow" id="shareMoodRow"><span class="l">Share how I’m feeling
           <small id="shareMoodSub">Your linked people see your 1–10 mood for the day, never what you write.</small></span>
           <button class="ghost" id="shareMoodBtn" type="button" role="switch" aria-checked="false" aria-busy="true" disabled>…</button></div>
-        <div class="srow" id="usageRow"><span class="l">Help improve the app
+        <div class="srow" id="usageRow"><span class="l">Show us where you get stuck
           <small id="usageSub">Shares which screens you open and which buttons you tap, never what you type.</small></span>
           <button class="ghost" id="usageBtn" type="button" role="switch" aria-checked="false" aria-busy="true" disabled>…</button></div>
         <div class="srow" id="glossRow"><span class="l">Explain astrology words
@@ -2243,7 +2250,7 @@ button.ghost,.pill{background:transparent}
         <div class="srow"><span class="l">Talk to a person
           <small id="supportSub">No support address is set yet.</small></span></div>
         <div class="srow"><span class="l">Credits
-          <small>Planetary positions by the Swiss Ephemeris, &copy; Astrodienst AG, under the AGPL. My Sign is free software under the same licence: <a href="https://github.com/MySignAstrology/mysign-source" target="_blank" rel="noopener">source code</a>. Birthplaces from <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a>, CC BY 4.0.</small></span></div>
+          <small>Planetary positions by the Swiss Ephemeris, &copy; Astrodienst AG, under the AGPL. My Sign is free software under the same license: <a href="https://github.com/MySignAstrology/mysign-source" target="_blank" rel="noopener">source code</a>. Birthplaces from <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a>, CC BY 4.0.</small></span></div>
       </div>
       <div class="sgroup danger-zone">
         <div class="srow"><span class="l">Download your data
@@ -2322,7 +2329,7 @@ button.ghost,.pill{background:transparent}
       <div class="pminor">
         <button class="ghost invitebtn" id="inviteBtn" type="button">Link charts with someone</button>
         <!-- team2/social: before you date + circles -->
-        <button class="ghost invitebtn" id="bydOpen" type="button">Before a date</button>
+        <button class="ghost invitebtn" id="bydOpen" type="button">Before you date</button>
       </div>
       <div class="invlist" id="invList" hidden aria-label="Your invite links"></div>
       <section class="card soc byd" id="bydBox" hidden aria-label="Before you date">
@@ -2374,7 +2381,7 @@ button.ghost,.pill{background:transparent}
   </main>
 
   <p class="foot" id="foot" style="display:none">
-    I’m not a therapist or a crisis service. If things get heavy, call or text 988.
+    I’m not a therapist or a crisis service. If things get heavy, call your local crisis line.
   </p>
   <div class="dock" id="dock">
     <div class="composer" id="composer" style="display:none">
@@ -2418,7 +2425,7 @@ button.ghost,.pill{background:transparent}
     <p class="ul-t" id="ulT"></p>
     <div class="ul-stats" id="ulStats"></div>
     <div class="ul-dates" id="ulDates" aria-label="The days it happened"></div>
-    <p class="ul-why">This comes straight from your own check-ins, not a horoscope. This pop-up shows once, and the pattern lives under Patterns.</p>
+    <p class="ul-why">This came from your own check-ins, not a horoscope. It’s saved under Your patterns.</p>
     <div class="sheet-actions">
       <button type="button" class="ghost" id="ulShare">Share card</button>
       <button type="button" class="primary" id="ulOk">Got it</button>
@@ -2493,7 +2500,7 @@ button.ghost,.pill{background:transparent}
         <path class="hand l" d="M96 300 C 84 270, 100 240, 122 236 C 134 236, 138 250, 132 262 C 124 280, 118 300, 120 322 C 108 324, 100 314, 96 300 Z"/>
         <path class="hand r" d="M304 300 C 316 270, 300 240, 278 236 C 266 236, 262 250, 268 262 C 276 280, 282 300, 280 322 C 292 324, 300 314, 304 300 Z"/>
       </svg>
-      <div class="rm-orb" id="rmOrb" title="Tap the ball and ask"><div class="fallback"></div></div>
+      <div class="rm-orb" id="rmOrb" title="Tap the orb and ask"><div class="fallback"></div></div>
       <div class="rm-table"></div>
       <span class="rm-candle l"></span><span class="rm-candle r"></span>
     </div>
@@ -2504,7 +2511,7 @@ button.ghost,.pill{background:transparent}
   </div>
   <div class="rm-bottom">
     <button type="button" class="rm-mic" id="rmMic" aria-label="Ask out loud"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
-    <p class="rm-hint" id="rmHint">Tap the ball and ask</p>
+    <p class="rm-hint" id="rmHint">Tap the orb and ask</p>
     <form class="rm-type" id="rmType" hidden>
       <input type="text" id="rmText" maxlength="4000" autocomplete="off" aria-label="Your question">
       <button type="submit">Ask</button>
@@ -2519,7 +2526,7 @@ button.ghost,.pill{background:transparent}
     <div class="rm-tabs" id="psTabs">
       <button type="button" data-t="reader" aria-pressed="true">Reader</button><button type="button" data-t="outfit" aria-pressed="false">Outfit</button>
       <button type="button" data-t="look" aria-pressed="false">Look</button><button type="button" data-t="scene" aria-pressed="false">Room</button>
-      <button type="button" data-t="ball" aria-pressed="false">Ball</button><button type="button" data-t="voice" aria-pressed="false">Voice</button>
+      <button type="button" data-t="ball" aria-pressed="false">Orb</button><button type="button" data-t="voice" aria-pressed="false">Voice</button>
     </div>
     <div class="rm-setbody" id="psBody">
     <section data-t="reader">
@@ -2528,14 +2535,14 @@ button.ghost,.pill{background:transparent}
     </section>
     <section data-t="outfit" hidden>
       <div class="field"><label>Outfit</label><div class="rm-seg wrap" id="psOutfit"></div></div>
-      <div class="field"><label>Colour</label><div class="rm-sw" id="psRobe"></div>
-        <label class="own" for="psRobeOwn">Your own colour</label><input type="range" class="hue" id="psRobeOwn" min="0" max="359" step="1" aria-label="Your own robe colour"></div>
-      <div class="field"><label>Jewellery</label><div class="rm-sw" id="psTrim"></div></div>
+      <div class="field"><label>Color</label><div class="rm-sw" id="psRobe"></div>
+        <label class="own" for="psRobeOwn">Your own color</label><input type="range" class="hue" id="psRobeOwn" min="0" max="359" step="1" aria-label="Your own robe color"></div>
+      <div class="field"><label>Jewelry</label><div class="rm-sw" id="psTrim"></div></div>
     </section>
     <section data-t="look" hidden>
       <div class="field"><label>Face</label><div class="rm-seg wrap" id="psFace"></div></div>
       <div class="field"><label>Eyes</label><div class="rm-seg wrap" id="psEyes"></div></div>
-      <div class="field"><label>Eye colour</label><div class="rm-sw" id="psEye"></div></div>
+      <div class="field"><label>Eye color</label><div class="rm-sw" id="psEye"></div></div>
       <div class="field"><label>Forehead mark</label><div class="rm-seg wrap" id="psMark"></div></div>
       <div class="field"><label>Hands</label><div class="rm-sw" id="psHand"></div></div>
     </section>
@@ -2544,8 +2551,8 @@ button.ghost,.pill{background:transparent}
       <label class="tog"><input type="checkbox" id="psCandles"> Candles</label>
     </section>
     <section data-t="ball" hidden>
-      <div class="field"><label>Crystal</label><div class="rm-sw" id="psCrystal"></div>
-        <label class="own" for="psCrystalOwn">Your own colour</label><input type="range" class="hue" id="psCrystalOwn" min="0" max="359" step="1" aria-label="Your own crystal colour"></div>
+      <div class="field"><label>Orb color</label><div class="rm-sw" id="psCrystal"></div>
+        <label class="own" for="psCrystalOwn">Your own color</label><input type="range" class="hue" id="psCrystalOwn" min="0" max="359" step="1" aria-label="Your own orb color"></div>
       <div class="field"><label>How it moves</label><div class="rm-seg" id="psStyle">
         <button type="button" data-v="calm">Calm</button><button type="button" data-v="lively">Lively</button><button type="button" data-v="radial">Swirling</button></div></div>
       <div class="field"><label>Size</label><div class="rm-seg wrap" id="psSize"></div></div>
@@ -2628,9 +2635,17 @@ async function api(url, opts){
 }
 
 // FastAPI's 422 detail is a list of objects, which printed as "[object Object]".
+const RAW_ERRORS = {
+  'not onboarded': 'Your chart isn’t built yet. Add your birth details first.',
+  'consent required': 'Say yes to how this works first, then I can read for you.',
+  'signed out': 'You’ve been signed out. Sign back in and everything is where you left it.',
+  'Not found.': 'That’s gone, or it never existed. Go back and pick it again.',
+  'Try again.': 'That didn’t go through on my end. Give it a few seconds and tap again.',
+};
 function errorText(body, r){
   const d = body && body.detail;
-  if (typeof d === 'string') return d;
+  // Short server tokens are for code, not for her: say what they mean.
+  if (typeof d === 'string') return RAW_ERRORS[d] || d;
   if (d && typeof d.message === 'string') return d.message;
   if (Array.isArray(d) && d.length) {
     const m = String(d[0].msg || '');
@@ -2638,8 +2653,8 @@ function errorText(body, r){
     if (/at least|too short|required|missing/i.test(m)) return 'Something is missing — fill it in and try again.';
     return "That didn't look right. Check it and try again.";
   }
-  if (r.status >= 500) return 'Something went wrong on our end. Try again in a moment.';
-  return r.statusText || 'Something went wrong.';
+  if (r.status >= 500) return 'That one’s on me, not you. Give it a few seconds and tap again.';
+  return 'That didn’t go through. Give it a second and tap again.';
 }
 
 // The crisis line in the footer is hers — and it changes when her country does.
@@ -2791,7 +2806,66 @@ const Track = (() => {
     else { touched = Date.now(); ev('open', 'app'); }
     pulse();
   });
-  addEventListener('pagehide', () => flush(true));
+  addEventListener('pagehide', () => { readFlush(); flush(true); });
+
+  // Reading time: how long each part of a reading is actually on her screen
+  // (half of it in view, the app in front). Only which part and a coarse
+  // bucket of seconds, never a word of the text. Sent as a lake-only
+  // heartbeat ("read"), so it costs nothing per user in DynamoDB.
+  // Surfaces: chart (the reading), place (a placement's long read), today,
+  // people. Sections: the card's own key, or the block's id.
+  const READABLE = '[data-sec], #vReading .item[data-key], .rd-sec[id], [data-read]';
+  const seen = new Map();            // element -> ms in view, plus when it came in
+  const BUCKETS = [2, 5, 10, 20, 40, 60, 120];
+  const bucket = ms => { const s = ms / 1000; let b = 0;
+    for (const x of BUCKETS) if (s >= x) b = x; return b; };
+  function readKey(el){
+    const view = el.closest('.view, [id^="v"]');
+    const v = view && view.id ? (SCREEN[view.id] || slug(view.id)) : screen;
+    const sec = el.dataset.read || el.dataset.sec || el.dataset.key || el.id || '';
+    return [slug(v).slice(0, 16), slug(sec).slice(0, 24)];
+  }
+  function readOut(el, now){
+    const r = seen.get(el);
+    if (!r || !r.since) return;
+    r.ms += now - r.since; r.since = 0;
+  }
+  function readFlush(){
+    const now = Date.now();
+    for (const [el, r] of seen) {
+      readOut(el, now);
+      const b = bucket(r.ms);
+      if (b && b > (r.sent || 0)) {
+        const [surface, section] = readKey(el);
+        if (section) ev('heartbeat', 'read', {surface, section, secs: String(b)});
+        r.sent = b;
+      }
+    }
+  }
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+    const now = Date.now();
+    for (const e of entries) {
+      const r = seen.get(e.target) || {ms: 0, since: 0, sent: 0};
+      seen.set(e.target, r);
+      if (e.isIntersecting && document.visibilityState === 'visible') { if (!r.since) r.since = now; }
+      else readOut(e.target, now);
+    }
+  }, {threshold: 0.5}) : null;
+  function readWatch(root){
+    if (!io) return;
+    (root || document).querySelectorAll(READABLE).forEach(el => {
+      if (!seen.has(el)) { seen.set(el, {ms: 0, since: 0, sent: 0}); io.observe(el); }
+    });
+  }
+  if (io) {
+    new MutationObserver(() => readWatch()).observe(document.body, {childList: true, subtree: true});
+    readWatch();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') readFlush();
+    });
+    setInterval(readFlush, 60e3);
+  }
+
   setInterval(() => {
     ticks++;
     if (ticks % 4 === 0 || q.some(e => e.type !== 'heartbeat')) flush();
@@ -3037,7 +3111,7 @@ const moodHue = m => `hsl(${Math.round(250 + (m-1) * 13)} ${Math.round(18 + (m-1
 addEventListener('unhandledrejection', e => {
   e.preventDefault();
   if (e.reason && e.reason.status === 401) return;
-  toast((e.reason && e.reason.message) || 'Something went wrong. Try again.');
+  toast((e.reason && e.reason.message) || 'That tap didn’t go through. Give it a second and tap again.');
 });
 
 /* ---------------- sheet + toast ---------------- */
@@ -3276,7 +3350,7 @@ function validate(){
   $('#go').disabled = need.length > 0;
   // A disabled button with no reason is a dead end; say what's missing.
   $('#goWhy').textContent = need.length
-    ? `Still needed: ${need.length > 1 ? need.slice(0, -1).join(', ') + ' and ' + need[need.length - 1] : need[0]}.` : '';
+    ? `I still need ${need.length > 1 ? need.slice(0, -1).join(', ') + ' and ' + need[need.length - 1] : need[0]}.` : '';
 }
 ['#fName','#fDate','#fTime'].forEach(s => $(s).addEventListener('input', validate));
 validate();
@@ -3465,7 +3539,7 @@ async function paintHome(guess){
   };
 }
 $('#go').onclick = async () => {
-  $('#go').disabled = true; $('#go').textContent = 'Computing…';
+  $('#go').disabled = true; $('#go').textContent = 'Finding your sky…';
   try {
     const body = {name:$('#fName').value, date:$('#fDate').value,
                   time: timeKnown ? $('#fTime').value : '', city,
@@ -3866,8 +3940,12 @@ async function renderToday(){
     const box = $('#oneline');
     if (box.dataset.text !== t.line.text) {
       box.dataset.text = t.line.text;
-      box.innerHTML = `<div class="k">Your line for today</div>
-        <blockquote>${esc(t.line.text)}</blockquote><figcaption></figcaption>`;
+      // v3 lines written for her can carry two short lists (engine/dayline.py).
+      const yn = (t.line.yes || []).length && (t.line.no || []).length ? `<div class="yesno" data-read="line_lists">
+          <div><p class="k">Yes today</p><ul>${t.line.yes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+          <div><p class="k">Not today</p><ul>${t.line.no.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>` : '';
+      box.innerHTML = `<div class="k">Your line</div>
+        <blockquote data-read="line">${esc(t.line.text)}</blockquote>${yn}<figcaption></figcaption>`;
     }
     box.querySelector('figcaption').innerHTML = `${esc(t.line.why || '')}
         ${(t.headlines || []).length ? '<button type="button" id="skyWhy">See the sky behind it</button>' : ''}
@@ -3891,7 +3969,8 @@ async function renderToday(){
         for (let i = 0; sending && i < 120; i++) await new Promise(r => setTimeout(r, 500));
         if (sending) return;
         const said = {yes: "yes, that's exactly it", sort: 'sort of', no: 'not really, no'}[b.dataset.r];
-        Track.tap('line_react', {value: b.dataset.r});
+        Track.tap('line_react', {value: b.dataset.r,
+          ...(t.line.src ? {kind: t.line.src} : {}), ...(t.line.tone ? {tone: t.line.tone} : {})});
         await run(`About today's line, "${box.dataset.text}": ${said}.`, {line: b.dataset.r});
       };
     }
@@ -3906,7 +3985,7 @@ async function renderToday(){
       <span class="intensity" data-b="${esc(t.band)}"><i></i>${esc(BAND[t.band] || t.band)}</span></div>
     <p class="moonline" style="margin:.35rem 0 0;font-size:1.45rem;color:var(--ink)">Moon in <span class="nowrap">${esc(t.moon_sign)} ${gl(SIGN,t.moon_sign)}</span>${t.moon_ingress ? ` <small class="nowrap">${t.moon_ingress.to === t.moon_sign ? 'since' : 'into ' + esc(t.moon_ingress.to) + ' at'} ${esc(t.moon_ingress.at)}</small>` : ''}
       <small>${esc(phase.charAt(0).toUpperCase() + phase.slice(1))}${t.moon.includes(',') ? ' ·' + esc(t.moon.split(',').slice(1).join(',')) : ''}</small></p>
-    ${t.quiet ? `<p>Nothing in the sky is closely touching your chart today. It’s a quiet day, and those happen too.</p>`
+    ${t.quiet ? `<p>No planet is pushing on you today. Whatever you do next is all you.</p>`
               : `<ul>${t.headlines.map((h, i) => { const a = parseAspect(h); return `<li>
                   <span class="gl" aria-hidden="true">${a.glyph}</span>
                   <span class="tx">${(t.meanings||[])[i]
@@ -3978,7 +4057,7 @@ async function renderCheckin(){
   if (seq !== renderCheckin.seq || $('#checkin #moods')) return;
   const tags = (voc && voc.tags) || [];
   $('#checkin').innerHTML = `
-    <p class="q">How’s today feeling?</p>
+    <p class="q">How’s today, honestly?</p>
     ${yday ? `<p class="ci-yday">Yesterday you were ${aN(yday.mood)}${yday.feelings.length ? `, ${esc(yday.feelings.join(', '))}` : ''}.</p>` : ''}
     <div class="moods" id="moods" role="radiogroup" aria-label="How today feels, 1 to 10">${[...Array(10)].map((_,i)=>
       `<button type="button" role="radio" aria-checked="false" style="--m:${moodHue(i+1)}" `
@@ -4065,7 +4144,7 @@ async function renderCheckin(){
       const done = $('#checkin .checked'); if (done) { done.tabIndex = -1; done.focus({preventScroll: true}); }
       reflectCheckin(saved);
     } catch (e) {
-      toast(e.message || "That didn't save. Try again.");
+      toast(e.message || "Your check-in didn't save. Tap Check in again.");
       $('#ciGo').disabled = false; $('#ciGo').textContent = 'Check in';
     }
   };
@@ -4349,10 +4428,10 @@ async function renderThread(){
   if (last && last.role === 'assistant' && last.chips) showChips(last.chips);
   // An empty conversation is a blank box nobody types into. My Sign goes first.
   if (!(s.thread || []).length) {
-    const name = s.name ? `Hi ${s.name}. ` : 'Hi. ';
+    const name = s.name ? `There you are, ${s.name}. ` : 'There you are. ';
     const o = bubble('bot', s.checkin
-      ? `${name}You checked in at ${s.checkin.time}. Want to tell me what's behind the ${s.checkin.mood}? Or ask me anything below.`
-      : `${name}Before I say anything about the sky, I'd rather hear about you. How's today, really? Tap a number up there and I'll take it from there.`,
+      ? `${name}You checked in at ${s.checkin.time} with a ${s.checkin.mood}. What's behind it? Or ask me the thing you came here for.`
+      : `${name}Before the sky, you. How's today, honestly? Tap a number up there and I'll take it from there.`,
       {quiet: true});
     o.classList.add('opener');
   }
@@ -4488,7 +4567,7 @@ async function sendInner(text, opts){
                          : opts.line ? {text: 'line', line: opts.line}
                          : opts.voice ? {text, voice: true} : {text})});
   } catch (e) {
-    pending.textContent = "I couldn't reach the server. Your message is back in the box — send it again when you're online.";
+    pending.textContent = "Your message never left your phone. It's back in the box: send it again when you're online.";
     giveBack();
     return;
   }
@@ -4499,10 +4578,10 @@ async function sendInner(text, opts){
     pending.className = 'msg paywall';
     let prices = null;
     try { prices = (await api('/api/state')).plan.prices; } catch (e) {}
-    if (prices) { pending.innerHTML = paywallHTML("That's three for today.", d.detail || '', prices, 'chat_cap'); revealAboveDock(pending); return; }
-    pending.innerHTML = '<b>That\'s three for today.</b>' +
-      esc(String(d.detail || '').replace(/^That's three for today\.\s*/, '')) +
-      '<small>The reading and the check-in are never limited.</small>';
+    if (prices) { pending.innerHTML = paywallHTML(CAP_TITLE, d.detail || '', prices, 'chat_cap'); revealAboveDock(pending); return; }
+    pending.innerHTML = `<b>${esc(CAP_TITLE)}</b>` +
+      esc(String(d.detail || '').replace(CAP_TITLE, '').trim()) +
+      '<small>Your line, reading and check-in never run out.</small>';
     return;
   }
   if (res.status === 429) {
@@ -4580,7 +4659,7 @@ async function sendInner(text, opts){
       if (ev === 'error') {
         // The server gave the message back: say so, plainly, in place of
         // whatever partial text arrived.
-        pending.textContent = d.message || 'Something went wrong. Try again.';
+        pending.textContent = d.message || "I lost my thread mid-answer. Ask me again in a moment.";
         out = ''; started = true;
         if (opts.onError) opts.onError();
       }
@@ -4703,7 +4782,7 @@ const Psychic = (() => {
   const FACES = {shadow: 'In shadow', mask: 'Masked'};
   const EYES = {calm: 'Calm', wide: 'Wide', narrow: 'Narrow', sly: 'Sly', closed: 'Closed'};
   const EYE_SHAPE = {calm: [6, 3.2, 0], wide: [6.5, 5.2, 0], narrow: [7, 1.8, 0], sly: [7, 2.6, 14], closed: [7, .9, 0]};
-  const EYE_COLORS = {'': 'Match the ball', '#ffd36b': 'Gold', '#ffffff': 'White', '#ff4d5e': 'Crimson', '#5fe0b4': 'Emerald', '#6fb6ff': 'Ice'};
+  const EYE_COLORS = {'': 'Match the orb', '#ffd36b': 'Gold', '#ffffff': 'White', '#ff4d5e': 'Crimson', '#5fe0b4': 'Emerald', '#6fb6ff': 'Ice'};
   const MARKS = {none: 'None', eye: 'Third eye', moon: 'Crescent', star: 'Star'};
   const HANDS = {'': 'Gloved', '#f1d6c4': 'Porcelain', '#d9a987': 'Sand', '#a8734f': 'Bronze', '#6e4530': 'Umber', '#3d2a22': 'Ebony'};
   const SCENES = {velvet: 'Velvet curtains', night: 'Night sky', moon: 'Full moon', ember: 'Firelight', aurora: 'Aurora'};
@@ -4790,9 +4869,9 @@ const Psychic = (() => {
     $('#rmMic').setAttribute('aria-label', s === 'listening' ? 'Stop listening' : s === 'speaking' ? 'Interrupt and ask' : 'Ask out loud');
     $('#rmHint').textContent = hint != null ? hint
       : s === 'listening' ? 'Listening…'
-      : s === 'thinking' ? `${cfg.name} is reading the ball…`
+      : s === 'thinking' ? `${cfg.name} is reading the orb…`
       : s === 'speaking' ? 'Tap to interrupt'
-      : SR ? 'Tap the ball and ask' : 'Type your question below';
+      : SR ? 'Tap the orb and ask' : 'Type your question below';
   }
 
   // ---- her voice ----
@@ -4900,7 +4979,7 @@ const Psychic = (() => {
   function finalText(el){
     if (!el) return '';
     if (el.classList.contains('paywall'))
-      return "That's three for today. Leave the room to see your options — the reading and the check-in are never limited.";
+      return "Three in. The fourth question is usually the real one, so save it for the morning. Your reading and check-in never run out.";
     const c = el.cloneNode(true);
     c.querySelectorAll('button:not(.gloss), .tools, .tag-crisis, .dots, small').forEach(n => n.remove());   // glossary words are buttons too: keep them
     return c.textContent.trim();
@@ -4963,7 +5042,7 @@ const Psychic = (() => {
       rec = null;
       if (room.hidden) return;
       if (heard) ask(heard);
-      else setState('idle', auto ? 'Tap the ball when you want to ask again' : "I didn't catch that. Tap and try again.");
+      else setState('idle', auto ? 'Tap the orb when you want to ask again' : "I didn't catch that. Tap the orb and say it again.");
     };
     try { rec.start(); } catch (e) { rec = null; showTyping(true); }
   }
@@ -5340,7 +5419,7 @@ function plAnatomy(st){
   const asp = st.aspects.length ? st.aspects.map(a => `<div class="pl-asp${a.tension ? ' t' : ''}">
       <div><b>${esc(a.aspect)} ${esc(a.other)}${a.other_sign ? ' in ' + esc(a.other_sign) : ''}</b>
       ${a.meaning ? `<small>${esc(a.meaning)}</small>` : ''}</div><span class="o">${a.orb}°</span></div>`).join('')
-    : '<p>No other planet makes a close angle to this one, so this placement mostly works on its own.</p>';
+    : '<p>Nothing else in your chart checks this part of you. It runs on its own terms, and people notice.</p>';
   return `<div class="pl-grid">
     <div class="pl-card card"><p class="lab">The sign</p><h4>${esc(st.sign)}</h4><p>${esc(kb.image)}</p>
       <p><b>Gift.</b> ${esc(kb.gift)}</p><p><b>Shadow.</b> ${esc(kb.shadow)}</p>
@@ -5355,8 +5434,8 @@ function plAnatomy(st){
       <p class="pl-src">Decans: Chaldean order · Terms: Egyptian, after Ptolemy, Tetrabiblos I.20</p></div>
     ${st.house ? `<div class="pl-card card"><p class="lab">The house</p><h4>${ORD(st.house)} house</h4>
       <p><b>${esc(st.house_kb[0])}.</b> ${esc(st.house_kb[1])}</p></div>` : ''}
-    ${st.dignity ? `<div class="pl-card card"><p class="lab">Dignity</p><h4>${esc(st.dignity)}</h4><p>${esc(st.dignity_note || '')}</p></div>` : ''}
-    ${chain ? `<div class="pl-card card"><p class="lab">Who rules it</p><h4>The ruler chain</h4>
+    ${st.dignity ? `<div class="pl-card card"><p class="lab">How at home it is</p><h4>${esc(st.dignity)}</h4><p>${esc(st.dignity_note || '')}</p></div>` : ''}
+    ${chain ? `<div class="pl-card card"><p class="lab">Who it answers to</p><h4>The ruler chain</h4>
       <p>Each sign has a planet that "rules" it; follow the chain to see what this part of you answers to.</p>${chain}</div>` : ''}
     <div class="pl-card card" style="grid-column:1/-1"><p class="lab">In conversation with</p><h4>Aspects</h4>${asp}</div>
   </div>`;
@@ -5376,7 +5455,7 @@ function plData(d){
       <p><b>${esc(f.verdict)}.</b> ${esc(f.why || '')}</p></div>`).join('')
     : '<p>Nothing in your days lines up with this placement yet — which is a real answer too.</p>';
   return `<div class="pl-card card"><h4>What your own days say</h4>${head}${rows}
-    ${d.verified_patterns ? `<p>You also have ${d.verified_patterns} verified pattern${d.verified_patterns > 1 ? 's' : ''} in Memory.</p>` : ''}</div>`;
+    ${d.verified_patterns ? `<p>You also have ${d.verified_patterns} verified pattern${d.verified_patterns > 1 ? 's' : ''} in Your patterns.</p>` : ''}</div>`;
 }
 
 function plStory(d){
@@ -5384,7 +5463,8 @@ function plStory(d){
   if (!n) return `<p class="wait">Writing your story… the first time takes about half a minute.</p>
     ${'<div class="shimmer"></div>'.repeat(6)}`;
   return d.sections.map(s => n[s.key] ? `<article class="card" data-sec="${s.key}">
-      <h3>${esc(s.title)}</h3>${n[s.key].split(/\n+/).map(p => `<p>${esc(p)}</p>`).join('')}
+      <h3>${esc(s.title)}</h3>${n[s.key].split(/\n+/).map((p, i) =>
+        `<p${i === 0 && p.length <= 140 && n[s.key].includes('\n') ? ' class="lead"' : ''}>${esc(p)}</p>`).join('')}
       <div class="fit" role="group" aria-label="Does this fit you?">
         <button type="button" data-fit="me" aria-pressed="${fb[s.key] === 'me'}">This is me</button>
         <button type="button" data-fit="not_me" aria-pressed="${fb[s.key] === 'not_me'}">Not me</button>
@@ -5425,7 +5505,7 @@ function plRender(d){
 async function openPlacement(point){
   plPoint = point;
   show('vPlace', {p: point});
-  $('#plBody').innerHTML = '<p class="wait" style="padding:2rem 0">Opening…</p>';
+  $('#plBody').innerHTML = '<p class="wait" style="padding:2rem 0">Opening this part of you…</p>';
   let d;
   try { d = await api('/api/placement/' + point); }
   catch (e) { $('#plBody').innerHTML = `<p class="wait">${esc(e.message)}</p>`; return; }
@@ -5441,7 +5521,7 @@ async function openPlacement(point){
     } else if (r && r.capped && r.message) {
       $('#plStoryBody').innerHTML = `<p class="wait">${esc(r.message)}</p>`;
     } else {
-      $('#plStoryBody').innerHTML = '<p class="wait">I couldn\'t write the story right now, but everything below covers the same ground. Try again in a minute.</p>';
+      $('#plStoryBody').innerHTML = '<p class="wait">The story didn\'t come through this time. Everything below covers the same ground, and it\'ll be here if you open this again in a minute.</p>';
     }
   }
 }
@@ -5546,7 +5626,7 @@ function renderTodayWheel(t){
   el.innerHTML = wheelSvg(w.natal, {now: w.now, hit: w.hit}) +
     `<figcaption>${pos(gl(PLANET, 'Sun'), sun)} · ${pos(gl(PLANET, 'Moon'), moon)}<br>The outer ring is the sky today. The gold ring is you.</figcaption>`;
   el.setAttribute('aria-label', `Today's sky drawn over your chart. Sun in ${lonSign(sun)}, Moon in ${lonSign(moon)}.` +
-    (w.hit ? ` A line joins ${w.hit.transit} today to your ${w.hit.natal}.` : ''));
+    (w.hit ? ` Today's ${w.hit.transit} is aimed at your ${w.hit.natal}.` : ''));
   el.hidden = false;
 }
 const PLANET_ROLE = {Mercury:'how you talk', Venus:'how you love', Mars:'how you fight', Jupiter:'where you get lucky',
@@ -5637,11 +5717,11 @@ function chapBody(r, k){
     ${place && c ? `<button type="button" class="link" data-place="${place}">Read the whole story →</button>` : ''}
     <div class="sec"><p class="lab">what it talks to in your chart</p>${mine.length
       ? mine.map(a => { const o = a.a === k ? a.b : a.a; return chapLine(`${CHAP_GLYPH(k)} ${gl(ASPECT, a.aspect)} ${CHAP_GLYPH(o)}`, a.say); }).join('')
-      : chapLine('—', 'Nothing close. It works alone.')}</div>
+      : chapLine('—', 'Nothing else checks this part of you. It runs on its own terms.')}</div>
     <div class="sec"><p class="lab">what the sky is doing to it now</p>${now.length
       ? now.map(a => chapLine(`${gl(PLANET, a.transit)} ${gl(ASPECT, a.aspect)} ${CHAP_GLYPH(k)}`,
           `${a.transit} ${a.verb} it${a.retro ? ', and moving backwards' : ''}. ${a.orb < 1 ? 'Almost exact today.' : Math.round(a.orb) + '° apart.'}`)).join('')
-      : chapLine('—', 'Nothing slow is touching it right now. Quiet.')}</div>`;
+      : chapLine('—', 'Nothing is pushing on this part of you right now. Enjoy it while it lasts.')}</div>`;
 }
 function chapShow(i){
   const r = chapR, w = r.wheel;
@@ -5738,7 +5818,7 @@ async function showReading(){
   catch (e) {
     clearInterval(readingTick);
     $('#rdName').textContent = 'Not quite yet.';
-    $('#rdOpen').innerHTML = `${esc(e.message || "Your chart didn't load.")} <button class="link" type="button" id="rdRetry">Try again</button>`;
+    $('#rdOpen').innerHTML = `${esc(e.message || "Your chart didn't come through. That's on my end.")} <button class="link" type="button" id="rdRetry">Try again</button>`;
     $('#rdRetry').onclick = () => { $('#rdOpen').textContent = ''; showReading(); };
     return;
   }
@@ -5773,7 +5853,7 @@ async function showReading(){
   $('#rdBig3').querySelectorAll('[data-addtime]').forEach(b => b.onclick = () => $('#addTime').onclick());
   // team2/habit: beside "Add my birth time", the way most people actually find it out.
   $('#rdBig3').querySelectorAll('[data-addtime]').forEach(b => {
-    b.insertAdjacentHTML('afterend', '<button type="button" class="pill fix askmom" data-askmom>Ask my mom</button>');
+    b.insertAdjacentHTML('afterend', '<button type="button" class="pill fix askmom" data-askmom>Ask someone who was there</button>');
     b.nextElementSibling.onclick = () => askMom();
   });
 
@@ -5823,7 +5903,7 @@ async function showReading(){
   const now = r.now || [];
   $('#rdNow').innerHTML = now.length ? `
     <p class="rd-lab">Where you are now</p>
-    <p class="rd-sub">Who you are doesn't change, but the chapter you're in does. This is the one you're in now.</p>
+    <p class="rd-sub">Who you are doesn't change. The season you're in does, and this is the one you're in now.</p>
     ${now.map(x => `<div class="item" data-kind="${esc(x.kind)}"><h4>${esc(x.title)}</h4><p>${esc(x.body)}</p>${x.because ? `<p class="because-sky">${esc(x.because)}</p>` : ''}
       ${x.missing && !r.time_known ? `<button type="button" class="pill fix" data-addtime>Add my birth time</button>` : ''}</div>`).join('')}` : '';
   $('#rdNow').querySelectorAll('[data-addtime]').forEach(b => b.onclick = () => $('#addTime').onclick());
@@ -5831,7 +5911,7 @@ async function showReading(){
   const sky = r.sky || [];
   $('#rdSky').innerHTML = sky.length ? `
     <p class="rd-lab">The sky you were born under</p>
-    <p class="rd-sub">This part is measured, not interpreted: it’s computed from NASA-checked positions for your exact time and place. <a href="/accuracy" target="_blank" rel="noopener">How we check</a></p>
+    <p class="rd-sub">This part is measured, not interpreted: planet positions checked against NASA JPL, for your exact time and place. <a href="/accuracy" target="_blank" rel="noopener">How we check</a></p>
     ${sky.map(x => `<div class="item" data-kind="${esc(x.kind)}"><h4>${esc(x.title)}</h4><p>${esc(x.body)}</p></div>`).join('')}` : '';
 
   $('#rdReceipts').hidden = !((r.sky || []).length || (r.old || []).length);
@@ -5964,14 +6044,14 @@ async function renderMemory(){
        <div class="ticks"><span>day 1</span><span>day 90 · patterns</span></div>
        ${m.patterns.length
           ? `${m.patterns.length} pattern${m.patterns.length>1?'s are':' is'} holding up.`
-          : `Patterns need about 90 days before I'd trust one — ${m.days_to_patterns} to go.`}`
+          : `I want about 90 days before I trust a pattern. ${m.days_to_patterns} to go.`}`
     // Days are written up after they end, so a brand-new account has no
     // episodes even though it has just been talked to. Saying "nothing yet"
     // there reads as though the promise on the reading was not kept.
     : (m.themes && m.themes.total
         ? `${m.themes.total} ${m.themes.total === 1 ? 'question' : 'questions'} so far.
            Today gets written up tonight — that's when it becomes memory.`
-        : `Nothing yet. This fills in as you use it.`);
+        : `Nothing to show yet. Give me a few days and I'll start noticing what you don't.`);
 
   const people = m.people.length
     ? `<div class="mgroup people"><p class="mlabel">People you've mentioned</p>
@@ -5990,7 +6070,7 @@ async function renderMemory(){
            ${e.her_words[0]?`<p class="q">"${esc(e.her_words[0])}"</p>`:''}
            ${e.topics.length?`<div class="tags">${e.topics.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
          </div>`).join('')}</div></div>`
-    : `<p class="empty">Days show up here after they end.</p>`;
+    : `<p class="empty">Each day shows up here once it's over. Today lands tonight.</p>`;
   $('#mBody').innerHTML = people + patterns + eps;
 }
 
@@ -6029,6 +6109,12 @@ const purchasable = prices => !!(prices && prices.available) && !WRAPPED;
 const withoutPlus = s => (String(s || '').match(/[^.!?]+[.!?]*\s*/g) || [])
   .filter(x => !/\bPlus\b/.test(x)).join('').trim();
 let LAST_PRICES = null;                 // the click handler checks the list it was drawn from
+// The chat cap's headline; the server's cap message opens with the same words.
+const CAP_TITLE = 'Three in. The fourth question is usually the real one.';
+// One line about her from her own reading, shown before the offer, when the
+// reading has been drawn this session. Nothing is fetched for it.
+const yourLine = () => { const t = ($('#rdTagline') || {}).textContent || '';
+  return t.trim() ? `<p style="margin:.7rem 0 0;font-style:italic">“${esc(t.trim())}” That’s one line of you. There’s more.</p>` : ''; };
 function paywallHTML(title, body, prices, surface){
   LAST_PRICES = prices;
   // The server's sentence may open with the same words as the title.
@@ -6043,14 +6129,14 @@ function paywallHTML(title, body, prices, surface){
   // tier she can't buy here, or a "coming soon", is what review calls a
   // promised feature (2.1) or a pointer to buying elsewhere (3.1.1).
   if (WRAPPED && !purchasable(prices)) return `<b>${esc(title)}</b>${esc(withoutPlus(body))}`;
-  if (!purchasable(prices)) return `<b>${esc(title)}</b>${esc(body)}
-    <p style="margin:.7rem 0 0;font-size:.875rem">Plus is coming soon. It will add:</p>${list}
+  if (!purchasable(prices)) return `<b>${esc(title)}</b>${esc(body)}${yourLine()}
+    <p style="margin:.7rem 0 0;font-size:.875rem">Plus is coming soon. Here’s what you’ll get to know:</p>${list}
     <div class="plans">
-      <button type="button" class="pill annual" data-plan="waitlist" data-surface="${surface}">Tell me when it's ready</button>
+      <button type="button" class="pill annual" data-plan="waitlist" data-surface="${surface}">Tell me the day it opens</button>
     </div>
     <small>There’s nothing to buy yet, and you’re never charged unless you choose to be.</small>`;
   const a = prices.annual, m = prices.monthly;
-  return `<b>${esc(title)}</b>${esc(body)}${list}
+  return `<b>${esc(title)}</b>${esc(body)}${yourLine()}${list}
     <div class="plans">
       <button type="button" class="pill annual" data-plan="annual" data-surface="${surface}">Annual · ${esc(a.price)}/yr (${esc(a.note.split(',')[0])})</button>
       <button type="button" class="pill" data-plan="monthly" data-surface="${surface}">Monthly · ${esc(m.price)}</button>
@@ -6060,7 +6146,7 @@ function paywallHTML(title, body, prices, surface){
 }
 function peoplePaywall(d){
   const box = $('#cPaywall');
-  box.innerHTML = paywallHTML('Keep everyone.', d.message, d.prices, 'people_cap');
+  box.innerHTML = paywallHTML('Five is a shortlist.', d.message, d.prices, 'people_cap');
   box.hidden = false;
 }
 document.addEventListener('click', async e => {
@@ -6083,7 +6169,7 @@ document.addEventListener('click', async e => {
   let line = "Plus isn't available to buy yet.";
   try { line = (await post('/api/plan/intent', {plan: b.dataset.plan, surface: b.dataset.surface})).message || line; }
   catch (err) {}
-  if (b.dataset.plan === 'waitlist') { line = "Thanks — you're on the list. I'll tell you the day Plus is ready."; b.textContent = "You're on the list"; }
+  if (b.dataset.plan === 'waitlist') { line = "You're on the list. I'll tell you the day Plus opens."; b.textContent = "You're on the list"; }
   box.querySelector('small').textContent = line;
 });
 
@@ -6117,7 +6203,7 @@ function storePlansHTML(surface){
 }
 function storePaywallHTML(title, body, prices, surface){
   const feats = ((prices && prices.features) || []).map(f => `<li>${esc(f)}</li>`).join('');
-  return `<b>${esc(title)}</b>${esc(body)}
+  return `<b>${esc(title)}</b>${esc(body)}${title === 'My Sign Plus' ? '' : yourLine()}
     ${feats ? `<ul style="margin:.5rem 0 0;padding-left:1.1rem;font-size:.8125rem;line-height:1.45">${feats}</ul>` : ''}
     ${storePlansHTML(surface)}`;
 }
@@ -6191,7 +6277,7 @@ $('#cCancel').onclick = () => {
 };
 
 $('#cGo').onclick = async () => {
-  $('#cErr').textContent = ''; $('#cGo').disabled = true; $('#cGo').textContent = 'Reading…';
+  $('#cErr').textContent = ''; $('#cGo').disabled = true; $('#cGo').textContent = 'Reading you two…';
   try {
     const row = await post('/api/connections', {
       name: $('#cName').value.trim(),
@@ -6208,7 +6294,7 @@ $('#cGo').onclick = async () => {
     await renderPeople();
   } catch (e) {
     if (e.status === 402 && e.detail && e.detail.code === 'plus_people') peoplePaywall(e.detail);
-    else $('#cErr').textContent = e.message || "That didn't work.";
+    else $('#cErr').textContent = e.message || "I couldn't save them. Check the details and tap Check us again.";
   }
   $('#cGo').textContent = 'Check us'; cCheck();
 };
@@ -6291,9 +6377,9 @@ function pairDynamic(d){
   const ks = ['spark', 'ease', 'staying'].filter(k => typeof d[k] === 'number');
   if (!ks.length) return '';
   const top = ks.reduce((a, b) => d[b] > d[a] ? b : a), low = ks.reduce((a, b) => d[b] < d[a] ? b : a);
-  if (ks.every(k => d[k] >= 65)) return 'Strong on every front.';
-  if (ks.every(k => d[k] < 35)) return 'Hard work on every front, and that can still be worth it.';
-  if (d[top] - d[low] < 15) return 'Steady, without big highs or lows.';
+  if (ks.every(k => d[k] >= 65)) return 'Strong on every front. Don’t waste it.';
+  if (ks.every(k => d[k] < 35)) return 'Hard on every front. If you’re still here, you mean it.';
+  if (d[top] - d[low] < 15) return 'Steady. No big highs, no big lows.';
   return `${HI[top]}, but ${LO[low]}.`;
 }
 
@@ -6328,8 +6414,8 @@ let lastRows = [];   // the list as last drawn, so a card can open in place
 async function renderPeople(){
   const m = await api('/api/connections');
   $('#pSub').textContent = m.count
-    ? `${m.count} ${m.count===1?'person':'people'} checked. Tap anyone to see how the two of you fit. A score of fifty is an ordinary pair; the interesting part is how they compare with each other.`
-    : `Nobody yet. Add a crush, a partner, an ex or a friend, and I'll show you how the two of you fit. I keep each result so you can compare people side by side.`;
+    ? `${m.count} ${m.count===1?'person':'people'} checked. 50 is an ordinary pair; anyone above it pulls on you harder than most. Tap to see why.`
+    : `Nobody yet. Add a crush, an ex, a best friend: I'll show you what's really going on between you, and keep each one so you can compare.`;
   let rows = m.connections;
   if (openConn) {
     const full = await api('/api/connections/' + openConn).catch(() => null);
@@ -6469,7 +6555,7 @@ async function loadToday(cid){
   const box = document.getElementById('today-' + cid);
   if (!box) return;
   try { box.innerHTML = todayHTML(await api(`/api/connections/${cid}/today`)); }
-  catch (e) { box.innerHTML = '<p class="ol">Couldn\'t read today\'s sky. Try again in a moment.</p>'; }
+  catch (e) { box.innerHTML = '<p class="ol">Today\'s sky didn\'t load. Open this again in a moment.</p>'; }
   box.classList.remove('loading');
 }
 
@@ -6532,9 +6618,9 @@ function deepHTML(d){
     <details class="receipts"><summary>The full breakdown</summary>
     <h4>Theme by theme</h4>${themes}
     <h4>The two of you, as one chart</h4>
-    <p class="row"><b>Composite Sun in ${esc(comp.signs.Sun)}.</b> ${esc(comp.sun)}</p>
-    ${comp.moon ? `<p class="row"><b>Composite Moon in ${esc(comp.signs.Moon)}.</b> ${esc(comp.moon)}</p>`
-                : '<p class="row">The composite Moon needs a birth time, so it isn\'t shown.</p>'}
+    <p class="row">${esc(comp.sun)} <b>Composite Sun in ${esc(comp.signs.Sun)}.</b></p>
+    ${comp.moon ? `<p class="row">${esc(comp.moon)} <b>Composite Moon in ${esc(comp.signs.Moon)}.</b></p>`
+                : '<p class="row">How you two feel together needs a birth time to read. Add one and it shows up here.</p>'}
     ${comp.rising ? `<p class="row"><b>Composite rising ${esc(comp.rising)}.</b></p>` : ''}
     ${comp.aspects.slice(0, 4).map(a => `<p class="ct"><span class="geo">Composite ${esc(a.a)} ${esc(a.aspect)} ${esc(a.b)}</span>
       <span class="orb">${a.orb}°</span><span class="why">${esc(a.meaning)}</span></p>`).join('')}
@@ -6565,7 +6651,7 @@ async function loadDeep(cid){
   if (!box) return;
   let d;
   try { d = await api(`/api/connections/${cid}/deep`); }
-  catch (e) { box.innerHTML = '<p class="reading wait">Couldn\'t load the full reading. Try again in a moment.</p>'; return; }
+  catch (e) { box.innerHTML = '<p class="reading wait">The full reading didn\'t load. Open it again in a moment.</p>'; return; }
   box.innerHTML = deepHTML(d);
   if (!d.fun) {
     const r = await post(`/api/connections/${cid}/reading`).catch(() => null);
@@ -6651,7 +6737,7 @@ $('#pBody').onclick = async e => {
     const box = save.closest('.deep');
     const time = box.querySelector('[data-edit-time]').value;
     if (!time) return;
-    save.disabled = true; save.textContent = 'Updating…';
+    save.disabled = true; save.textContent = 'Redrawing you two…';
     await api('/api/connections/' + save.dataset.saveTime, {method:'PATCH',
       headers:{'Content-Type':'application/json'},
       body: JSON.stringify({time, time_precision: box.querySelector('[data-edit-prec]').value})})
@@ -6738,7 +6824,7 @@ async function renderPeopleToday(){
   box.hidden = false;
   box.innerHTML = `
     <div class="k"><span>Your people today</span>${d.moon_sign ? `<small>Moon in ${esc(d.moon_sign)}</small>` : ''}</div>
-    ${d.quiet ? `<p class="more" style="margin-top:.4rem">The sky is quiet between you and everyone today. It’s a good day to just check in.</p>` : ''}
+    ${d.quiet ? `<p class="more" style="margin-top:.4rem">Nothing in the sky is stirring things with anyone today. Whatever happens is your doing.</p>` : ''}
     <ol>${top.map(p => `<li><button type="button" data-person="${esc(p.id)}"
         aria-label="${esc(p.name)}, today ${p.score}, ${esc(p.mood)}">
       <span class="nm">${esc(p.name)}</span>
@@ -6754,7 +6840,7 @@ async function renderPeopleToday(){
       })()}
     </button></li>`).join('')}</ol>
     ${reachOut(d.ranked)}
-    ${s.days >= 2 ? `<p class="st">${s.days} days in a row checking in on your people.${s.today_done ? '' : ' Check in on someone to keep it going.'}</p>` : ''}
+    ${s.days >= 2 ? `<p class="st">${s.days} days of checking in on your people. Skip one and nothing resets.</p>` : ''}
     ${d.count === 1 ? `<p class="more">Add one more person and I'll tell you each morning who's easiest to be around. <button type="button" data-people-add>Add someone</button></p>`
       : d.count > 3 ? `<p class="more"><button type="button" data-people-all>See all ${d.count}</button></p>` : ''}`;
 }
@@ -7051,7 +7137,7 @@ async function renderNotify(){
     `<option value="${v}" ${v === notify.time ? 'selected' : ''}>${l}</option>`).join('');
   $('#nStyle').value = notify.style;
   $('#nStyleSub').textContent = notify.style === 'line'
-    ? "Your daily line, chosen by today's sky."
+    ? "Your line, picked by today's sky."
     : 'One sentence on the planet movement that matters most for you today.';
 }
 $('#nTime').onchange = async e => {
@@ -7170,7 +7256,7 @@ async function renderSettings(){
       ? (p.source === 'stripe'
           ? `Plus${p.trialing ? ' (free trial)' : ''}${p.renews ? '' : ', ending at the end of this period'}. You can chat as much as you like.`
           : `Plus${p.until ? ' until ' + p.until : ''}. You can chat as much as you like.`)
-      : `Free plan. ${p.used_today} of ${p.free_per_day} messages used today. The reading and check-in are always free.`;
+      : `Free plan: ${p.used_today} of ${p.free_per_day} questions asked today. Your line, reading and check-in never run out.`;
     $('#planManage').hidden = !(p.manage && !WRAPPED);
     // A table selling a tier the shell can't sell (3.1.1); StoreKit brings it back.
     $('#planCompare').hidden = WRAPPED;
@@ -7243,7 +7329,7 @@ $('#rectGo').onclick = async () => {
     $('#rectSub').textContent = 'I need at least three dated events to have anything to work with.';
     return;
   }
-  $('#rectGo').disabled = true; $('#rectSub').textContent = 'Working…';
+  $('#rectGo').disabled = true; $('#rectSub').textContent = 'Narrowing down your birth time…';
   try {
     const r = await post('/api/rectify');
     if (!r.ok) {
@@ -7398,10 +7484,10 @@ async function deliverFile(file){
 }
 $('#exportBtn').onclick = async () => {
   const b = $('#exportBtn');
-  b.disabled = true; b.textContent = 'Preparing…';
+  b.disabled = true; b.textContent = 'Packing it up…';
   try {
     const r = await fetch('/api/export', {headers: {'X-Tz': TZ}, credentials: 'same-origin'});
-    if (!r.ok) throw new Error(r.status === 401 ? 'You were signed out. Sign back in to export.' : 'The export didn\'t work. Try again.');
+    if (!r.ok) throw new Error(r.status === 401 ? 'You were signed out. Sign back in to export.' : 'Your file didn\'t download. Tap Export again.');
     const name = ((r.headers.get('content-disposition') || '').match(/filename="?([^";]+)"?/) || [])[1]
       || `my-sign-${new Date().toISOString().slice(0, 10)}.json`;
     const how = await deliverFile(new File([await r.blob()], name, {type: 'application/json'}));
@@ -7511,7 +7597,7 @@ async function renderHabitSettings(){
 }
 
 async function askMom(){
-  if (!await sheet({title: 'Ask your mom',
+  if (!await sheet({title: 'Ask someone who was there',
       body: 'I’ll make a link that works once, for 14 days. Whoever opens it sees only your first name and birth date, '
           + 'and can type the time from the birth certificate. You can cancel it in Settings.',
       ok: 'Make the link'})) return;
@@ -7598,9 +7684,9 @@ $('#navSet').onclick = async () => {
 // Me is a path: chart, today, patterns. People has its own tab. Each step is one of the
 // screens the five-tab app had; nothing is removed, it is put in an order.
 const ME_STEPS = [
-  {v:'vReading', k:'chart', n:'i',   t:'Your chart',    d:'How you love, fight and fall for people, in nine chapters.', go: () => showReading()},
-  {v:'vToday', k:'today',   n:'ii',  t:'Today',         d:'What the sky is doing to you and your people right now.', go: () => openToday()},
-  {v:'vMemory', k:'patterns',  n:'iii', t:'Your patterns', d:'Your moods, and what I remember about you and them.', go: async () => { show('vMemory'); await renderMemory(); }},
+  {v:'vReading', k:'chart', n:'i',   t:'Your chart',    d:'How you love, fight and fall for people, chapter by chapter.', go: () => showReading()},
+  {v:'vToday', k:'today',   n:'ii',  t:'Today',         d:'What today’s sky is doing to you and your people.', go: () => openToday()},
+  {v:'vMemory', k:'patterns',  n:'iii', t:'Your patterns', d:'What your own days say about you, and what I remember.', go: async () => { show('vMemory'); await renderMemory(); }},
 ];
 const meStore = {
   get(){ try { return JSON.parse(localStorage.getItem('ms2.seen') || '[]'); } catch { return []; } },
@@ -7626,7 +7712,7 @@ async function renderMeAsks(){
   try { const m = await api('/api/connections'); name = ((m.connections || [])[0] || {}).name || ''; } catch (e) {}
   name = name.trim().split(/\s+/)[0] || '';
   $('#meWho').textContent = name ? name + '?' : 'them?';
-  $('#meCheck').textContent = name ? 'Check you and someone new' : 'Check you and someone';
+  $('#meCheck').textContent = name ? 'Check someone new' : 'Check someone';
   const qs = name
     ? [`Are ${name} and I a good match?`, `Why do ${name} and I clash?`, `What does ${name} need from me?`]
     : ['Are we a good match?', 'Why do we keep fighting?', 'What kind of person is right for me?'];
@@ -7671,8 +7757,8 @@ async function boot(force){
     // Never a blank page. Say what happened and offer the one useful action.
     const off = !navigator.onLine;
     document.querySelector('main').innerHTML =
-      '<section class="view on"><h1>Hm.</h1><p class="lede">' +
-      (off ? "You're offline. I'll be here when you're back." : "I couldn't load just now. It's probably on my end.") +
+      '<section class="view on"><h1>Not yet.</h1><p class="lede">' +
+      (off ? "You're offline. I'll be here when you're back." : "I couldn't open the app just now. That's on my end, not yours.") +
       '</p><button class="primary" onclick="location.reload()">Try again</button></section>';
     return;
   }
@@ -7777,7 +7863,7 @@ function showAgeBlock(s){
       body:'This deletes your chart, check-ins, messages and memory. It cannot be undone.',
       ok:'Delete forever', danger:true})) return;
     try { await api('/api/account', {method:'DELETE'}); leaveSignedOut('deleted'); }
-    catch (e) { $('#ageDel').textContent = e.message || 'Try again'; }
+    catch (e) { $('#ageDel').textContent = e.message || 'That didn’t go through. Tap it again.'; }
   };
 }
 // team2/people ---------------------------------------------------------------
@@ -7824,7 +7910,7 @@ function t2WeekHTML(p, cid){
     ${rows}
     <p class="t2meta">Ranked by ${esc(p.listens_to)}. The scores are the same daily numbers as above;
       your choice only changes how much each of today's real planet movements counts.
-      ${p.plus_required || WRAPPED ? '' : 'This is a Plus feature, open to everyone until Plus launches. You’ll never pay per report.'}</p>`;
+      ${p.plus_required || WRAPPED ? '' : 'Part of Plus, and open to everyone until Plus launches.'}</p>`;
 }
 
 async function t2LoadWeek(cid){
@@ -7834,7 +7920,7 @@ async function t2LoadWeek(cid){
   try {
     const p = await api(`/api/connections/${encodeURIComponent(cid)}/plan?intent=${intent}`);
     box.innerHTML = t2WeekHTML(p, cid);
-  } catch (e) { box.innerHTML = '<p class="t2note">Couldn\'t read the week ahead. Try again in a moment.</p>'; }
+  } catch (e) { box.innerHTML = '<p class="t2note">The week ahead didn\'t load. Open it again in a moment.</p>'; }
 }
 
 function t2RevealHTML(v, cid){
@@ -7950,7 +8036,7 @@ async function tmShowUnlocks(){
       }
     } catch (e) { if (e && e.name === 'AbortError') return; }
     // The in-app browser has no session to open this with.
-    if (WRAPPED) { toast('That didn’t share. Try again in a moment.'); return; }
+    if (WRAPPED) { toast('The card didn’t share. Tap Share again in a moment.'); return; }
     window.open(url, '_blank', 'noopener');
   };
   $('#ulOk').onclick = async () => {
@@ -7982,7 +8068,7 @@ async function tmPeopleMemory(){
       await api(`/api/memory/people/${encodeURIComponent(b.dataset.cid)}/notes?key=${encodeURIComponent(b.dataset.key)}`,
                 {method: 'DELETE'});
       toast('Forgotten.'); tmPeopleMemory();
-    } catch (e) { toast(e.message || 'Couldn’t forget that just now.'); }
+    } catch (e) { toast(e.message || 'That’s still saved. Tap Forget again in a moment.'); }
   });
 }
 renderMemory = (orig => async function(){
@@ -7994,7 +8080,7 @@ renderMemory = (orig => async function(){
     if (pr && !m.patterns.length && pr.days_logged >= 10) {
       const f = document.createElement('p'); f.className = 'forming';
       f.textContent = pr.candidates_tracking
-        ? `${pr.candidates_tracking} possible ${pr.candidates_tracking === 1 ? 'pattern is' : 'patterns are'} being counted. None has enough evidence yet, so I won’t name them.`
+        ? `I’m watching ${pr.candidates_tracking} ${pr.candidates_tracking === 1 ? 'thing' : 'things'} about you. None is proven yet, so I’m not saying which.`
         : 'Nothing is close to a pattern yet. That’s normal this early.';
       $('#mSub').appendChild(f);
     }
@@ -8087,10 +8173,10 @@ function shadowBar(s){
 // What each kind of event means for her, in the part of her life it lands in.
 const SKY_FOR_YOU = {
   new_moon:      a => `A fresh start around ${a}, if you want one.`,
-  full_moon:     a => `Something about ${a} comes to light.`,
+  full_moon:     a => `Something about ${a} you've been half-seeing gets hard to ignore.`,
   solar_eclipse: a => `A turning point around ${a}: a new chapter can start here.`,
   lunar_eclipse: a => `A turning point around ${a}: something may come to an end or a head.`,
-  station_rx:    a => `Time to slow down and revisit ${a}.`,
+  station_rx:    a => `Something about ${a} you thought was settled comes back for a second look.`,
   station_d:     a => `What you've been revisiting around ${a} can move forward again.`,
   ingress:       a => `More of your attention goes to ${a}.`,
 };
@@ -8298,7 +8384,7 @@ $('#bydGo').onclick = async () => {
   }
   bydInput = {name: $('#bydName').value.trim(), date: $('#bydDate').value,
               time: $('#bydTime').value || null, city: bydCity};
-  $('#bydGo').disabled = true; $('#bydGo').textContent = 'Checking…';
+  $('#bydGo').disabled = true; $('#bydGo').textContent = 'Reading you two…';
   try { bydLast = await post('/api/check', bydInput); }
   catch (e) { $('#bydErr').textContent = e.message; bydLast = null; }
   $('#bydGo').textContent = 'Check us'; bydReady();
@@ -8311,14 +8397,14 @@ function renderCheck(d){
   const range = d.score_range && d.score_range[0] !== d.score_range[1] ? `range ${d.score_range[0]}–${d.score_range[1]}` : 'of 100';
   $('#bydOut').innerHTML = `
     <div class="score">${d.score}<small>${range}</small></div>
-    <div class="tier">${esc(d.tier_label)}</div>
+    <div class="tier">${esc(BAND_WORDS[d.tier] || d.tier_label)}</div>
     <p class="conf">${esc(d.confidence)} ${(d.notes || []).map(esc).join(' ')}</p>
     <div class="k" style="margin-top:.4rem"><span>Strongest links between your charts</span></div>
     ${cts || '<p class="hint">No link between your charts stays strong enough across the whole day to name.</p>'}
     ${best ? `<div class="ct"><b>Best day this week: ${esc(best.weekday)} · ${best.score}</b>
       <p>${best.standout ? (best.reason ? esc(best.reason.short) + ' — ' + esc(best.reason.lasts) + '.' : 'It’s easier than usual.')
         : 'The whole week stays close to usual between you — no day stands out.'}</p></div>` : ''}
-    ${d.plus_required && !WRAPPED ? `<p class="plus">Plus shows all three of the strongest links and the best day this week. It’s included in Plus, never charged per person.</p>` : ''}
+    ${d.plus_required && !WRAPPED ? `<p class="plus">Plus shows all three pulls between you, and the one day this week to use them.</p>` : ''}
     <div class="acts">
       <button type="button" class="primary" id="bydSave">Save to People</button>
       <button type="button" class="ghost" id="bydShare">Share card</button>

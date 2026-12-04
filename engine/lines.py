@@ -208,7 +208,7 @@ GENERAL = {
             "Something wants to go right. Let it.",
             "Lean on what already works.",
             "Today rewards showing up as you are.",
-            "Make the call you’ve been putting off. It’ll go fine.",
+            "Make the call you’ve been putting off. Keep it short.",
             "When something feels easy, that tells you something too.",
             "Let one good thing be enough today.",
             "Do it the way that feels natural."],
@@ -318,10 +318,20 @@ SEEN_DAYS = 60
 KEEP_DAYS = 90
 
 
-def _candidates(headlines, moon_sign):
+def _tables(voice="v2"):
+    """(LINES, OTHER, MOON, QUIET, GENERAL) for a copy arm. v3 is the rewrite in
+    engine/lines_v3.py (prompts/voice.md); v2 is the tables above."""
+    if voice == "v3":
+        from engine import lines_v3 as V
+        return V.LINES, V.OTHER, V.MOON, V.QUIET, V.GENERAL
+    return LINES, OTHER, MOON, QUIET, GENERAL
+
+
+def _candidates(headlines, moon_sign, voice="v2"):
     """[[(text, why)]] in order of preference, every one grounded in a real
     reason; each group carries the salt line() uses, so with nothing seen yet
     the pick is exactly line()'s."""
+    LINES_, OTHER_, MOON_, QUIET_, GENERAL_ = _tables(voice)
     out = []
     for top in headlines[:3]:
         tone = TONE.get(top["aspect"], FLOW)
@@ -329,15 +339,15 @@ def _candidates(headlines, moon_sign):
         mover = top["transit"]
         who = MOVER.get(mover, mover)
         why = _why(top, natal, who)
-        out.append(_Group(((t, why) for t in LINES.get(natal, OTHER)[tone]), natal + tone))
+        out.append(_Group(((t, why) for t in LINES_.get(natal, OTHER_)[tone]), natal + tone))
     if headlines:
         tone = TONE.get(headlines[0]["aspect"], FLOW)
-        out.append(_Group(((t, out[0][0][1]) for t in GENERAL[tone]), "general" + tone))
-    elif moon_sign in MOON:
+        out.append(_Group(((t, out[0][0][1]) for t in GENERAL_[tone]), "general" + tone))
+    elif moon_sign in MOON_:
         why = f"Because the Moon is in {moon_sign} today, and nothing else is touching your chart."
-        out.append(_Group(((t, why) for t in MOON[moon_sign]), "moon" + moon_sign))
+        out.append(_Group(((t, why) for t in MOON_[moon_sign]), "moon" + moon_sign))
     else:
-        out.append(_Group(((t, "Nothing in the sky is touching your chart strongly today.") for t in QUIET), "quiet"))
+        out.append(_Group(((t, "Nothing in the sky is touching your chart strongly today.") for t in QUIET_), "quiet"))
     return out
 
 
@@ -347,10 +357,17 @@ class _Group(list):
         self.salt = salt
 
 
-def for_user(headlines, day, uid, quiet=False, moon_sign=None):
+def for_user(headlines, day, uid, quiet=False, moon_sign=None, natal=None, name=None):
     """line(), remembering what she has been shown. Never fails: without the
-    store it is line()."""
+    store it is line().
+
+    In the rewrite (copy arm v3, engine/experiment.py) the line is written for
+    her (engine/dayline.py) when there is a model and her chart; the v3 library
+    is the fallback. Either way the reason is the code's, and the day's choice
+    is stored, so Today, the widget and the push agree."""
+    from engine import experiment
     from engine.store import load, save
+    voice = experiment.copy_variant(uid)
     try:
         seen = load(uid, "daily_seen", {}) or {}
     except Exception:
@@ -363,22 +380,48 @@ def for_user(headlines, day, uid, quiet=False, moon_sign=None):
         age = _age(d, k)
         if age is not None and 0 < age <= SEEN_DAYS:
             recent[v["text"]] = min(age, recent.get(v["text"], age))
-    pick = None
-    for group in _candidates(headlines, moon_sign):
-        fresh = [c for c in group if c[0] not in recent]
-        if fresh:
-            pick = _pick(fresh, day, uid, group.salt)
-            break
-    if pick is None:
-        every = [c for group in _candidates(headlines, moon_sign) for c in group]
-        pick = max(every, key=lambda c: recent.get(c[0], SEEN_DAYS + 1))
-    out = {"text": pick[0], "why": pick[1]}
+    groups = _candidates(headlines, moon_sign, voice)
+    tone = TONE.get(headlines[0]["aspect"], FLOW) if headlines else "quiet"
+    out = None
+    if voice == "v3" and natal and headlines:
+        out = _written(headlines, groups[0][0][1], tone, d, uid, natal, name, recent)
+    if out is None:
+        pick = None
+        for group in groups:
+            fresh = [c for c in group if c[0] not in recent]
+            if fresh:
+                pick = _pick(fresh, day, uid, group.salt)
+                break
+        if pick is None:
+            every = [c for group in groups for c in group]
+            pick = max(every, key=lambda c: recent.get(c[0], SEEN_DAYS + 1))
+        out = {"text": pick[0], "why": pick[1]}
+        if voice == "v3":
+            out["src"] = "lib"
+    if voice == "v3":
+        out["tone"], out["variant"] = tone, "v3"
     keep = {k: v for k, v in seen.items()
             if _age(d, k) is not None and _age(d, k) <= KEEP_DAYS}
     keep[day] = out
     with contextlib.suppress(Exception):
         save(uid, "daily_seen", keep)
     return out
+
+
+def _written(headlines, why, tone, d, uid, natal, name, recent):
+    """Her own line from engine/dayline.py, or None. Never after a red check-in
+    yesterday: that morning gets the library's gentlest pick, not a model."""
+    from engine import dayline
+    from engine.store import load
+    try:
+        yday = load(uid, f"checkin-{(d - dt.timedelta(days=1)).isoformat()}", None) or {}
+    except Exception:
+        yday = {}
+    if yday.get("red"):
+        return None
+    got = dayline.generate(natal, headlines, why, tone, name=name, checkin=yday,
+                           recent=sorted(recent, key=recent.get))
+    return {**got, "why": why, "src": "gen"} if got else None
 
 
 def _age(d, k):

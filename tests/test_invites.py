@@ -343,9 +343,9 @@ def test_the_score_card_carries_names_and_score_never_birth_data():
 def test_a_card_without_an_exact_birth_time_says_it_is_an_estimate():
     a = person("card-est@x.com")
     row = a.post("/api/connections", json={"name": "Theo", "date": "1997-06-02"}).json()
-    assert "An estimate" in a.get(f"/api/card/compat/{row['id']}.svg").text
+    assert "Estimate: no exact birth time" in a.get(f"/api/card/compat/{row['id']}.svg").text
     exact = saved(a, "Sam")
-    assert "An estimate" not in a.get(f"/api/card/compat/{exact['id']}.svg").text
+    assert "Estimate: no exact birth time" not in a.get(f"/api/card/compat/{exact['id']}.svg").text
 
 
 def test_a_sent_link_shows_her_name_and_score_and_nothing_about_them():
