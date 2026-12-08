@@ -22,6 +22,7 @@ import json
 import os
 import pathlib
 import re
+import time
 
 from engine import grounding, models
 
@@ -38,6 +39,26 @@ SCHEMA = {
     "additionalProperties": False,
 }
 ITEM_MAX = 32          # "Yes today / Not today" items: a few words each
+# Two retries for the slips a note can fix. Safety and grounding failures are
+# never retried: a model that reached for "sick" or an invented placement once
+# is not asked to try its luck again.
+RETRIES = 2
+# No new try once this much time has gone: the library line is waiting.
+RETRY_BUDGET_S = 6.0
+FIX_NOTE = {
+    "too long": "That line is {n} characters. Rewrite it in {max_chars} or fewer "
+                "(about 14 words): keep the picture and the one thing to do, cut the rest. "
+                "Same JSON.",
+    "no ending": "End the line with a full stop. Same JSON.",
+    "format": "No question marks, quotation marks, hashtags or emoji. Same JSON.",
+    "ai reversal": "Drop the \"not X, Y\" shape; say the one thing plainly. Same JSON.",
+    "invented day": "No end date was given, so don't name a weekday: use today or "
+                    "tonight. Same JSON.",
+    "gendered": "Don't assume anyone's gender: use them or they. Same JSON.",
+    "sky first": "Start with them, not the sky: the app already shows the transit "
+                 "under the line. Same JSON.",
+}
+FIXABLE = frozenset(FIX_NOTE)
 
 PROMPT = """Write today's line for one person: the first sentence they read when
 they open My Sign, and the body of their morning notification.
@@ -45,18 +66,28 @@ they open My Sign, and the body of their morning notification.
 {voice}
 
 What the line must do:
-- One or two short sentences, {max_chars} characters at most in total.
+- One or two short sentences, {max_chars} characters at most in total
+  (about 16 words). Count them. Shorter is better; a lock screen cuts the rest.
 - Second person. About them and today, not about the sky.
-- Built from THEIR placements below, never a Sun sign alone. The more of their
-  chart it draws on, the more confident it may be.
-- One concrete picture: a text, a room, a draft, a plan, a person, an hour.
+- Built from THEIR placements below, never a Sun sign alone. Take the picture
+  from them: Mercury is how they talk and decide, Venus what they want and how
+  they spend, Mars how they push, the Moon what they need, houses the part of
+  life. Two people with the same transit must get different lines.
+- One concrete picture from their life: a room, a draft, a plan, a person, a
+  purchase, a shift, a route, a deadline. Not a text message unless their chart
+  points at talk (Mercury, Gemini, the 3rd house).
+- You may name one of THEIR placements from the facts ("your Scorpio Moon").
+  Never open with today's sky ("Mars is..."): the app prints that reason
+  right under the line, so spend the characters on them.
+- Never assume anyone's gender: "them", never "him", "her", "he" or "she".
 - Call out a habit they'll recognise, then turn it into one thing to do or not
   do today. A little rude the way a close friend is rude; never about their
   body or worth.
-- If an end date is given, you may use it ("until Thursday").
+- Name a day or an end date only if "Lasts until" is in the facts. Otherwise
+  "today" or "tonight" is the limit; never invent a weekday.
 - {mood_rule}
 - No question marks, no emoji, no hashtags, no quotation marks.
-- You may name one planet or placement, only from the facts. Never a degree.
+- Never a degree.
 - Never predict an event, an outcome, health, illness, death, pregnancy,
   money results or a breakup. Never say something will "go fine".
 - Don't reuse the idea of any of their recent lines.
@@ -74,8 +105,9 @@ THEIR RECENT LINES (don't repeat these ideas)
 Also write two short lists for today, three items each: "yes" (things to lean
 into) and "no" (things to skip). One to four words each, concrete and a bit
 unexpected, the kind of item someone screenshots: an object, a place, an
-action ("the long way home", "replying in all caps", "a second espresso").
-Tie them to the same transit and placements. No planets in the items, no
+action. Make them up for this person from their placements; never use stock
+items like coffee, all caps or a long walk. Tie them to the same transit and
+placements. No planets in the items, no
 health or medical advice, nothing about money decisions.
 
 Return JSON: {{"line": "...", "yes": ["...", "...", "..."], "no": ["...", "...", "..."]}}"""
@@ -96,6 +128,9 @@ _SUN_SIGN_TRAIT = re.compile(
     r"Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces)\b", re.I)
 # The reversal readers name as the giveaway of AI writing.
 _AI_TELL = re.compile(r"\b(you['’]re|it['’]s|this is|that['’]s) not (just )?\w[^.,;]*[,;.—-]+\s*(you['’]re|it['’]s|this is|that['’]s)\b", re.I)
+_DAY = re.compile(r"\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b", re.I)
+_GENDER = re.compile(r"\b(he|she|him|his|her|hers)\b", re.I)
+_SKY_FIRST = re.compile(r"^(the )?(sun|moon|mercury|venus|mars|jupiter|saturn|uranus|neptune|pluto|chiron)\b", re.I)
 _EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-➿]")
 
 
@@ -131,6 +166,18 @@ def facts(natal, headlines, why, name=None, checkin=None, ends=None):
     return "\n".join(L)
 
 
+_TRANSIT_VERB = r"(is )?(squar\w*|oppos\w*|conjunct\w*|trin\w*|sextil\w*|push\w*|press\w*|pok\w*|hit\w*|on)\b"
+
+
+def _owns_transit(t, fact_text):
+    """"Your Mars is squaring your Moon" when the Mars is today's, not theirs:
+    the line hands them a planet the sky is moving."""
+    for planet in re.findall(r"^Today: (\w+) ", fact_text, re.M):
+        if re.match(rf"your {planet}('s)? {_TRANSIT_VERB}", t, re.I):
+            return True
+    return False
+
+
 def check(text, fact_text, recent=()):
     """(ok, reason). The gate every generated line passes before she sees it."""
     t = (text or "").strip()
@@ -148,9 +195,16 @@ def check(text, fact_text, recent=()):
         return False, "sun-sign stereotype"
     if _AI_TELL.search(t):
         return False, "ai reversal"
+    day = _DAY.search(t)
+    if day and day.group(1).lower() not in fact_text.lower():
+        return False, "invented day"
+    if _GENDER.search(t):
+        return False, "gendered"
     ok, _bad = grounding.check(t, fact_text)
     if not ok:
         return False, "ungrounded"
+    if _SKY_FIRST.search(t) or _owns_transit(t, fact_text):
+        return False, "sky first"
     low = t.lower()
     if any(low == (r or "").strip().lower() for r in recent):
         return False, "repeat"
@@ -184,6 +238,18 @@ def _voice():
         return ""
 
 
+def _ask(client, messages):
+    """(parsed JSON, raw text). Thinking is off: this is a 110-character line,
+    and with thinking on the small model spent the whole token budget thinking
+    and returned no text at all (eval 2026-12-04: 0 of 20 lines)."""
+    r = client.messages.create(
+        model=MODEL, max_tokens=400, thinking={"type": "disabled"},
+        output_config={"format": {"type": "json_schema", "schema": SCHEMA}},
+        messages=messages)
+    raw = next((b.text for b in r.content if b.type == "text"), "")
+    return json.loads(raw), raw
+
+
 def generate(natal, headlines, why, tone, *, name=None, checkin=None, recent=(), ends=None,
              client=None):
     """{"text", "yes", "no"} written for her, or None. Never raises."""
@@ -200,20 +266,25 @@ def generate(natal, headlines, why, tone, *, name=None, checkin=None, recent=(),
         voice=_voice(), max_chars=MAX_CHARS, mood_rule=_mood_rule(checkin),
         tone_name=tone, tone_note=TONE_NOTE.get(tone, ""), facts=fact_text,
         recent="\n".join(f"- {r}" for r in list(recent)[:12]) or "- none yet")
-    try:
-        r = client.messages.create(
-            model=MODEL, max_tokens=400,
-            output_config={"format": {"type": "json_schema", "schema": SCHEMA}},
-            messages=[{"role": "user", "content": prompt}])
-        text = next((b.text for b in r.content if b.type == "text"), "")
-        data = json.loads(text)
-        line = (data.get("line") or "").strip()
-    except Exception as e:
-        from app import log
-        log.emit("dayline.failed", level="warn", error=type(e).__name__)
-        return None
-    line = line.replace("'", "’")
-    ok, reason = check(line, fact_text, recent)
+    messages = [{"role": "user", "content": prompt}]
+    started = time.monotonic()
+    for attempt in range(1 + RETRIES):
+        try:
+            data, raw = _ask(client, messages)
+        except Exception as e:
+            from app import log
+            log.emit("dayline.failed", level="warn", error=type(e).__name__)
+            return None
+        line = (data.get("line") or "").strip().replace("'", "’")
+        ok, reason = check(line, fact_text, recent)
+        if (ok or reason not in FIXABLE or attempt == RETRIES
+                or time.monotonic() - started > RETRY_BUDGET_S):
+            break
+        # One more go, told exactly what was wrong. Cheaper than the library
+        # line it would otherwise fall back to, and the gate still decides.
+        messages = messages + [{"role": "assistant", "content": raw},
+                               {"role": "user", "content": FIX_NOTE[reason].format(
+                                   n=len(line), max_chars=MAX_CHARS)}]
     if not ok:
         from app import log
         log.emit("dayline.rejected", level="warn", reason=reason)

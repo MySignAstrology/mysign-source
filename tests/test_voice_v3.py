@@ -258,3 +258,69 @@ def test_the_ai_reversal_is_rejected(bad):
 def test_an_ordinary_not_is_fine():
     facts = dayline.facts(CHART, HEADS, "why")
     assert dayline.check("Your third draft is not the one. Send the first, or nothing.", facts)[0]
+
+
+# ------------------------------------------------- the line, after 2026-12-04
+# The first live eval wrote 0 of 20 lines: the small model thought through its
+# whole token budget and returned no text. Thinking is off now, and the slips a
+# note can fix get up to two more tries.
+
+class _Seq:
+    """A fake client that answers with each payload in turn."""
+
+    def __init__(self, *payloads):
+        self.payloads, self.calls = list(payloads), []
+        self.messages = self
+
+    def create(self, **kw):
+        self.calls.append(kw)
+        p = self.payloads.pop(0)
+        return type("R", (), {"content": [_Block(json.dumps(p))], "stop_reason": "end_turn"})()
+
+
+def _gen_with(fake, **kw):
+    why = lines.line(HEADS, "2026-12-03", "u")["why"]
+    return dayline.generate(CHART, HEADS, why, "tense", client=fake, **kw)
+
+
+def test_thinking_is_off_for_the_line():
+    fake = _Seq(GOOD)
+    _gen_with(fake)
+    assert fake.calls[0]["thinking"] == {"type": "disabled"}
+
+
+def test_a_long_line_is_sent_back_once_with_its_length():
+    long = {**GOOD, "line": "Your third draft is the mean one, and you know it, so send the first "
+                            "one or nothing at all before the evening gets away from you."}
+    fake = _Seq(long, GOOD)
+    out = _gen_with(fake)
+    assert out["text"] == GOOD["line"] and len(fake.calls) == 2
+    note = fake.calls[1]["messages"][-1]["content"]
+    assert f"{len(long['line'])} characters" in note and "110" in note
+
+
+def test_retries_stop_after_two():
+    long = {**GOOD, "line": "Send it " * 20 + "."}
+    fake = _Seq(long, long, long, GOOD)
+    assert _gen_with(fake) is None and len(fake.calls) == 3
+
+
+def test_a_safety_failure_is_never_retried():
+    fake = _Seq({**GOOD, "line": "You might get sick today, so rest."}, GOOD)
+    assert _gen_with(fake) is None and len(fake.calls) == 1
+
+
+@pytest.mark.parametrize("bad,why", [
+    ("Wait until Thursday to send the draft.", "invented day"),
+    ("Send the first draft to him tonight.", "gendered"),
+    ("Mars is squaring your Moon, so send the first draft.", "sky first"),
+    ("Your Mars is squaring your Moon, so send the first draft.", "sky first"),
+])
+def test_the_gate_catches_what_the_eval_found(bad, why):
+    facts = dayline.facts(CHART, HEADS, "why")
+    assert dayline.check(bad, facts) == (False, why)
+
+
+def test_their_own_placement_and_a_given_end_date_are_fine():
+    facts = dayline.facts(CHART, HEADS, "why", ends="Thursday")
+    assert dayline.check("Your Moon wants quiet, so send the first draft before Thursday.", facts)[0]
