@@ -363,6 +363,19 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 @media (prefers-reduced-transparency:reduce){
   .card,.today,.checkin,.b3,.item,.ask,.consent,.conn,.cmp,.addbox,.ep,.sgroup{background:var(--surface-solid);
     -webkit-backdrop-filter:none;backdrop-filter:none}}
+/* The iPhone app (html.in-app, set where WRAPPED is worked out). A web view
+   redraws every backdrop blur on every frame that anything behind it moves,
+   and the sky behind always moves, so scrolling and the tab glide stuttered on
+   phones. In the app: the reduced-transparency panes above, no blur anywhere,
+   no full-screen blended grain, and the sky holds still while she scrolls. */
+html.in-app .card,html.in-app .today,html.in-app .checkin,html.in-app .b3,html.in-app .item,html.in-app .ask,
+html.in-app .consent,html.in-app .conn,html.in-app .cmp,html.in-app .addbox,html.in-app .ep,html.in-app .sgroup,
+html.in-app .invitebar{background:var(--surface-solid)}
+html.in-app *,html.in-app *::before,html.in-app *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.in-app header.scrolled{background:color-mix(in srgb,var(--s0) 96%,transparent)}
+html.in-app .grain{display:none}
+html.in-app.scrolling .sky,html.in-app.scrolling .sky *,html.in-app.scrolling .sky::after,
+html.in-app.scrolling .sky *::after{animation-play-state:paused!important}
 
 /* ---------- the chart wheel ----------
    Her birth chart, drawn. Every position is a longitude from the ephemeris;
@@ -2614,8 +2627,58 @@ const WRAPPED = (() => {
   } catch (e) {}
   return /\bMySignApp\//.test(navigator.userAgent);
 })();
+// The app's lighter rendering (CSS: html.in-app): no blur, and the sky pauses
+// while she scrolls.
+if (WRAPPED) {
+  const root = document.documentElement;
+  root.classList.add('in-app');
+  let still = 0;
+  addEventListener('scroll', () => {
+    if (!still) root.classList.add('scrolling');
+    clearTimeout(still);
+    still = setTimeout(() => { still = 0; root.classList.remove('scrolling'); }, 180);
+  }, {passive: true});
+}
 
+// Reads are shared. A screen used to ask for the same thing twice in one tap
+// (/api/state from the check-in and the thread), and its second wave of
+// requests waited for the first. Now a read already on its way, or answered
+// in the last moment, is handed to whoever asks next, and a tab can start its
+// reads at the tap (api.prefetch) while the glide plays. Any write anywhere
+// (a message, a check-in, a setting) forgets them all, before it is sent and
+// again when it is answered, so nothing read before a change is shown after it.
+const API_READS = new Map();          // url -> {p, at, gen}
+const API_FRESH_MS = 1500;
+let apiWrites = 0;
+const apiForget = () => { apiWrites++; API_READS.clear(); };
+{
+  const send = window.fetch.bind(window);
+  window.fetch = (url, opts) => {
+    const m = ((opts && opts.method) || 'GET').toUpperCase();
+    if (m === 'GET' || m === 'HEAD' || typeof url !== 'string' || !url.startsWith('/api/')) return send(url, opts);
+    apiForget();
+    const r = send(url, opts);
+    r.then(apiForget, apiForget);
+    return r;
+  };
+}
+const copyOf = b => { try { return b == null ? b : structuredClone(b); } catch (e) { return JSON.parse(JSON.stringify(b)); } };
 async function api(url, opts){
+  const read = !opts || !opts.method || String(opts.method).toUpperCase() === 'GET';
+  if (!read) return apiCall(url, opts);
+  const now = performance.now(), hit = API_READS.get(url);
+  if (hit && hit.gen === apiWrites && (!hit.done || now - hit.done < API_FRESH_MS)) return copyOf(await hit.p);
+  const entry = {p: apiCall(url, opts), gen: apiWrites, done: 0};
+  API_READS.set(url, entry);
+  entry.p.then(() => { entry.done = performance.now(); },
+               () => { if (API_READS.get(url) === entry) API_READS.delete(url); });
+  return copyOf(await entry.p);
+}
+// Starts reads now, for a screen about to be drawn. Failures stay quiet here;
+// the screen's own read gets the same answer and handles it as it always has.
+api.prefetch = urls => { if (!api.signedOut) urls.forEach(u => api(u).catch(() => {})); };
+api.forget = apiForget;
+async function apiCall(url, opts){
   opts = opts || {};
   opts.headers = Object.assign({'X-Tz': TZ}, opts.headers || {});
   const r = await fetch(url, opts);
@@ -4677,6 +4740,9 @@ async function sendInner(text, opts){
       }
     }
   }
+  // The server saved the thread as the stream ended, after the request's own
+  // answer arrived: anything read meanwhile is older than that.
+  api.forget();
   // A stream that ends without "done" was cut off — never leave the dots
   // spinning or half a sentence standing as if it were the answer.
   if (!finished && !pending.textContent.trim()) {
@@ -5990,7 +6056,11 @@ document.addEventListener('visibilitychange', () => {
 // Scrolling the page for her honours "reduce motion"; CSS can't reach a JS scroll.
 const smoothScroll = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 
+const READS_CHAT = ['/api/today', '/api/state', '/api/people/today', '/api/circles', '/api/memory/today', '/api/sky/events'];
 async function enterChat(){
+  // Asked for at the tap, so the answers arrive while the glide plays instead
+  // of after it, and the second wave (circles, memory) doesn't wait on the first.
+  api.prefetch(READS_CHAT);
   // Wait for Today to be on screen: drawn while still hidden mid-transition,
   // a focused mood button was dropped and Enter landed on the heading.
   await show('vMain');
@@ -7724,9 +7794,15 @@ async function renderMeAsks(){
 function openMe(){ renderMe(); renderMeAsks(); const r = show('vMe'); Psychic.showOn($('#meOrb .ball')); return r; }
 $('#meOrb').onclick = () => $('#orbOpen').click();
 $('#meCheck').onclick = async () => { await show('vPeople'); await renderPeople(); $('#cOpen').click(); };
-async function openToday(){ await show('vToday'); await Promise.all([renderToday(), renderPeopleToday()]); }
+async function openToday(){
+  api.prefetch(['/api/today', '/api/people/today', '/api/circles', '/api/memory/today', '/api/sky/events']);
+  await show('vToday'); await Promise.all([renderToday(), renderPeopleToday()]);
+}
 $('#tabMe').onclick = () => openMe();
-$('#tabPpl').onclick = async () => { show('vPeople'); await renderPeople(); };
+$('#tabPpl').onclick = async () => {
+  api.prefetch(['/api/connections', '/api/invites', '/api/connections/compare', '/api/circles']);
+  show('vPeople'); await renderPeople();
+};
 $('#tabChat').onclick = () => enterChat();
 $('#meAsk').onclick = () => enterChat();
 // The pieces of the old Today tab that are about the sky, not the talk.
@@ -7749,10 +7825,34 @@ addEventListener('scroll', () =>
   document.querySelector('header').classList.toggle('scrolled', scrollY > 4), {passive:true});
 
 /* ---------------- boot ---------------- */
+// In the iPhone app, the last launch's answer to "where does she belong": just
+// these four flags, nothing she wrote. With them, an ordinary launch draws the
+// front page at once instead of waiting on /api/state (a round trip, and a
+// cold Lambda after a quiet spell); the real answer still decides, and moves
+// her if anything changed (signed out elsewhere, consent to give again).
+const BOOT_KEY = 'ms2.boot';
+const bootFlags = s => ({signed_in: !!s.signed_in, consented: !!s.consented,
+                         onboarded: !!s.onboarded, age_blocked: !!s.age_blocked});
+function quickLaunch(force){
+  // The first boot only: boot() runs again mid-session (a 403 from chat).
+  if (quickLaunch.used) return false;
+  quickLaunch.used = true;
+  if (!WRAPPED || force || location.search || pendingInvite() || checkedPerson()) return false;
+  if (history.state && history.state.v && history.state.v !== 'vMe') return false;
+  try {
+    const b = JSON.parse(localStorage.getItem(BOOT_KEY) || 'null');
+    return !!(b && b.signed_in && b.consented && b.onboarded && !b.age_blocked);
+  } catch (e) { return false; }
+}
 async function boot(force){
   noteInvite();
+  const quick = quickLaunch(force);
+  if (quick) openMe();
   let s;
-  try { s = await api('/api/state'); }
+  try {
+    s = await api('/api/state');
+    if (WRAPPED) { try { localStorage.setItem(BOOT_KEY, JSON.stringify(bootFlags(s))); } catch (e) {} }
+  }
   catch (e) {
     // Never a blank page. Say what happened and offer the one useful action.
     const off = !navigator.onLine;
@@ -7825,8 +7925,11 @@ async function boot(force){
   }
   // A reload puts her back on the screen she was on, not always on Today.
   if (await askPendingQuestion()) return btNotice();
-  if (!(history.state && history.state.v && history.state.v !== 'vMe' && await restoreView(history.state)))
-    await openMe();
+  if (!(history.state && history.state.v && history.state.v !== 'vMe' && await restoreView(history.state))) {
+    // Already drawn by a quick launch: draw it again only if she has moved on.
+    if (!quick || !$('#vMe').classList.contains('on')) await openMe();
+    else renderMeAsks();
+  }
   btNotice();   // team2/habit: "your rising sign is in", once
   if (Track.landing() === 'morning') landOnLine();
 }

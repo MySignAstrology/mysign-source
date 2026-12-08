@@ -33,21 +33,30 @@
   })();
 
   // ------------------------------------------------------------- the network
-  const send = window.fetch.bind(window);
+  // Reads go through iOS's own networking (CapacitorHttp, on in
+  // capacitor.config.json). From the page, a read with a bearer token is a
+  // cross-origin request with custom headers, so WebKit first asks the server
+  // for permission (a CORS preflight): a second round trip that reaches the
+  // Lambda, cold or not, and is remembered for ten minutes per address. iOS's
+  // own requests aren't asked. Writes stay on WebKit's fetch: the reply to
+  // /api/message streams, and the native path only hands back finished replies.
+  const send = window.fetch.bind(window);            // CapacitorHttp's, when it is on
+  const web = (window.CapacitorWebFetch || window.fetch).bind(window);
   window.fetch = async (url, opts) => {
     if (typeof url !== 'string' || !url.startsWith('/')) return send(url, opts);
+    const method = ((opts && opts.method) || 'GET').toUpperCase();
+    const read = method === 'GET' || method === 'HEAD';
     const held = await token;
     const headers = Object.assign({}, opts && opts.headers, {'X-Client': 'ios-app', 'X-Device': device});
     if (held) headers.Authorization = `Bearer ${held}`;
     let r;
     try {
-      r = await send(API + url, Object.assign({}, opts, {headers, credentials: 'omit'}));
+      r = await (read ? send : web)(API + url, Object.assign({}, opts, {headers, credentials: 'omit'}));
     } catch (e) {
       if (e && e.name === 'AbortError') throw e;
       // WebKit's own wording is "Load failed", and the page shows what it's given.
       throw new Error("I couldn't reach the server. Check your connection and try again.");
     }
-    const method = (opts && opts.method) || 'GET';
     const post = method === 'POST';
     if (post && r.ok && url === '/api/auth/verify') {
       const fresh = await r.clone().json().catch(() => null);

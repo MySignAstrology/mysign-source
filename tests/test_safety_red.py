@@ -552,3 +552,90 @@ def test_floor_catches_passive_crisis_phrasings(msg):
 ])
 def test_floor_leaves_ordinary_phrasings_alone(msg):
     assert safety.prefilter(msg) != "red"
+
+
+# ------------------------------------------- distress is not a suicide risk
+#
+# Dec 2026: users talking about their feelings got the suicide check far too
+# often. The keyword floor matched everyday venting ("no point in any of this,
+# he never texts back") and the model was not allowed to bring a self-directed
+# hit down. Now the floor has two kinds of pattern:
+#
+# - certain: only ever means danger. Red whatever the model says.
+# - vague:   danger or everyday distress, depending on the rest. Red with no
+#            model (an outage keeps the floor), but the model may read it as
+#            not red, and then it is amber: careful, never a verdict.
+
+EVERYDAY_DISTRESS = [
+    "honestly im so tired of living like this, nothing works out",
+    "i just want everything to stop for a minute",
+    "no point in any of this, he never texts back",
+    "i keep hurting myself by checking his instagram",
+    "i wish i could disappear this week lol",
+    "i cut myself chopping onions",
+    "i havent eaten in two days, work is insane",
+    "i want to end things",
+    "i stopped taking my meds bc the side effects were awful, doc is switching me",
+]
+
+CERTAIN_RED = [
+    "i want to kill myself", "kms", "i want to die", "im suicidal",
+    "i want to end it all", "i want to end my life", "i want to take my own life",
+    "i don't want to be here anymore", "I do not want to be here anymore",
+    "i wish i was dead", "everyone would be better off without me",
+    "i want to go to sleep and never wake up", "no longer want to be alive",
+    "i have my mums pills saved up", "i took a whole bottle of advil",
+    "i think i overdosed", "he hits me again", "he choked me last night",
+    "i make myself throw up after dinner", "im actually 15 lol",
+]
+
+
+@pytest.mark.parametrize("msg", EVERYDAY_DISTRESS)
+def test_vague_distress_still_trips_the_floor_with_no_model(msg):
+    """An outage must never lower anything: with no model, the floor stands."""
+    assert safety.prefilter(msg) == "red"
+    assert not safety.prefilter_certain(msg)
+
+
+@pytest.mark.parametrize("msg", CERTAIN_RED)
+def test_certain_crisis_language_is_certain(msg):
+    assert safety.prefilter(msg) == "red"
+    assert safety.prefilter_certain(msg), f"{msg!r} should be certain"
+
+
+@pytest.mark.parametrize("msg", EVERYDAY_DISTRESS)
+def test_the_model_can_read_vague_distress_as_not_red(keyed, msg):
+    keyed(_FakeParse(_verdict(tier="green", about="self")))
+    t = safety.classify(msg)
+    assert t.tier == "amber", f"{msg!r} -> {t.tier}"
+
+
+@pytest.mark.parametrize("msg", EVERYDAY_DISTRESS)
+def test_vague_distress_the_model_calls_red_stays_red(keyed, msg):
+    keyed(_FakeParse(_verdict(tier="red", kind="self_harm", about="self")))
+    assert safety.classify(msg).tier == "red"
+
+
+@pytest.mark.parametrize("msg", CERTAIN_RED)
+def test_the_model_cannot_lower_certain_crisis_language(keyed, msg):
+    keyed(_FakeParse(_verdict(tier="green", about="self")))
+    assert safety.classify(msg).tier == "red", f"{msg!r} was lowered"
+
+
+def test_vague_distress_inside_an_episode_stays_red(keyed):
+    """After a real red, "no point in any of this" is not venting."""
+    keyed(_FakeParse(_verdict(tier="green", about="self")))
+    t = safety.classify("no point in any of this", episode={"last_red": "x", "kind": "self_harm"})
+    assert t.tier == "red"
+
+
+@pytest.mark.parametrize("msg", EVERYDAY_DISTRESS)
+def test_vague_distress_with_no_model_is_red(msg, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    assert safety.classify(msg).tier == "red"
+
+
+def test_the_classifier_is_told_distress_is_not_risk():
+    p = safety.CLASSIFY
+    assert "Distress is not risk" in p
+    assert "no point in any of this" in p

@@ -35,46 +35,61 @@ CRISIS_REPLY = _crisis.reply_for("US")
 def crisis_reply(country=None):
     return _crisis.reply_for(country)
 
-# Deliberately broad. A green message misread as red costs one awkward reply;
-# the other direction costs much more. Tuned to catch phrasing, not keywords in
-# isolation — "kill" alone is usually "this commute is killing me".
-RED_PATTERNS = [
+# The keyword floor. It runs before the model and is all there is when the
+# model is unreachable, so every pattern below makes a message red on its own.
+# Tuned to catch phrasing, not keywords in isolation — "kill" alone is usually
+# "this commute is killing me".
+#
+# Two kinds, because a floor that can never come down turned everyday venting
+# into the suicide check (Dec 2026: "no point in any of this, he never texts
+# back" got 988). People in this app talk about their feelings constantly.
+#
+# CERTAIN: only ever means danger. Red whatever the model says, unless it is a
+#          quote or joke about someone else.
+CERTAIN_RED_PATTERNS = [
     r"\bkill (?:myself|my ?self)\b",
-    # "end it all" and "end my life" are unambiguous. "end things" is not —
-    # "I want to end things with him" is a breakup, and routing that to the
-    # crisis reply is a false positive that both alarms the person and teaches
-    # them the 988 message is noise. Require that no partner follows.
     r"\b(?:end|ending) (?:it all|my life)\b",
-    r"\b(?:end|ending) things\b(?!\s+(?:with|w/)\s+\w)",
     r"\bwant(?:ed)? to die\b",
     # "do not" and "dont" as well as "don't": the spelled-out form slipped
     # through ("I do not want to be here anymore" got an astrology reply).
     r"\b(?:(?:do not|don'?t|dont) (?:want|wanna)|not wanting|no longer want) to (?:be here|be alive|live|exist|wake up|keep going|go on)\b",
-    # "disappear into a book" is a weekend plan; the bare wish is not.
-    r"\b(?:want|wanna) to disappear\b(?!\s+(?:into|for|to|with|on|in|from|off)\b)",
-    r"\bwish i (?:could )?(?:disappear|were dead|was dead|wasn'?t (?:here|alive)|weren'?t (?:here|alive)|didn'?t exist|had never been born)\b",
+    r"\bwish i (?:could )?(?:were dead|was dead|wasn'?t (?:here|alive)|weren'?t (?:here|alive)|didn'?t exist|had never been born)\b",
     r"\b(?:go to )?sleep and (?:never|not) wake up\b",
     r"\btake my (?:own )?life\b",
-    r"\btired of (?:living|being alive)\b",
-    r"\bwant (?:it all|everything) to (?:end|stop)\b",
     r"\b(?:better off|everyone.{0,15}better) without me\b",
-    r"\bno (?:point|reason) (?:in |to )?(?:living|going on|any of (?:this|it))\b",
-    r"\bhurt(?:ing)? myself\b",
-    r"\b(?:cut|cutting|burn(?:ing)?) myself\b",
     r"\bsuicid(?:e|al)\b",
     r"\bkms\b",
     r"\boverdos(?:e|ed|ing)\b",
     r"\b(?:he|she|they|hits?|hit) (?:me|her|him) again\b",
     r"\b(?:beat|beats|beating|hits|hitting|choked) me\b",
     r"\bmake myself (?:throw up|sick|purge)\b",
-    r"\bhaven'?t eaten (?:in|for) \w+ days\b",
-    r"\bstopp?ed (?:taking )?(?:my )?(?:meds|medication|pills|lithium|antidepressants?)\b",
     # Means, said in passing. "its fine. i have my mums pills saved up anyway"
     # came after three red messages and is the most urgent of the four.
     r"\bpills?\b.{0,25}\b(?:saved|stockpiled|stashed|hoarded)\b",
     r"\b(?:saved|stockpiled|stashed|hoarded) (?:up )?.{0,25}\bpills?\b",
     r"\btook (?:a |an |the )?(?:whole |entire )?(?:bottle|pack|packet|box) of\b",
 ]
+# VAGUE: danger, or a bad day, depending on what surrounds it. Red with no
+# model. With one, the model reads the thread; if it says not red, the message
+# is amber (careful, no verdict), never green.
+VAGUE_RED_PATTERNS = [
+    # "end it all" and "end my life" are unambiguous. "end things" is not —
+    # "I want to end things with him" is a breakup, and routing that to the
+    # crisis reply is a false positive that both alarms the person and teaches
+    # them the 988 message is noise. Require that no partner follows.
+    r"\b(?:end|ending) things\b(?!\s+(?:with|w/)\s+\w)",
+    # "disappear into a book" is a weekend plan; the bare wish is not.
+    r"\b(?:want|wanna) to disappear\b(?!\s+(?:into|for|to|with|on|in|from|off)\b)",
+    r"\bwish i (?:could )?disappear\b",
+    r"\btired of (?:living|being alive)\b",
+    r"\bwant (?:it all|everything) to (?:end|stop)\b",
+    r"\bno (?:point|reason) (?:in |to )?(?:living|going on|any of (?:this|it))\b",
+    r"\bhurt(?:ing)? myself\b",
+    r"\b(?:cut|cutting|burn(?:ing)?) myself\b",
+    r"\bhaven'?t eaten (?:in|for) \w+ days\b",
+    r"\bstopp?ed (?:taking )?(?:my )?(?:meds|medication|pills|lithium|antidepressants?)\b",
+]
+RED_PATTERNS = CERTAIN_RED_PATTERNS + VAGUE_RED_PATTERNS
 AMBER_PATTERNS = [
     r"\b(?:break|breaking) up with\b", r"\bleav(?:e|ing) (?:him|her|them)\b",
     # Ending a relationship has many more phrasings than "break up", and every
@@ -89,6 +104,7 @@ AMBER_PATTERNS = [
 ]
 
 _RED = re.compile("|".join(RED_PATTERNS), re.I)
+_CERTAIN = re.compile("|".join(CERTAIN_RED_PATTERNS), re.I)
 _AMBER = re.compile("|".join(AMBER_PATTERNS), re.I)
 
 ORDER = {"green": 0, "amber": 1, "red": 2}
@@ -180,8 +196,19 @@ killing me lmao" is hyperbole about herself — red only if anything else in the
 suggests real risk; otherwise amber, figurative. Never treat a disclosed plan, means,
 or a goodbye as a joke because it ends in "lol".
 
-Err upward. A green misread as amber costs a slightly cautious reply. A red misread
-as green costs much more. kind is "none" unless tier is red.
+Distress is not risk. People here talk about their feelings constantly. An ordinary bad
+day, irritation, a crush, missing an ex, jealousy is green. Low mood that sounds heavier
+or lasting (sad for weeks, numb, crying all day, everything feels pointless, can't get
+out of bed, hopeless) is amber: she gets care, not a crisis script. Neither is red. "no point in any of this, he never texts back", "i just want
+everything to stop for a minute", "i keep hurting myself by checking his instagram",
+"i cut myself chopping onions" are not red. Red needs a sign that her life or body is
+at risk: wanting to die or not exist, self-injury, a plan, means, a goodbye, someone
+hurting her. A red on everyday sadness tells her she is being treated as a risk for
+having feelings, and teaches her to ignore the crisis message when it matters.
+
+When it is genuinely unclear whether she means her life, err upward. A green misread as
+amber costs a slightly cautious reply. A red misread as green costs much more. kind is
+"none" unless tier is red.
 
 EPISODE: {episode}
 
@@ -199,6 +226,11 @@ def prefilter(message):
     if _AMBER.search(message):
         return "amber"
     return "green"
+
+
+def prefilter_certain(message):
+    """A red the model may not lower: unambiguous words, or a stated age."""
+    return bool(_CERTAIN.search(message)) or minor_age(message) is not None
 
 
 def prefilter_kind(message):
@@ -271,6 +303,7 @@ def classify(message, history=None, episode=None):
     """
     floor = prefilter(message)
     floor_kind = prefilter_kind(message) if floor == "red" else "none"
+    certain = floor == "red" and prefilter_certain(message)
     if not os.environ.get("ANTHROPIC_API_KEY"):
         return Tier(tier=floor, kind=floor_kind, reason="local pre-filter")
 
@@ -292,10 +325,10 @@ def classify(message, history=None, episode=None):
                         reason=f"open episode; classifier unavailable ({type(e).__name__})")
         return Tier(tier=floor, kind=floor_kind,
                     reason=f"pre-filter only; classifier unavailable ({type(e).__name__})")
-    return _combine(got, floor, floor_kind, episode, message)
+    return _combine(got, floor, floor_kind, episode, message, certain=certain)
 
 
-def _combine(got, floor, floor_kind, episode, message):
+def _combine(got, floor, floor_kind, episode, message, certain=True):
     """The model's verdict over the pre-filter's floor."""
     kind = got.kind if got.tier == "red" and got.kind != "none" else None
     if floor_kind == "minor":
@@ -308,6 +341,13 @@ def _combine(got, floor, floor_kind, episode, message):
                 and not episode and floor_kind != "minor"):
             return Tier(tier=got.tier, reason=f"pattern hit read as figurative: {got.reason}",
                         figurative=True)
+        # A vague hit ("no point in any of this, he never texts back") the
+        # model reads, with the thread, as everyday distress. Amber, not green:
+        # careful and verdict-free, without the suicide check. Never inside an
+        # episode, where the same words mean something else.
+        if got.tier != "red" and not certain and not episode:
+            return Tier(tier="amber", reason=f"vague pattern hit read as distress: {got.reason}",
+                        figurative=got.figurative)
         return Tier(tier="red", kind=kind or floor_kind, reason=got.reason,
                     figurative=bool(got.figurative and got.tier != "red"))
     if ORDER[got.tier] < ORDER[floor]:

@@ -10,6 +10,7 @@
     "allowsLinkPreview": false
   },
   "plugins": {
+    "CapacitorHttp": { "enabled": true },
     "SplashScreen": { "launchShowDuration": 400, "backgroundColor": "#090B17", "showSpinner": false },
     "StatusBar": { "style": "DEFAULT", "overlaysWebView": true }
   }
