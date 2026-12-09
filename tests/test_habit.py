@@ -256,6 +256,22 @@ def test_widget_never_carries_checkin_text():
     assert "private sentence" not in c.get("/api/widget").text
 
 
+def test_the_iphone_widget_is_counted_once_a_day(monkeypatch):
+    """X-Widget is the iPhone widget saying which size it is: counted once per
+    person per day, whatever the size, and never for an unknown value."""
+    seen = []
+    monkeypatch.setattr(server.activity, "track",
+                        lambda uid, name, **kw: name == "widget_seen" and seen.append((name, kw.get("surface"))))
+    c, _ = user("hab-widget-seen@x.com")
+    for fam in ("medium", "small", "medium"):
+        assert c.get("/api/widget", headers={"X-Widget": fam}).status_code == 200
+    assert seen == [("widget_seen", "medium")]
+    c2, _ = user("hab-widget-seen2@x.com")
+    c2.get("/api/widget", headers={"X-Widget": "<script>"})
+    c2.get("/api/widget")
+    assert seen == [("widget_seen", "medium")]
+
+
 def test_widget_ignores_plan_entirely(monkeypatch):
     """No gate now, and none can creep in through plan.get later."""
     c, _ = user("hab-widget-plan@x.com")

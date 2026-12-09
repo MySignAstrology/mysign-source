@@ -49,14 +49,42 @@ If-None-Match: "<etag>"      # optional; 304 when nothing changed
 - HTTP: `Cache-Control: private, max-age=300`, `ETag`, `Vary: Cookie`. Refresh on
   a timer with `If-None-Match`; an unchanged day costs a 304 with no body.
 
-## For the Capacitor widget (later)
+## The iPhone widget
 
-1. The widget extension cannot share the WebView's cookie jar. Have the app
-   copy the session cookie into the shared App Group keychain after sign-in, and
-   send it as `Cookie:` from the extension.
-2. Refresh with a `TimelineProvider` every 30-60 minutes; iOS budgets refreshes,
-   and the payload changes at most a few times a day.
-3. Tap targets: the whole widget opens `url` (`/app`); the person row opens
-   `top.url` (`/app?p={cid}`), which the app already deep-links to that person.
-4. Small family: `my_score` + `moon_sign`. Medium: add `line.text` and `top.name`
-   with `top.lasts`. Keep text at AA contrast over whatever gradient is used.
+`native/ios/App/MySignWidget/` (WidgetKit; the Lock Screen sizes need iOS 16). One widget, "Your day":
+
+- **Small:** the day's score, rounded, and the Moon's sign.
+- **Medium:** adds the line of the day and `top` (name, score, change, how long it lasts).
+- **Lock Screen:** inline ("☽ Leo · your day 72"), rectangular (score and line) and circular (a gauge).
+
+How it works:
+
+- **Sign-in.** The app's session token lives in the Keychain under the shared access
+  group `P6KRCT46JL.app.mysign.shared` (`MySignWidget/SharedSession.swift`,
+  used by both targets). `TokenStore` writes it there and moves a token saved by an
+  older build the next time the app opens. Signing out deletes it, reloads the
+  widget, and the widget forgets the last day it kept.
+- **Fetch.** `GET /api/widget` with `Authorization: Bearer`, `X-Client: ios-app`,
+  `X-Tz` and `X-Widget: small|medium|inline|rectangular|circular`. It uses the
+  ETag, so an unchanged day is a 304. The timeline refreshes every 45 minutes
+  and just after midnight. A failed fetch shows the last good day.
+- **Taps.** They open `mysign://open?to=<path>&from=widget`. `SceneDelegate` passes
+  the path to `PushCenter.opened`, which applies the same check as a tapped
+  notification, so the page opens the person (`?p=`) or lands on the line.
+  The page records `widget_open`.
+- **Measurement.** The server records `widget_seen` (with `surface` = the size)
+  once per person per day. That is the count of people who keep the widget.
+
+### Releasing a build with the widget
+
+The release recipe signs by hand (`CODE_SIGNING_ALLOWED=NO`, then `codesign`).
+With the widget, it has three more pieces:
+
+1. **A bundle ID and profile for the widget.** Register `app.mysign.ios.widget`
+   and make an App Store profile for it with the same distribution certificate.
+2. **Entitlements.** Both entitlement files need `keychain-access-groups`:
+   - the app: `P6KRCT46JL.app.mysign.ios` first, then `P6KRCT46JL.app.mysign.shared`;
+   - the widget: `P6KRCT46JL.app.mysign.shared`.
+3. **Signing order.** Sign `App.app/PlugIns/MySignWidget.appex` with its own
+   entitlements, then the app. Add the widget to `provisioningProfiles` in
+   `UploadManual.plist`.

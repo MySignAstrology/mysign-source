@@ -4,6 +4,7 @@ birth details don't support. Run with: python -m pytest tests/test_free_reading.
 """
 import datetime as dt
 import os
+import re
 import tempfile
 
 import pytest
@@ -96,8 +97,25 @@ def test_nothing_about_the_birth_details_is_stored_or_logged(c, monkeypatch, cap
     r = c.post("/api/free-reading", json={"date": "1996-07-22", "time": "18:40", "city": _city()})
     assert r.status_code == 200
     assert events, "the reading was never counted, so this proved nothing"
-    seen = str(writes) + str(events) + "".join(capsys.readouterr())
+    seen = _without_log_clock(str(writes) + str(events) + "".join(capsys.readouterr()))
     assert "1996" not in seen and "18:40" not in seen
+
+
+def _without_log_clock(text):
+    """The logger stamps every line with the time it ran ("ts" and the metric's
+    "Timestamp"). Those can spell 1996 or 18:40 by chance, so the search skips
+    just those two fields and still reads everything else on the line."""
+    text = re.sub(r'"ts": "[^"]*"', '"ts": ""', text)
+    return re.sub(r'"Timestamp": \d+', '"Timestamp": 0', text)
+
+
+def test_the_clock_filter_still_catches_a_leak():
+    line = ('{"_aws": {"Timestamp": 1796419963181}, "ts": "2026-12-04T18:40:43", '
+            '"event": "free_reading", "date": "1996-07-22", "time": "18:40"}')
+    seen = _without_log_clock(line)
+    assert "1996" in seen and "18:40" in seen
+    assert _without_log_clock('{"_aws": {"Timestamp": 1796419963181}, "ts": "2026-12-04T18:40:43"}'
+                              ).count("1996") == 0
 
 
 def test_every_sign_has_a_toxic_trait_short_enough_to_post():

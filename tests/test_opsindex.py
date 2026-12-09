@@ -66,7 +66,9 @@ def test_coming_back_moves_the_row_and_stale_rows_are_dropped(c):
     opsindex.put(uid, acct["last_seen"])
     save(uid, "account", acct)
     opsindex.moved(uid, old, acct["last_seen"])
-    rows, _ = opsindex.page(None, 500, budget=5000)
+    # The whole index: the test store holds every account the suite made, and
+    # the stale row sits past the first 500 once there are more than that.
+    rows, _ = opsindex.page(None, 100_000, budget=100_000)
     assert [u for u, _ in rows].count(uid) == 1
     assert load(opsindex.PK, opsindex.row_sk(uid, old - 5000), None) is None
 

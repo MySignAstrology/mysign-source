@@ -2627,6 +2627,11 @@ const WRAPPED = (() => {
   } catch (e) {}
   return /\bMySignApp\//.test(navigator.userAgent);
 })();
+// Which one she's using, for the numbers: "ios-1.0" from the shell's user
+// agent (native/capacitor.config.json appendUserAgent), else "web".
+const APP_VERSION = WRAPPED
+  ? 'ios-' + ((navigator.userAgent.match(/\bMySignApp\/([0-9][0-9A-Za-z.]{0,12})/) || [])[1] || 'app')
+  : 'web';
 // The app's lighter rendering (CSS: html.in-app): no blur, and the sky pauses
 // while she scrolls.
 if (WRAPPED) {
@@ -2813,7 +2818,7 @@ const Track = (() => {
     const events = q.splice(0, 50), anon_id = anonId();
     if (on) {
       return send('/api/activity', JSON.stringify(
-        {session: sid, events, ...(anon_id ? {anon_id} : {})}), leaving);
+        {session: sid, events, app_version: APP_VERSION, ...(anon_id ? {anon_id} : {})}), leaving);
     }
     // The collector's envelope (deploy/collect/handler.py): ids at the top,
     // and null without a yes, or under GPC / DNT. Only the path of the page, never its query.
@@ -3548,6 +3553,7 @@ async function addCheckedPerson(){
   const c = checkedPerson();
   if (!c || !c.me_date || sessionStorage.getItem('ms_free_read')) return;
   $('#fDate').value = c.me_date;
+  if (c.me_name && !$('#fName').value) $('#fName').value = c.me_name;     // from a /q/ answer
   validate();
   // The box on /check might have held anyone's birthday, and this one is for good.
   const note = $('#obFromFree');
@@ -6937,14 +6943,17 @@ if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',
 // comes from the shell instead (native/bridge.js), and lands in the same places.
 async function openedFromNotification(url){
   const kind = Track.opened(url);
+  const q = new URL(url, location.origin).searchParams;
+  // The Home Screen widget opens the app the same way (native SceneDelegate).
+  const widget = q.get('from') === 'widget';
+  if (widget) Track.event('tap', 'widget_open');
   // Signing in or onboarding: opening the app is all the tap does.
   if (!TABBED.some(v => $('#' + v).classList.contains('on'))) return;
-  const q = new URL(url, location.origin).searchParams;
   const cid = q.get('p');
   if (cid && await api('/api/connections/' + encodeURIComponent(cid)).catch(() => null)) return openPerson(cid);
   await enterChat();
   if (q.get('sky')) return openSkyEvents();
-  if (kind === 'morning') landOnLine();
+  if (kind === 'morning' || widget) landOnLine();
 }
 
 // Opening a card is a local change: fold the open one shut, unfold this one,
@@ -7058,19 +7067,29 @@ $('#invList').onclick = async e => {
 
 // Arriving from someone's link: remember it through sign-up and onboarding,
 // then ask - once her own chart exists - whether to join their sky.
-const INVITE_KEY = 'mysign-invite';
+const INVITE_KEY = 'mysign-invite', JOIN_KEY = 'mysign-invite-join';
 const pendingInvite = () => { try { return sessionStorage.getItem(INVITE_KEY); } catch (e) { return null; } };
+// Came from answering someone's compatibility link (/q/): the key that lets
+// this one person link up with them although the link itself is spent.
+const pendingJoin = () => { try { return sessionStorage.getItem(JOIN_KEY) || ''; } catch (e) { return ''; } };
+const dropInvite = () => { try { sessionStorage.removeItem(INVITE_KEY); sessionStorage.removeItem(JOIN_KEY); } catch (e) {} };
+const invitePath = tok => '/api/invites/' + encodeURIComponent(tok)
+  + (pendingJoin() ? '?join=' + encodeURIComponent(pendingJoin()) : '');
 async function noteInvite(){
-  const t = new URLSearchParams(location.search).get('invite');
+  const qs = new URLSearchParams(location.search), t = qs.get('invite');
   if (t) {
-    try { sessionStorage.setItem(INVITE_KEY, t); } catch (e) {}
+    try {
+      sessionStorage.setItem(INVITE_KEY, t);
+      if (qs.get('join')) sessionStorage.setItem(JOIN_KEY, qs.get('join'));
+      else sessionStorage.removeItem(JOIN_KEY);
+    } catch (e) {}
     history.replaceState(null, '', location.pathname);
   }
   const tok = pendingInvite();
   if (!tok) return null;
   // Only a 404 means the link is gone. A failed request says nothing about it,
   // so she keeps the invite and it's asked about again after her chart exists.
-  const inv = await api('/api/invites/' + encodeURIComponent(tok))
+  const inv = await api(invitePath(tok))
     .catch(e => e.status === 404 ? {gone: e.message} : {failed: true});
   const bar = $('#inviteBar');              // boot's "couldn't load" page replaces it
   if (inv.failed || !bar) return null;
@@ -7078,7 +7097,7 @@ async function noteInvite(){
   // linked" / "used up" once her chart exists, so it isn't said twice here.
   if (inv && 'own' in inv && !(inv.valid && !inv.own && !inv.linked)) return null;
   if (!inv || !inv.valid || inv.gone) {
-    try { sessionStorage.removeItem(INVITE_KEY); } catch (e) {}
+    dropInvite();
     // Stays on the sign-in screen: a toast is gone before she's read the page.
     // A gone link can't tell us she's signed in, so it also keeps its toast.
     const why = inv && inv.reason === 'used' ? `That invite has already been used. Ask ${inv.from} for a new link.` : inv && inv.gone;
@@ -7090,7 +7109,10 @@ async function noteInvite(){
     return null;
   }
   bar.hidden = false;
-  bar.innerHTML = (inv.score != null
+  bar.innerHTML = inv.join
+    ? `You and <b>${esc(inv.from)}</b> ✦ the full reading is one step away<br>
+    <small>Enter your email, then your birth details. Then you two are linked, and you see why you got your score and how it moves day to day.</small>`
+    : (inv.score != null
     ? `<b>${esc(inv.from)}</b> got <b>${esc(String(inv.score))}</b> with you on My Sign ✦<br>
     <small>Enter your email and your birth details to see why, and whether it holds. Then you decide whether to link.</small>`
     : `<b>${esc(inv.from)}</b> invited you to link charts on My Sign ✦<br>
@@ -7100,8 +7122,9 @@ async function noteInvite(){
 async function maybeAcceptInvite(){
   const tok = pendingInvite();
   if (!tok) return;
-  const inv = await api('/api/invites/' + encodeURIComponent(tok)).catch(() => null);
-  const drop = () => { try { sessionStorage.removeItem(INVITE_KEY); } catch (e) {} $('#inviteBar').hidden = true; };
+  const join = pendingJoin();
+  const inv = await api(invitePath(tok)).catch(() => null);
+  const drop = () => { dropInvite(); $('#inviteBar').hidden = true; };
   // Said before anything is asked: her own link, or someone she's already linked with.
   if (inv && inv.own) { drop(); return toast('That’s your own invite link. Send it to someone else.'); }
   if (inv && inv.linked) { drop(); return toast(`You and ${inv.from} are already linked ✦`); }
@@ -7110,16 +7133,17 @@ async function maybeAcceptInvite(){
     if (inv && inv.reason === 'used') toast(`That invite has already been used. Ask ${inv.from} for a new link.`);
     return;
   }
-  const r = await sheet({title: `Link charts with ${inv.from}?`,
-    body: `You’ll each see the other’s chart (birth date, time and place), and how the two of you are doing every day as the sky moves. What you write in My Sign is never shared. Removing each other later unlinks you both.`,
+  const r = await sheet({title: inv.join ? `Link up with ${inv.from}?` : `Link charts with ${inv.from}?`,
+    body: (inv.join ? `${inv.from} already has your score. Link up and you both get the full reading and your days together. ` : '')
+      + `You’ll each see the other’s chart (birth date, time and place), and how the two of you are doing every day as the sky moves. What you write in My Sign is never shared. Removing each other later unlinks you both.`,
     toggle: {label: `Also let ${inv.from} see how I’m feeling each day (just the 1–10). You can change this on their card any time.`, checked: false},
     ok: `Link with ${inv.from}`, cancel: 'Not now'});
-  try { sessionStorage.removeItem(INVITE_KEY); } catch (e) {}
+  dropInvite();
   $('#inviteBar').hidden = true;
   if (!r) return;
   try {
     const out = await post('/api/invites/' + encodeURIComponent(tok) + '/accept',
-                           {share_chart: true, share_mood: r.toggle});
+                           {share_chart: true, share_mood: r.toggle, ...(join ? {join} : {})});
     toast(out.mood_master_off
       ? `You and ${out.person.name} are linked ✦ Mood sharing is off in Settings, so they won’t see it until you turn it on.`
       : `You and ${out.person.name} are linked ✦`);

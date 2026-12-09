@@ -1,8 +1,9 @@
 import Capacitor
 import Foundation
-import Security
+import WidgetKit
 
-// The session token, in the Keychain. It stays on this device and out of backups.
+// The session token, in the Keychain, shared with the Home Screen widget
+// (MySignWidget/SharedSession.swift). It stays on this device and out of backups.
 @objc(TokenStore)
 public class TokenStore: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "TokenStore"
@@ -13,21 +14,15 @@ public class TokenStore: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "clear", returnType: CAPPluginReturnPromise)
     ]
 
-    private let query: [String: Any] = [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: "app.mysign.ios.session",
-        kSecAttrAccount as String: "session"
-    ]
-
     @objc func get(_ call: CAPPluginCall) {
-        var lookup = query
-        lookup[kSecReturnData as String] = true
-        lookup[kSecMatchLimit as String] = kSecMatchLimitOne
-        var found: AnyObject?
-        guard SecItemCopyMatching(lookup as CFDictionary, &found) == errSecSuccess,
-              let data = found as? Data, let token = String(data: data, encoding: .utf8) else {
+        guard let (token, shared) = SharedSession.read() else {
             call.resolve([:])
             return
+        }
+        // Saved before the widget existed: move it where the widget can read it.
+        if !shared {
+            SharedSession.save(token)
+            reloadWidgets()
         }
         call.resolve(["token": token])
     }
@@ -37,11 +32,8 @@ public class TokenStore: CAPPlugin, CAPBridgedPlugin {
             call.reject("token is required")
             return
         }
-        SecItemDelete(query as CFDictionary)
-        var item = query
-        item[kSecValueData as String] = Data(token.utf8)
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        let status = SecItemAdd(item as CFDictionary, nil)
+        let status = SharedSession.save(token)
+        reloadWidgets()
         if status == errSecSuccess {
             call.resolve()
         } else {
@@ -50,7 +42,14 @@ public class TokenStore: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func clear(_ call: CAPPluginCall) {
-        SecItemDelete(query as CFDictionary)
+        SharedSession.clear()
+        reloadWidgets()
         call.resolve()
+    }
+
+    private func reloadWidgets() {
+        if #available(iOS 14.0, *) {
+            WidgetCenter.shared.reloadAllTimelines()
+        }
     }
 }

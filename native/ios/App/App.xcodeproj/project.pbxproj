@@ -7,18 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A2000001000000000000AA01 /* PlusStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000001000000000000BB01 /* PlusStore.swift */; };
-		A2000001000000000000AA02 /* PlusStorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000001000000000000BB02 /* PlusStorePlugin.swift */; };
-		A2000001000000000000AA03 /* PlusStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000001000000000000BB03 /* PlusStoreTests.swift */; };
-		A3000001000000000000AA01 /* PushCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3000001000000000000BB01 /* PushCenter.swift */; };
-		A3000001000000000000AA02 /* PushPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3000001000000000000BB02 /* PushPlugin.swift */; };
-		A3000001000000000000AA03 /* PushCenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3000001000000000000BB03 /* PushCenterTests.swift */; };
-		A2000001000000000000AA04 /* MySign.storekit in Resources */ = {isa = PBXBuildFile; fileRef = A2000001000000000000BB04 /* MySign.storekit */; };
-		A1000001000000000000AA04 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001000000000000BB04 /* SceneDelegate.swift */; };
-		A1000001000000000000AA03 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1000001000000000000BB03 /* PrivacyInfo.xcprivacy */; };
-		A1000001000000000000AA02 /* MySignViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001000000000000BB02 /* MySignViewController.swift */; };
-		A1000001000000000000AA01 /* TokenStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001000000000000BB01 /* TokenStore.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
+		49C0B4BEA2ED4AF2167686D3 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 56886026C44AF2C20AC1EAFA /* WidgetKit.framework */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
@@ -26,6 +16,23 @@
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
+		6471E98E11ED588D1DCB247A /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3E69470001808EF8DF163834 /* Foundation.framework */; };
+		89CBCB5CF28AC7D534F360DD /* SharedSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7B7B16AB26335C411B188EA /* SharedSession.swift */; };
+		928A5C5E7156C7E8D9B0DF1E /* MySignWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5ACBACA46F0F10E7F5C73371 /* MySignWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A1000001000000000000AA01 /* TokenStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001000000000000BB01 /* TokenStore.swift */; };
+		A1000001000000000000AA02 /* MySignViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001000000000000BB02 /* MySignViewController.swift */; };
+		A1000001000000000000AA03 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1000001000000000000BB03 /* PrivacyInfo.xcprivacy */; };
+		A1000001000000000000AA04 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001000000000000BB04 /* SceneDelegate.swift */; };
+		A2000001000000000000AA01 /* PlusStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000001000000000000BB01 /* PlusStore.swift */; };
+		A2000001000000000000AA02 /* PlusStorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000001000000000000BB02 /* PlusStorePlugin.swift */; };
+		A2000001000000000000AA03 /* PlusStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000001000000000000BB03 /* PlusStoreTests.swift */; };
+		A2000001000000000000AA04 /* MySign.storekit in Resources */ = {isa = PBXBuildFile; fileRef = A2000001000000000000BB04 /* MySign.storekit */; };
+		A3000001000000000000AA01 /* PushCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3000001000000000000BB01 /* PushCenter.swift */; };
+		A3000001000000000000AA02 /* PushPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3000001000000000000BB02 /* PushPlugin.swift */; };
+		A3000001000000000000AA03 /* PushCenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3000001000000000000BB03 /* PushCenterTests.swift */; };
+		A6ED71921F27915A29B2821D /* MySignWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01114A950AD1EEB719AD1BF4 /* MySignWidget.swift */; };
+		CC7D631E43AD091E8068C6A0 /* SharedSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7B7B16AB26335C411B188EA /* SharedSession.swift */; };
+		E1C1EB9CE0ECC4CE785C835D /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 13EBF3F59E003FC1BCADA8C1 /* SwiftUI.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -36,23 +43,35 @@
 			remoteGlobalIDString = 504EC3031FED79650016851F;
 			remoteInfo = App;
 		};
+		BD7C29D8BBC5433215590B11 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D54AE7519722E8197CD63A24;
+			remoteInfo = MySignWidget;
+		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		082CB14DE3D4FA4AE96D247B /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				928A5C5E7156C7E8D9B0DF1E /* MySignWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
-		A2000001000000000000BB01 /* PlusStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlusStore.swift; sourceTree = "<group>"; };
-		A2000001000000000000BB02 /* PlusStorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlusStorePlugin.swift; sourceTree = "<group>"; };
-		A2000001000000000000BB03 /* PlusStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlusStoreTests.swift; sourceTree = "<group>"; };
-		A3000001000000000000BB01 /* PushCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushCenter.swift; sourceTree = "<group>"; };
-		A3000001000000000000BB02 /* PushPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushPlugin.swift; sourceTree = "<group>"; };
-		A3000001000000000000BB03 /* PushCenterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushCenterTests.swift; sourceTree = "<group>"; };
-		A3000001000000000000BB04 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
-		A2000001000000000000BB04 /* MySign.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = MySign.storekit; sourceTree = "<group>"; };
-		A2000001000000000000BB05 /* AppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		A1000001000000000000BB04 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
-		A1000001000000000000BB03 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		A1000001000000000000BB02 /* MySignViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MySignViewController.swift; sourceTree = "<group>"; };
-		A1000001000000000000BB01 /* TokenStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenStore.swift; sourceTree = "<group>"; };
+		01114A950AD1EEB719AD1BF4 /* MySignWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MySignWidget.swift; sourceTree = "<group>"; };
+		0C4098DF138022BDD14A29D0 /* MySignWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = MySignWidget.entitlements; sourceTree = "<group>"; };
+		13EBF3F59E003FC1BCADA8C1 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/SwiftUI.framework; sourceTree = DEVELOPER_DIR; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
+		3E69470001808EF8DF163834 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -61,10 +80,37 @@
 		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
+		56886026C44AF2C20AC1EAFA /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/WidgetKit.framework; sourceTree = DEVELOPER_DIR; };
+		5ACBACA46F0F10E7F5C73371 /* MySignWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MySignWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+		A1000001000000000000BB01 /* TokenStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenStore.swift; sourceTree = "<group>"; };
+		A1000001000000000000BB02 /* MySignViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MySignViewController.swift; sourceTree = "<group>"; };
+		A1000001000000000000BB03 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A1000001000000000000BB04 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		A2000001000000000000BB01 /* PlusStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlusStore.swift; sourceTree = "<group>"; };
+		A2000001000000000000BB02 /* PlusStorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlusStorePlugin.swift; sourceTree = "<group>"; };
+		A2000001000000000000BB03 /* PlusStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlusStoreTests.swift; sourceTree = "<group>"; };
+		A2000001000000000000BB04 /* MySign.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = MySign.storekit; sourceTree = "<group>"; };
+		A2000001000000000000BB05 /* AppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A3000001000000000000BB01 /* PushCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushCenter.swift; sourceTree = "<group>"; };
+		A3000001000000000000BB02 /* PushPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushPlugin.swift; sourceTree = "<group>"; };
+		A3000001000000000000BB03 /* PushCenterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushCenterTests.swift; sourceTree = "<group>"; };
+		A3000001000000000000BB04 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		D979E4D9286E9A7B0D1C8C69 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		E7B7B16AB26335C411B188EA /* SharedSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedSession.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		2213027BE54406F8E2F07531 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6471E98E11ED588D1DCB247A /* Foundation.framework in Frameworks */,
+				49C0B4BEA2ED4AF2167686D3 /* WidgetKit.framework in Frameworks */,
+				E1C1EB9CE0ECC4CE785C835D /* SwiftUI.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3011FED79650016851F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -83,6 +129,16 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		0AA11537FFBD380FF89F2FCB /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				3E69470001808EF8DF163834 /* Foundation.framework */,
+				56886026C44AF2C20AC1EAFA /* WidgetKit.framework */,
+				13EBF3F59E003FC1BCADA8C1 /* SwiftUI.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
 		504EC2FB1FED79650016851F = {
 			isa = PBXGroup;
 			children = (
@@ -90,6 +146,8 @@
 				504EC3061FED79650016851F /* App */,
 				A2000001000000000000EE01 /* AppTests */,
 				504EC3051FED79650016851F /* Products */,
+				ABD8B111B3F5C4A287BC9710 /* Frameworks */,
+				B58130850BC13DB6011628BB /* MySignWidget */,
 			);
 			sourceTree = "<group>";
 		};
@@ -98,6 +156,7 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
 				A2000001000000000000BB05 /* AppTests.xctest */,
+				5ACBACA46F0F10E7F5C73371 /* MySignWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -136,6 +195,26 @@
 			path = AppTests;
 			sourceTree = "<group>";
 		};
+		ABD8B111B3F5C4A287BC9710 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				0AA11537FFBD380FF89F2FCB /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		B58130850BC13DB6011628BB /* MySignWidget */ = {
+			isa = PBXGroup;
+			children = (
+				01114A950AD1EEB719AD1BF4 /* MySignWidget.swift */,
+				E7B7B16AB26335C411B188EA /* SharedSession.swift */,
+				D979E4D9286E9A7B0D1C8C69 /* Info.plist */,
+				0C4098DF138022BDD14A29D0 /* MySignWidget.entitlements */,
+			);
+			name = MySignWidget;
+			path = MySignWidget;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -146,10 +225,12 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				082CB14DE3D4FA4AE96D247B /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				34C980489283CBBEA805052C /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -176,6 +257,23 @@
 			productName = AppTests;
 			productReference = A2000001000000000000BB05 /* AppTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		D54AE7519722E8197CD63A24 /* MySignWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B77E887E018BAADCF042CB30 /* Build configuration list for PBXNativeTarget "MySignWidget" */;
+			buildPhases = (
+				417DAAF7FB176E792AE4BBB6 /* Sources */,
+				2213027BE54406F8E2F07531 /* Frameworks */,
+				5437E65D2178103FAFD78701 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MySignWidget;
+			productName = MySignWidget;
+			productReference = 5ACBACA46F0F10E7F5C73371 /* MySignWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -215,6 +313,7 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				A2000001000000000000FF01 /* AppTests */,
+				D54AE7519722E8197CD63A24 /* MySignWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -234,6 +333,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5437E65D2178103FAFD78701 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A2000001000000000000DD03 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -245,6 +351,15 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		417DAAF7FB176E792AE4BBB6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A6ED71921F27915A29B2821D /* MySignWidget.swift in Sources */,
+				CC7D631E43AD091E8068C6A0 /* SharedSession.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3001FED79650016851F /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -257,6 +372,7 @@
 				A3000001000000000000AA01 /* PushCenter.swift in Sources */,
 				A3000001000000000000AA02 /* PushPlugin.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				89CBCB5CF28AC7D534F360DD /* SharedSession.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -272,6 +388,12 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		34C980489283CBBEA805052C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = MySignWidget;
+			target = D54AE7519722E8197CD63A24 /* MySignWidget */;
+			targetProxy = BD7C29D8BBC5433215590B11 /* PBXContainerItemProxy */;
+		};
 		A2000001000000000000CC02 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 504EC3031FED79650016851F /* App */;
@@ -299,6 +421,34 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		4604AC2E117C50A4A67805A3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = MySignWidget/MySignWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 7;
+				DEVELOPMENT_TEAM = P6KRCT46JL;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = MySignWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.4;
+				MYSIGN_API = "https://mysignapp.com";
+				PRODUCT_BUNDLE_IDENTIFIER = app.mysign.ios.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 		504EC3141FED79650016851F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
@@ -414,16 +564,16 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
-				DEVELOPMENT_TEAM = P6KRCT46JL;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
+				DEVELOPMENT_TEAM = P6KRCT46JL;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = app.mysign.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -438,16 +588,16 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
-				DEVELOPMENT_TEAM = P6KRCT46JL;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
+				DEVELOPMENT_TEAM = P6KRCT46JL;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = app.mysign.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
@@ -456,15 +606,44 @@
 			};
 			name = Release;
 		};
+		98BEFC451C87D39F7ACCC6DE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = MySignWidget/MySignWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 7;
+				DEVELOPMENT_TEAM = P6KRCT46JL;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = MySignWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.4;
+				MYSIGN_API = "https://mysignapp.com";
+				PRODUCT_BUNDLE_IDENTIFIER = app.mysign.ios.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 		A2000001000000000000FF02 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = app.mysign.ios.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -479,10 +658,10 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = app.mysign.ios.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -517,6 +696,15 @@
 			buildConfigurations = (
 				A2000001000000000000FF02 /* Debug */,
 				A2000001000000000000FF03 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B77E887E018BAADCF042CB30 /* Build configuration list for PBXNativeTarget "MySignWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				98BEFC451C87D39F7ACCC6DE /* Release */,
+				4604AC2E117C50A4A67805A3 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

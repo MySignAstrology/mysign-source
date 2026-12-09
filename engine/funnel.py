@@ -23,7 +23,7 @@ from engine.store import load, save
 STEPS = ("signed_up", "consented", "onboarded", "returned_day2", "first_message",
          "week_one", "invite_created", "invite_accepted", "card_sent", "card_opened",
          "card_joined", "check_made", "check_shared", "check_opened", "check_joined",
-         "ask_answered", "year_made", "year_shared",
+         "q_opened", "ask_answered", "q_joined", "year_made", "year_shared",
          "paywall_intent", "paid")
 
 
@@ -41,6 +41,9 @@ def hit(uid, step, day=None):
     """
     if step not in STEPS:
         raise ValueError(step)
+    from engine import staff
+    if staff.is_staff(uid):
+        return False                 # the team's own accounts aren't the funnel
     seen = load(uid, "funnel_seen", []) or []
     if step in seen:
         return False

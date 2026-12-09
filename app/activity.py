@@ -59,7 +59,7 @@ def enabled(acct):
     return not (acct or {}).get("analytics_off")
 
 
-def record(uid, session, evs, acct=None, anon_id=None):
+def record(uid, session, evs, acct=None, anon_id=None, app_version=None):
     """Store a batch from the app. Returns how many were kept.
 
     `anon_id` is the device's random pre-sign-in id, if the app sent one; it
@@ -72,11 +72,15 @@ def record(uid, session, evs, acct=None, anon_id=None):
         session = "unknown"
     now = time.time()
     clean = [c for c in (_clean(e, now) for e in (evs or [])[:MAX_BATCH]) if c]
-    arm = _arm(uid)
+    arm, is_staff = _arm(uid), _staff(uid)
     for c in clean:
         c["s"] = session
+        # The server's to say, whatever the app sent.
+        (c.get("p") or {}).pop("staff", None)
         if arm:
             c.setdefault("p", {})["variant"] = arm
+        if is_staff:
+            c.setdefault("p", {})["staff"] = True
     try:
         kept = _store(uid, [c for c in clean if c["ty"] in STORED], acct, now)
     except Exception as e:
@@ -87,7 +91,8 @@ def record(uid, session, evs, acct=None, anon_id=None):
         kept = 0
     if forward.stream():
         _forward([events.envelope(c, source="app", received_at=now, uid=uid, anon_id=anon_id,
-                                  session_id=None if session == "unknown" else session)
+                                  session_id=None if session == "unknown" else session,
+                                  app_version=app_version)
                   for c in clean])
     return kept
 
@@ -100,6 +105,14 @@ def _arm(uid):
         return experiment.copy_variant(uid)
     except Exception:
         return None
+
+
+def _staff(uid):
+    try:
+        from engine import staff
+        return staff.is_staff(uid)
+    except Exception:
+        return False
 
 
 def server_event(name, screen, props):
@@ -118,7 +131,13 @@ def track(uid, name, screen=None, **props):
     acct = load(uid, "account", {}) or {}
     if not enabled(acct) or not NAME_RE.match(name):
         return 0
-    ev = server_event(name, screen, {**props, "variant": _arm(uid)} if _arm(uid) else props)
+    props = {k: v for k, v in props.items() if k != "staff"}
+    arm = _arm(uid)
+    if arm:
+        props["variant"] = arm
+    if _staff(uid):
+        props["staff"] = True
+    ev = server_event(name, screen, props)
     try:
         kept = _store(uid, [ev], acct, time.time())
     except Exception as e:       # analytics must never break the thing it watches

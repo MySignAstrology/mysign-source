@@ -94,6 +94,7 @@ from engine import (  # noqa: E402
     safety,
     salience,
     speech,
+    staff,
     store,
     synastry,
     thread,
@@ -2726,6 +2727,9 @@ class ActivityBatch(BaseModel):
     # The device's random pre-sign-in id (app/events.py ANON_RE), so the lake
     # can join a first visit to a sign-up. Optional; anything else is dropped.
     anon_id: Optional[str] = Field(default=None, max_length=40)
+    # "ios-1.0" from the App Store shell, "web" in a browser: which one people
+    # use. Checked against app/events.py VERSION_RE; anything else is dropped.
+    app_version: Optional[str] = Field(default=None, max_length=24)
 
 
 @app.post("/api/activity")
@@ -2739,7 +2743,8 @@ def post_activity(b: ActivityBatch, request: Request, uid: str = Depends(consent
     # device id that would tie them to her anonymous visits is not kept.
     from app.events import no_ids
     anon = None if no_ids(request.headers) else b.anon_id
-    return {"kept": activity.record(uid, b.session, b.events, anon_id=anon)}
+    return {"kept": activity.record(uid, b.session, b.events, anon_id=anon,
+                                    app_version=b.app_version)}
 
 
 class AnalyticsPref(BaseModel):
@@ -4382,6 +4387,20 @@ def _my_invites(uid):
     return out
 
 
+def _join_hash(key):
+    return hashlib.sha256(f"join:{key}".encode()).hexdigest()[:32]
+
+
+def _join_entry(inv, key):
+    """The answer on a compatibility link that `key` was handed out with, if
+    nobody has joined with it yet. A used link stays shut to everyone else."""
+    if not key or not isinstance(key, str) or len(key) > 60:
+        return None
+    h = _join_hash(key)
+    return next((e for e in inv.get("accepted") or []
+                 if e.get("join") and secrets.compare_digest(e["join"], h) and not e.get("uid")), None)
+
+
 def _forget_invites(uid):
     """Account deletion: her links go, and her uid leaves anyone else's link
     she joined through."""
@@ -4536,13 +4555,16 @@ def revoke_invite(token: str, uid: str = Depends(consented)):
 
 
 @app.get("/api/invites/{token}")
-def preview_invite(token: str, request: Request):
+def preview_invite(token: str, request: Request, join: Optional[str] = None):
     """Public: the friend has no account yet. Only the inviter's first name -
     nothing else about her leaves before the friend has said yes. A signed-in
     viewer is also told whether it's her own link or she's already linked, so
     the app can say so before asking her to join."""
     inv = _invite(token)
-    out = {"from": inv["name"], "valid": _invite_open(inv)}
+    joining = _join_entry(inv, join)
+    out = {"from": inv["name"], "valid": _invite_open(inv) or bool(joining)}
+    if joining:
+        out["join"] = True          # they answered her link: signing up links them
     pair = inv.get("pair") if out["valid"] else None
     if pair:
         out["score"] = pair["score"]    # she chose to send it; their name stays hers
@@ -4566,6 +4588,7 @@ def preview_invite(token: str, request: Request):
 class Accept(BaseModel):
     share_chart: bool
     share_mood: bool = False         # opt-in: nobody's mood is shared by default
+    join: Optional[str] = Field(default=None, max_length=60)   # from their answer on /q/
 
 
 def _linked_row(owner_uid, other_uid, relation=None, like=None):
@@ -4637,7 +4660,16 @@ def accept_invite(token: str, a: Accept, uid: str = Depends(consented)):
     # old link must not let them back in to her birth data.
     if uid in inv["used_by"] and not already:
         raise used_up
-    if not already:
+    # They answered her compatibility link and are now signing up: the link is
+    # spent, and their key is what lets this one person through.
+    joining = None if already else _join_entry(inv, a.join)
+    if joining:
+        joining["uid"] = uid
+        inv["used_by"].append(uid)
+        save("_invites", _invite_key(token), inv, ttl=int(inv["expires"]))
+        save(uid, "joined_invites", (load(uid, "joined_invites", []) or []) + [token])
+        funnel.hit(uid, "q_joined")
+    elif not already:
         if not _invite_open(inv):
             raise used_up
         # One-time even when two people accept at once: both loaded the record
@@ -4660,7 +4692,15 @@ def accept_invite(token: str, a: Accept, uid: str = Depends(consented)):
     # the birth date they gave matches it; a link can be forwarded, and whoever
     # opened it must not overwrite the person she actually saved.
     replaces, pair = None, inv.get("pair")
-    if pair:
+    if joining:
+        # The row their answer made in her People becomes the linked one, so
+        # her notes stay with them. Only if it's the same birthday: a sign-up
+        # with a different one is someone else, and gets a row of its own.
+        saved = next((r for r in _connections(inv["from"]) if r["id"] == joining.get("row")), None)
+        date = (_profile(uid) or {}).get("birth_date")
+        if saved and not saved.get("linked_uid") and date and saved.get("birth_date") == date:
+            replaces = saved["id"]
+    elif pair:
         saved = next((r for r in _connections(inv["from"]) if r["id"] == pair["cid"]), None)
         date = (_profile(uid) or {}).get("birth_date")     # a row with no date matches nobody
         if saved and not saved.get("linked_uid") and date and saved.get("birth_date") == date:
@@ -4670,8 +4710,18 @@ def accept_invite(token: str, a: Accept, uid: str = Depends(consented)):
     # The inviter hasn't said yes for this person yet; she can on their card.
     mine = _link(uid, inv["from"], mood_shared=False)             # the inviter, in mine
     master = (_profile(uid) or {}).get("share_mood", True) is not False
-    log.emit("invite.accepted", uid=uid, inviter=inv["from"], share_mood=a.share_mood)
+    log.emit("invite.accepted", uid=uid, inviter=inv["from"], share_mood=a.share_mood,
+             joined_from_link=bool(joining))
     funnel.hit(uid, "invite_accepted")
+    if joining:
+        activity.track(uid, "ask_joined", screen="people")
+        try:
+            who = (theirs.get("name") or "").split()
+            push.send(inv["from"], "My Sign", f"{who[0] if who else 'They'} joined My Sign. "
+                      "You're linked now: see your days together.",
+                      url=f"/app?p={theirs['id']}", kind="notice")
+        except Exception as e:              # the link stands without the ping
+            log.error("ask.join_push_failed", exc=e, uid=inv["from"])
     return {"ok": True, "person": {"id": mine["id"], "name": mine["name"]},
             "they_see_you_as": theirs["name"], "already": already,
             "mood_shared": bool(theirs.get("shared_mood")) and master,
@@ -4781,7 +4831,7 @@ class AskAnswer(BaseModel):
 
 
 @app.post("/api/q/{token}")
-def answer_ask(token: str, a: AskAnswer):
+def answer_ask(token: str, a: AskAnswer, request: Request):
     """
     Public: the friend has no account. Everything that can be wrong with what
     they typed is said before the link is claimed, so a typo never spends it.
@@ -4825,15 +4875,19 @@ def answer_ask(token: str, a: AskAnswer):
         save(inviter, "connections", rows + [row])
         rec = load("_invites", f"inv-{token}", rec)
         rec["used_by"] = (rec.get("used_by") or []) + [f"link:{row['id']}"]
+        # The friend's way in later: a key only this answer hands out, kept as
+        # a hash. With it, signing up links the two of them (accept_invite).
+        join_key = secrets.token_urlsafe(16)
         rec.setdefault("accepted", []).append({
-            "uid": None, "row": row["id"], "name": name.split()[0][:30],
+            "uid": None, "row": row["id"], "name": name.split()[0][:30], "join": _join_hash(join_key),
             "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")})
         save("_invites", _invite_key(token), rec, ttl=int(rec["expires"]))
     except Exception:
         store.incr("_invites", f"claims-{token}", "claims", by=-1)
         raise
     M.learn_people(inviter, [name])
-    funnel.tally("ask_answered")
+    if not staff.is_staff(inviter):
+        funnel.tally("ask_answered")
     log.emit("ask.answered", uid=inviter, kind=row["kind"], precision=row["time_precision"])
     activity.track(inviter, "person_added", screen="people", kind=row["kind"],
                    precision=row["time_precision"], count=len(rows) + 1)
@@ -4843,9 +4897,53 @@ def answer_ask(token: str, a: AskAnswer):
                                       "Tap to see why.", url=f"/app?p={row['id']}", kind="notice")
     except Exception as e:                  # the answer stands without the ping
         log.error("ask.push_failed", exc=e, uid=inviter)
+    line_kind = ASK_LINE_KIND.get(row["kind"], "friend")
+    card = checker.sign({"score": row["overall"], "band": row["band"], "kind": line_kind},
+                        first, rec["name"], auth.secret())
+    base = public_url(request)
     return {"ok": True, "from": rec["name"], "name": first, "score": row["overall"],
             "band": row["band"], "kind": row["kind"],
-            "line": checker.line(ASK_LINE_KIND.get(row["kind"], "friend"), row["band"])}
+            "line": checker.line(line_kind, row["band"]),
+            "dimensions": _ask_dimensions(row), "why": _ask_why(inviter, row),
+            "card": card, "share_url": f"{base}/api/vs/r/{card}",
+            "join_url": f"/app?invite={token}&join={join_key}"}
+
+
+def _ask_dimensions(row):
+    """Spark, ease, staying power: the three numbers under the score."""
+    dims = row.get("dimensions") or {}
+    return [{"key": k, "label": lab, "note": note, "score": dims[k]}
+            for k, lab, note in checker.DIMENSIONS if isinstance(dims.get(k), (int, float))]
+
+
+def _ask_why(inviter, row):
+    """The strongest easy contact and the strongest hard one, as what they mean
+    for the two of them. Only the meaning: the planets would start to spell out
+    her chart, and this page never shows it. The report is the one just saved
+    with the row, so this is a read, not a second reading."""
+    try:
+        contacts = compat.report_for(inviter, row).get("contacts") or []
+    except Exception as e:                  # the score stands without its reasons
+        log.error("ask.why_failed", exc=e, uid=inviter)
+        return []
+    sure = [c for c in contacts if c.get("certainty") == "certain"] or contacts
+    good = next((c for c in sure if c.get("harmony", 0) > 0 and c.get("meaning")), None)
+    hard = next((c for c in sure if c.get("harmony", 0) < 0 and c.get("meaning")), None)
+    return [{"tone": tone, "meaning": c["meaning"]} for tone, c in (("good", good), ("hard", hard)) if c]
+
+
+@app.post("/api/q/{token}/open")
+def ask_opened(token: str, request: Request):
+    """The page's own request, once it is on a screen: link previews fetch the
+    page but never run it, so this is the count of friends who actually opened
+    the link. Once per link, and a count with nothing attached."""
+    rec, st = _ask_state(token)
+    if st == "ok" and _public_ok(request, "qopen", 60) \
+            and store.incr("_invites", f"qopen-{token}", "opened", limit=1,
+                           ttl=int(rec["expires"])) is not None:
+        funnel.tally("q_opened")
+        log.emit("ask.opened")
+    return {"ok": True}
 
 
 class ShareMood(BaseModel):
@@ -5190,6 +5288,22 @@ def _widget_payload(uid):
             "url": "/app"}
 
 
+WIDGET_FAMILIES = {"small", "medium", "inline", "rectangular", "circular"}
+
+
+def _widget_seen(uid, day, family):
+    """The iPhone widget says which size it is (X-Widget). Once a day per
+    person: how many people keep My Sign on a Home or Lock Screen."""
+    if family not in WIDGET_FAMILIES:
+        return
+    try:
+        if store.incr(uid, f"widget-seen-{day}", "n", limit=1,
+                      ttl=int(time.time()) + 3 * 86400) is not None:
+            activity.track(uid, "widget_seen", screen="widget", surface=family)
+    except Exception as e:              # the count never costs her the widget
+        log.error("widget.seen_failed", exc=e, uid=uid)
+
+
 @app.get("/api/widget")
 def widget(request: Request, uid: str = Depends(consented)):
     """
@@ -5201,6 +5315,7 @@ def widget(request: Request, uid: str = Depends(consented)):
     if not _profile(uid):
         raise HTTPException(400, "Finish your own chart first.")
     today_iso = _today(uid).isoformat()
+    _widget_seen(uid, today_iso, request.headers.get("x-widget"))
     cached = load(uid, "widget", None)
     if not (cached and cached.get("date") == today_iso):
         cached = _widget_payload(uid)

@@ -4,5 +4,10 @@
 <dict>
 	<key>aps-environment</key>
 	<string>development</string>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)app.mysign.ios</string>
+		<string>$(AppIdentifierPrefix)app.mysign.shared</string>
+	</array>
 </dict>
 </plist>

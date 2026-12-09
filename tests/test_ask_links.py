@@ -12,8 +12,9 @@ import time
 from fastapi.testclient import TestClient
 
 import app.server as server
+from engine import check as checker
 from engine import plan, store
-from tests.test_invites import person
+from tests.test_invites import linked_row, person
 
 FRIEND = {"name": "Jo Ann", "date": "1995-03-14", "kind": "romantic", "share": True}
 
@@ -54,8 +55,14 @@ def test_answer_adds_them_to_her_people_and_pings_her(monkeypatch):
     out = r.json()
     assert out["from"] == "Quin" and out["name"] == "Jo" and isinstance(out["score"], int)
     assert out["line"] and out["band"]
-    # Only the score goes back: nothing of her chart.
-    assert set(out) == {"ok", "from", "name", "score", "band", "kind", "line"}
+    # The score and why, never her chart: no planet, sign or birthday.
+    assert set(out) == {"ok", "from", "name", "score", "band", "kind", "line", "dimensions",
+                        "why", "card", "share_url", "join_url"}
+    assert [d["key"] for d in out["dimensions"]] == ["spark", "ease", "staying"]
+    assert all(set(w) == {"tone", "meaning"} for w in out["why"])
+    told = str(out["why"]) + str(out["dimensions"])
+    for private in ("Sun", "Moon", "Venus", "Mars", "Mercury", "trine", "square", "1994", "1996"):
+        assert private not in told
 
     row = next(x for x in rows(a) if x["name"] == "Jo Ann")
     assert row["overall"] == out["score"] and row["kind"] == "romantic"
@@ -156,3 +163,82 @@ def test_deleting_her_account_kills_the_link():
     anon = TestClient(server.app)
     assert anon.post(f"/api/q/{link['token']}", json=FRIEND).status_code in (404, 410)
     assert anon.get(f"/q/{link['token']}").status_code in (404, 410)
+
+
+# ------------------------------------------------ the friend joins
+
+def answered(a, body=FRIEND):
+    link = ask(a)
+    r = TestClient(server.app).post(f"/api/q/{link['token']}", json=body)
+    assert r.status_code == 200, r.text
+    return link, r.json()
+
+
+def test_the_card_carries_names_and_score_only():
+    a = person("ask-card@x.com", name="Quin Avery")
+    _, out = answered(a)
+    got = checker.verify(out["card"], server.auth.secret())
+    assert got["names"] == ["Jo", "Quin"] and got["score"] == out["score"]
+    assert out["share_url"].endswith(f"/api/vs/r/{out['card']}")
+    assert "Avery" not in str(got)
+    assert TestClient(server.app).get(f"/api/vs/story/{out['card']}.svg").status_code == 200
+
+
+def test_joining_after_answering_links_them_both_ways(monkeypatch):
+    sent = []
+    monkeypatch.setattr(server.push, "send", lambda uid, title, body, **kw: sent.append((uid, body, kw)))
+    a = person("ask-join-a@x.com", name="Quin")
+    link, out = answered(a)
+    token, key = link["token"], out["join_url"].split("join=")[1]
+    assert out["join_url"] == f"/app?invite={token}&join={key}"
+    before = next(x for x in rows(a) if x["name"] == "Jo Ann")
+
+    # Spent for everyone else, open again with their key.
+    anon = TestClient(server.app)
+    assert anon.get(f"/api/invites/{token}").json()["valid"] is False
+    assert anon.get(f"/api/invites/{token}?join={key}").json() == {"from": "Quin", "valid": True, "join": True}
+    assert anon.get(f"/api/invites/{token}?join=wrong-key-123").json()["valid"] is False
+
+    jo = person("ask-join-b@x.com", name="Jo Ann", date=FRIEND["date"])
+    r = jo.post(f"/api/invites/{token}/accept", json={"share_chart": True, "join": key})
+    assert r.status_code == 200, r.text
+    assert r.json()["person"]["name"] == "Quin"
+
+    # Her row for Jo is the same row, now linked: her notes stay with them.
+    after = next(x for x in rows(a) if x["name"] == "Jo Ann")
+    assert after["id"] == before["id"] and after["linked"]
+    assert [x["name"] for x in rows(a)].count("Jo Ann") == 1
+    assert linked_row(jo, "Quin")["linked"]
+    ping = [s for s in sent if "joined My Sign" in s[1]]
+    assert len(ping) == 1 and ping[0][1].startswith("Jo ") and ping[0][2]["url"] == f"/app?p={before['id']}"
+
+    # The key works once.
+    theo = person("ask-join-c@x.com", name="Theo", date=FRIEND["date"])
+    assert theo.post(f"/api/invites/{token}/accept",
+                     json={"share_chart": True, "join": key}).status_code == 404
+
+
+def test_a_different_birthday_joins_as_a_row_of_its_own():
+    a = person("ask-join-d@x.com", name="Quin")
+    link, out = answered(a)
+    key = out["join_url"].split("join=")[1]
+    other = person("ask-join-e@x.com", name="Sam", date="1990-10-10")
+    r = other.post(f"/api/invites/{link['token']}/accept", json={"share_chart": True, "join": key})
+    assert r.status_code == 200, r.text
+    assert sorted(x["name"] for x in rows(a)) == ["Jo Ann", "Sam"]
+    assert not next(x for x in rows(a) if x["name"] == "Jo Ann").get("linked")
+
+
+def test_the_open_is_counted_once_and_only_by_the_page(monkeypatch):
+    got = []
+    monkeypatch.setattr(server.funnel, "tally", lambda step, day=None: got.append(step))
+    a = person("ask-open@x.com", name="Quin")
+    link = ask(a)
+    anon = TestClient(server.app)
+    anon.get(f"/q/{link['token']}")                     # a link preview: counts nothing
+    assert got == []
+    for _ in range(3):
+        assert anon.post(f"/api/q/{link['token']}/open").status_code == 200
+    assert got == ["q_opened"]
+    assert anon.post("/api/q/not-a-real-token-x/open").status_code == 200
+    assert got == ["q_opened"]

@@ -206,7 +206,7 @@ Blocked state (both are covered by `tests/e2e/push.spec.js`).
 
 These are the steps left. None of them is done.
 
-1. **App ID.** developer.apple.com → Certificates, Identifiers & Profiles →
+1. **App ID.** (Done: `PUSH_NOTIFICATIONS` is on for `app.mysign.ios`, checked 2026-12-09.) developer.apple.com → Certificates, Identifiers & Profiles →
    Identifiers → `app.mysign.ios` → tick **Push Notifications** → Save.
    (Nothing to configure under it: certificates are not used.)
 2. **APNs key.** Same site → Keys → **+** → name it "My Sign APNs" → tick
@@ -216,10 +216,12 @@ These are the steps left. None of them is done.
    for an environment for the key, choose Sandbox & Production.
 3. **Keep the key.** Put the `.p8` in the password manager. It never goes in
    the repo, in chat, or in a ticket.
-4. **Secret.** In Secrets Manager, in the stack's secret (staging first), add
-   `apns_key` (the whole text of the `.p8` file), `apns_key_id`, `apns_team_id`
-   and `apns: "1"`. For staging, while testing from Xcode, also
-   `apns_env: "sandbox"`.
+4. **Secret.** Run `tools/apns_secret.sh <path to .p8> <KEY_ID> mysign-staging`,
+   then the same with `mysign`. It adds `apns_key` (the whole text of the
+   `.p8` file), `apns_key_id`, `apns_team_id` and `apns: "1"` to the stack's
+   secret and keeps every other key. For staging it also sets
+   `apns_env: "sandbox"`, for Xcode-run builds. It never prints the key, and
+   it changes nothing if it can't read the current secret.
 5. **Deploy** (or wait for the functions to restart: secrets are read at cold
    start). Check `secret.loaded` in the log lists the four `MYSIGN_APNS*` names.
 6. **Xcode.** Set the signing team on the App target. Signing & Capabilities

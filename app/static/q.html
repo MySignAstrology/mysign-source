@@ -70,6 +70,19 @@ summary small{font-weight:400;color:var(--ink-2)}
 .line{font-family:var(--display);font-size:1.35rem;line-height:1.3;color:var(--ink);text-align:center;margin:1rem 0 .4rem}
 .ghost{display:block;width:100%;margin-top:.6rem;font:600 1rem var(--sans);padding:.85rem;border-radius:999px;
   border:1px solid var(--rule);background:transparent;color:var(--ink);text-align:center;text-decoration:none;min-height:48px}
+.dims{list-style:none;padding:0;margin:1rem 0 0}
+.dims li{margin:.7rem 0 0}
+.dims .row{display:flex;justify-content:space-between;align-items:baseline;color:var(--ink);font-weight:600}
+.dims .row small{font-weight:400;color:var(--ink-2)}
+.dims .bar{height:6px;border-radius:3px;background:rgba(239,230,210,.12);margin-top:.35rem;overflow:hidden}
+.dims .bar i{display:block;height:100%;background:var(--gold);border-radius:3px}
+.why{list-style:none;padding:0;margin:0}
+.why li{margin:.2rem 0 .9rem;padding-left:1.4rem;position:relative;color:var(--ink);line-height:1.45}
+.why li::before{position:absolute;left:0;top:0;color:var(--gold)}
+.why li.good::before{content:"✦"}
+.why li.hard::before{content:"✕";color:var(--accent)}
+.why h2,.card h2{font:600 .8rem var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);margin:0 0 .8rem}
+.shared{text-align:center;font-size:.9rem;min-height:1.3em;margin-top:.5rem}
 [hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="/static/tonight.css?v=10">
@@ -126,9 +139,17 @@ summary small{font-weight:400;color:var(--ink-2)}
       <div class="score" id="score"></div>
       <div class="band" id="band"></div>
       <p class="line" id="line"></p>
+      <ul class="dims" id="dims"></ul>
     </div>
-    <p id="doneMsg">{{NAME}} just got it too. That's the headline. The full reading says why: where you click, where you clash, and how it moves day to day.</p>
-    <a class="go" href="/app">Get your full reading</a>
+    <div class="card" id="whyCard" hidden>
+      <h2>Why</h2>
+      <ul class="why" id="why"></ul>
+    </div>
+    <p id="doneMsg">{{NAME}} just got it too. Join and you two are linked: the full reading, and how it moves day to day.</p>
+    <a class="go" id="join" href="/app">See the full reading of you two</a>
+    <button class="ghost" id="share" type="button">Send our result</button>
+    <button class="ghost" id="post" type="button">Post it to my story</button>
+    <p class="shared" id="shared" role="status"></p>
     <a class="ghost" href="/check">Check someone else</a>
   </section>
 
@@ -153,6 +174,8 @@ summary small{font-weight:400;color:var(--ink-2)}
   const show = id => ['open','done','gone','missing'].forEach(x => { $('#' + x).hidden = x !== id; });
   show(state === 'open' ? 'open' : state);
   if (state !== 'open') return;
+  // Opened, by a person: link previews fetch this page but never run it.
+  fetch('/api/q/' + encodeURIComponent(token) + '/open', {method: 'POST'}).catch(() => {});
 
   let kind = 'friend', city = null;
   const sync = () => {
@@ -189,6 +212,78 @@ summary small{font-weight:400;color:var(--ink-2)}
     city = b.dataset.id; $('#c').value = b.textContent.trim(); $('#ac').hidden = true; sync();
   });
 
+  let last = null;
+  function result(out, typed){
+    last = out;
+    $('#score').textContent = out.score;
+    $('#band').textContent = out.band;
+    $('#line').textContent = out.line;
+    $('#dims').innerHTML = (out.dimensions || []).map(d => `<li><div class="row">${esc(d.label)} <small>${esc(String(d.score))}</small></div>
+      <div class="bar"><i style="width:${Math.max(0, Math.min(100, Number(d.score) || 0))}%"></i></div></li>`).join('');
+    $('#why').innerHTML = (out.why || []).map(w => `<li class="${w.tone === 'hard' ? 'hard' : 'good'}">${esc(w.meaning)}</li>`).join('');
+    $('#whyCard').hidden = !(out.why || []).length;
+    if (out.join_url) $('#join').href = out.join_url;
+    // Their birthday, so the app's sign-up doesn't ask twice. Only in this
+    // tab, and only if they go on to join (cookies page: ms_check).
+    $('#join').addEventListener('click', () => {
+      try { sessionStorage.setItem('ms_check', JSON.stringify({me_date: typed.date, me_name: typed.name})); } catch (x) {}
+    });
+    $('#share').hidden = $('#post').hidden = !out.card;
+  }
+
+  // Sending the result on: the same signed link and card as /check, so it
+  // carries two first names and a score, never a birthday.
+  const counted = () => fetch('/api/vs/shared', {method: 'POST'}).catch(() => {});
+  const say = t => { $('#shared').textContent = t; };
+  const copy = () => navigator.clipboard
+    ? navigator.clipboard.writeText(last.share_url).then(() => say('Link copied.'), () => say(last.share_url))
+    : say(last.share_url);
+  $('#share').addEventListener('click', () => {
+    if (!last) return;
+    counted();
+    const text = `${last.name} & ${last.from} got ${last.score} on My Sign. ${last.line} Check yours:`;
+    if (!navigator.share) return copy();
+    navigator.share({title: 'My Sign', text, url: last.share_url})
+      .catch(e => { if (!e || e.name !== 'AbortError') copy(); });
+  });
+  const png = svg => new Promise((ok, no) => {
+    const url = URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'})), img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = 1080; c.height = Math.round(1080 * (img.naturalHeight || 1920) / (img.naturalWidth || 1080));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => b ? ok(b) : no(new Error('no image')), 'image/png');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); no(new Error('no image')); };
+    img.src = url;
+  });
+  const saveCard = file => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = file.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    say('Card saved.');
+  };
+  $('#post').addEventListener('click', () => {
+    if (!last) return;
+    counted();
+    fetch('/api/vs/story/' + encodeURIComponent(last.card) + '.svg')
+      .then(r => { if (!r.ok) throw new Error('no card'); return r.text(); })
+      .then(png)
+      .then(b => {
+        const file = new File([b], 'my-sign-us.png', {type: 'image/png'});
+        if (navigator.canShare && navigator.canShare({files: [file]})) {
+          return navigator.share({files: [file], title: 'My Sign'}).catch(e => {
+            if (e && e.name === 'NotAllowedError') return saveCard(file);
+            throw e;
+          });
+        }
+        saveCard(file);
+      })
+      .catch(e => { if (!e || e.name !== 'AbortError') say('Couldn’t make the card. Try again?'); });
+  });
+
   $('#f').addEventListener('submit', async e => {
     e.preventDefault();
     if ($('#go').disabled) return;
@@ -202,9 +297,7 @@ summary small{font-weight:400;color:var(--ink-2)}
       if (r.status === 404) return show('missing');
       const out = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error((typeof out.detail === 'string' && out.detail) || 'That didn’t send. Please try again.');
-      $('#score').textContent = out.score;
-      $('#band').textContent = out.band;
-      $('#line').textContent = out.line;
+      result(out, body);
       show('done');
       window.scrollTo(0, 0);
     } catch (err) { $('#err').textContent = err.message; $('#go').disabled = false; }

@@ -620,7 +620,12 @@ NATIVE = ROOT / "native"
 def test_the_shell_declares_push_and_asks_only_when_she_turns_it_on():
     import plistlib
     ent = plistlib.loads((NATIVE / "ios/App/App/App.entitlements").read_bytes())
-    assert ent == {"aps-environment": "development"}      # Xcode writes "production" into a store build
+    assert ent["aps-environment"] == "development"        # Xcode writes "production" into a store build
+    # The app's own Keychain group stays first (where older builds kept the
+    # session), then the one shared with the widget (docs/widget.md).
+    assert ent["keychain-access-groups"] == ["$(AppIdentifierPrefix)app.mysign.ios",
+                                             "$(AppIdentifierPrefix)app.mysign.shared"]
+    assert set(ent) == {"aps-environment", "keychain-access-groups"}
     project = (NATIVE / "ios/App/App.xcodeproj/project.pbxproj").read_text()
     assert project.count("CODE_SIGN_ENTITLEMENTS = App/App.entitlements;") == 2
     for name in ("PushCenter.swift", "PushPlugin.swift", "PushCenterTests.swift"):
