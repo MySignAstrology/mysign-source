@@ -1,5 +1,5 @@
 # Engine
-pyswisseph>=2.10.3.2
+pysweph>=2.10.3.6          # Swiss Ephemeris; the maintained fork of pyswisseph, with 3.12+ wheels (engine/swecompat.py)
 # Ship our own IANA time zone rules rather than trust the host's: a birth time
 # is converted with whatever rules are installed, and stale ones move charts.
 tzdata>=2026.5

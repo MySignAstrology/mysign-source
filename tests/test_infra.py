@@ -199,7 +199,10 @@ PROD_STATEFUL = {
     "Places": "AWS::Location::PlaceIndex",
     "MailDomainBA8757BD": "AWS::SES::EmailIdentity",
     "Edge7038544F": "AWS::CloudFront::Distribution",
-    "FnFunctionUrl8C1B0DE8": "AWS::Lambda::Url",
+    # Moved from FnFunctionUrl8C1B0DE8 to the `live` alias for SnapStart
+    # (2026-12). CloudFront's origin follows it in the same deploy, and the old
+    # URL is removed only after the distribution has switched.
+    "LiveFunctionUrlBF2FFCE0": "AWS::Lambda::Url",
 }
 
 
@@ -260,7 +263,7 @@ def test_prod_keeps_every_stateful_logical_id_and_name(synth):
 
 
 def test_prod_edge_is_unchanged_with_the_flags_off(synth):
-    t = synth()
+    t = synth(snapStart=False)      # on in cdk.json; its alias is tested on its own
     d = _dist(t)
     assert "CacheBehaviors" not in d
     assert "FunctionAssociations" not in d["DefaultCacheBehavior"]
@@ -519,6 +522,30 @@ def test_provisioned_concurrency_moves_the_url_to_the_alias(synth):
     caps = sorted((a["Schedule"], a["ScalableTargetAction"]["MaxCapacity"])
                   for a in actions.values())
     assert caps == [("cron(0 12 * * ? *)", 5), ("cron(0 5 * * ? *)", 0)]
+
+
+def test_snapstart_serves_from_a_published_version(synth):
+    t = synth()
+    (fn,) = [r for r in _of(t, "AWS::Lambda::Function").values()
+             if r["Properties"].get("Handler") == "run.sh"]
+    assert fn["Properties"]["Runtime"] == "python3.12"
+    assert fn["Properties"]["SnapStart"] == {"ApplyOn": "PublishedVersions"}
+    (alias,) = _of(t, "AWS::Lambda::Alias").values()
+    assert alias["Properties"]["Name"] == "live"
+    (url,) = _of(t, "AWS::Lambda::Url").values()
+    assert url["Properties"]["Qualifier"] == "live"
+    # An old version is deleted, not kept: each one bills for its snapshot.
+    (ver,) = _of(t, "AWS::Lambda::Version").values()
+    assert ver["DeletionPolicy"] == "Delete"
+    # Every module imports the same Python the zip was built for.
+    assert 'RUNTIME_PY=3.12' in (DEPLOY / "build.sh").read_text()
+
+
+def test_snapstart_steps_aside_for_provisioned_concurrency(synth):
+    t = synth(provisionedConcurrency="5")
+    (fn,) = [r for r in _of(t, "AWS::Lambda::Function").values()
+             if r["Properties"].get("Handler") == "run.sh"]
+    assert "SnapStart" not in fn["Properties"]
 
 
 def test_deploy_role_trusts_only_main_and_production(synth):

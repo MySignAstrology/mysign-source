@@ -20,9 +20,8 @@ import datetime as dt
 import math
 from zoneinfo import ZoneInfo
 
-import swisseph as swe
-
 from engine.ephemeris import BASE, FLAGS
+from engine.swecompat import swe
 
 SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra",
          "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"]

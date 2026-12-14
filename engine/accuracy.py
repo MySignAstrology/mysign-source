@@ -18,11 +18,10 @@ import functools
 import json
 import pathlib
 
-import swisseph as swe
-
 from engine import ephemeris, grounding, tradition
 from engine.chart import ASPECTS
 from engine.store import counter, incr, load, save
+from engine.swecompat import swe
 
 REFERENCE = pathlib.Path(__file__).resolve().parent / "reference" / "horizons.json"
 ECLIPSES = pathlib.Path(__file__).resolve().parent / "reference" / "eclipses.json"

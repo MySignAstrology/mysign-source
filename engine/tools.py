@@ -15,8 +15,6 @@ import contextlib
 import datetime as dt
 import re
 
-import swisseph as swe
-
 from engine import synastry
 from engine.chart import (
     SIGNS,
@@ -31,6 +29,7 @@ from engine.chart import (
 )
 from engine.ephemeris import BASE, FLAGS
 from engine.store import load
+from engine.swecompat import swe
 
 MAX_FORWARD_DAYS = 400
 BODIES = {"Sun": swe.SUN, "Moon": swe.MOON, "Mercury": swe.MERCURY,

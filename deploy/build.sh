@@ -6,9 +6,10 @@
 # to the manifest, so a clean checkout could not import the app while this build
 # kept passing. Adding a dependency in one place is now enough.
 #
-# pyswisseph is a C extension, so the package has to carry Linux binaries. It
-# publishes manylinux wheels up to cp311 and no further, which is why the
-# runtime is pinned to Python 3.11. Bump it only when upstream ships cp312.
+# Swiss Ephemeris (pysweph, the maintained fork of pyswisseph) is a C
+# extension, so the package has to carry Linux binaries. The runtime is
+# Python 3.12 (SnapStart needs 3.12+); RUNTIME_PY below must match
+# deploy/mysign_stack.py.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -16,7 +17,8 @@ OUT=deploy/build
 rm -rf "$OUT" && mkdir -p "$OUT/pkg"
 
 PIP="python3 -m pip install --quiet --target $OUT/pkg"
-PLAT="--only-binary=:all: --platform manylinux_2_17_x86_64 --python-version 3.11 --implementation cp --abi cp311"
+RUNTIME_PY=3.12
+PLAT="--only-binary=:all: --platform manylinux_2_17_x86_64 --python-version $RUNTIME_PY --implementation cp --abi cp${RUNTIME_PY/./}"
 
 # --- exceptions, each with a reason -----------------------------------------
 # Only for the Test 2 SMS rig, which never runs on Lambda.
@@ -36,7 +38,7 @@ names() { sed -E 's/#.*//; s/[[:space:]]//g; s/[<>=!~].*//' requirements.txt | g
 exclude="$(echo "$NOT_IN_LAMBDA $NO_RESOLVE $PURE_SDIST" | tr ' ' '\n' | grep -v '^$')"
 WHEELS="$(names | grep -vxF "$exclude" | tr '\n' ' ')"
 
-echo "→ deps from requirements.txt (linux/x86_64, cp311)"
+echo "→ deps from requirements.txt (linux/x86_64, cp${RUNTIME_PY/./})"
 echo "   $WHEELS"
 # shellcheck disable=SC2086
 $PIP $PLAT $WHEELS
@@ -110,7 +112,7 @@ print(f"  closure clean — {len(present)} packages, every stated requirement pr
 CLOSURE
 
 echo "→ verifying every declared dependency made it in"
-# Match on dist-info rather than guessing the import name: pyswisseph installs
+# Match on dist-info rather than guessing the import name: pysweph installs
 # `swisseph`, python-multipart installs `multipart`, http-ece installs
 # `http_ece`. The dist-info directory is the only thing named after the package.
 missing=""
@@ -158,7 +160,7 @@ done
 # compiled every module from source and threw the result away: seconds of a
 # ~5s init. unchecked-hash because Lambda does not promise to keep the mtimes a
 # timestamp .pyc is validated against; the zip is immutable, so nothing to check.
-# The magic number must match the runtime, so this needs a 3.11 interpreter —
+# The magic number must match the runtime, so this needs a $RUNTIME_PY interpreter —
 # and a runtime bump must bump it too: bytecode without source will not load on
 # another version at all.
 #
@@ -166,22 +168,22 @@ done
 # the one layout Python imports without the source), so the zip shrinks rather
 # than carrying both. Our own code keeps its source: tracebacks in the logs
 # need the lines, and pydantic/fastapi/anthropic introspect our functions.
-echo "→ bytecode (cp311)"
-PY311=""
-for c in python3.11 python3 python; do
-  if command -v "$c" >/dev/null && "$c" -c 'import sys; sys.exit(sys.version_info[:2] != (3, 11))' 2>/dev/null; then
-    PY311="$c"; break
+echo "→ bytecode (cp${RUNTIME_PY/./})"
+PYRT=""
+for c in python$RUNTIME_PY python3 python; do
+  if command -v "$c" >/dev/null && "$c" -c "import sys; sys.exit(sys.version_info[:2] != tuple(map(int, '$RUNTIME_PY'.split('.'))))" 2>/dev/null; then
+    PYRT="$c"; break
   fi
 done
-[ -n "$PY311" ] || PY311="$(uv python find 3.11 2>/dev/null || true)"
-[ -n "$PY311" ] || { echo "no Python 3.11 to compile bytecode with — the runtime would compile on every cold start" >&2; exit 1; }
+[ -n "$PYRT" ] || PYRT="$(uv python find $RUNTIME_PY 2>/dev/null || true)"
+[ -n "$PYRT" ] || { echo "no Python $RUNTIME_PY to compile bytecode with — the runtime would compile on every cold start" >&2; exit 1; }
 # Third-party test suites and type stubs never run in Lambda.
 find "$OUT/pkg" -mindepth 2 -maxdepth 2 -type d -name tests -exec rm -rf {} +
 find "$OUT/pkg" -name '*.pyi' -delete
 find "$OUT/pkg" -name '__pycache__' -type d -exec rm -rf {} +    # the city-index step's
 # Paths as Lambda will see them, for the tracebacks of code that has no source.
 PKG="$PWD/$OUT/pkg"
-PYC=("$PY311" -m compileall -q -f -j 0 --invalidation-mode unchecked-hash -s "$PKG" -p /var/task)
+PYC=("$PYRT" -m compileall -q -f -j 0 --invalidation-mode unchecked-hash -s "$PKG" -p /var/task)
 OURS="^$PKG/(app|engine)(/|$)"
 # shellcheck disable=SC2046
 "${PYC[@]}" -b $(find "$PKG" -mindepth 1 -maxdepth 1 \( -type d -o -name '*.py' \) | grep -Ev "$OURS") >/dev/null
@@ -189,7 +191,7 @@ find "$PKG" -name '*.py' | grep -Ev "$OURS" | while read -r f; do
   if [ -f "${f}c" ]; then rm "$f"; fi
 done
 "${PYC[@]}" "$PKG/app" "$PKG/engine" >/dev/null
-echo "   $(find "$OUT/pkg" -name '*.pyc' | wc -l | tr -d ' ') modules compiled with $("$PY311" -V)"
+echo "   $(find "$OUT/pkg" -name '*.pyc' | wc -l | tr -d ' ') modules compiled with $("$PYRT" -V)"
 # ------------------------------------------------------------------------------
 
 echo "→ zip"

@@ -14,7 +14,7 @@ directly. The files are 2 MB and ship inside the Lambda package.
 import os
 import pathlib
 
-import swisseph as swe
+from engine.swecompat import swe
 
 EPHE_DIR = pathlib.Path(__file__).resolve().parent / "ephe"
 FILES = ("sepl_18.se1", "semo_18.se1", "seas_18.se1")

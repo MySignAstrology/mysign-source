@@ -24,11 +24,10 @@ string here is linted against skyevents.BANNED by tests/test_yearahead.py.
 import datetime as dt
 import functools
 
-import swisseph as swe
-
 from engine.chart import SIGNS
 from engine.ephemeris import FLAGS
 from engine.skyevents import RETRO_REFLECT, eclipses, lunations, stations
+from engine.swecompat import swe
 
 YEAR = 2027
 HIT_ORB = 1.0       # degrees: a slow planet's pass that counts as touching her Sun

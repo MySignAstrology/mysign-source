@@ -7,11 +7,10 @@ than trusting the function under test to grade itself.
 import datetime as dt
 import re
 
-import swisseph as swe
-
 from engine import compat, daily, lines, progressed
 from engine.chart import SIGNS, jd_ut, moon_phase, natal, phase_name, positions
 from engine.ephemeris import FLAGS
+from engine.swecompat import swe
 from tests.test_app import c, last_uid, onboard, sign_in  # noqa: F401  (fixture re-use)
 
 BIRTH = [1996, 3, 14, 18.5, 40.7, -74.0]

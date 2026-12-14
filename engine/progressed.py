@@ -21,10 +21,9 @@ half a year of progressed movement. So the window is sampled (compat.samples's
 """
 import datetime as dt
 
-import swisseph as swe
-
 from engine.chart import SIGNS, house_of, jd_ut
 from engine.ephemeris import FLAGS
+from engine.swecompat import swe
 
 YEAR = 365.2422       # one progressed day per tropical year of life
 

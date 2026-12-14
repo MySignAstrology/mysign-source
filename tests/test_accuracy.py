@@ -43,7 +43,7 @@ def test_full_precision_holds_on_a_worker_thread():
     """
     import threading
 
-    import swisseph as swe
+    from engine.swecompat import swe
     out = {}
 
     def work():

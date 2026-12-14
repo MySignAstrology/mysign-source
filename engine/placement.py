@@ -337,9 +337,8 @@ def constellation_at(ra_j2000_deg, dec_j2000_deg):
 
 def body_constellation(jd, body):
     """Constellation behind a Swiss Ephemeris body at `jd` (UT)."""
-    import swisseph as swe
-
     from engine.ephemeris import FLAGS
+    from engine.swecompat import swe
     eq = swe.calc_ut(jd, body, FLAGS | swe.FLG_J2000 | swe.FLG_EQUATORIAL)[0]
     return constellation_at(eq[0], eq[1])
 
@@ -347,10 +346,9 @@ def body_constellation(jd, body):
 def astronomy(birth_ut, point, time_known=True):
     """Facts birthsky doesn't already give: the real constellation behind the
     Sun and Moon, precession, and how fast the rising degree was moving."""
-    import swisseph as swe
-
     from engine.chart import jd_ut
     from engine.ephemeris import FLAGS
+    from engine.swecompat import swe
     y, m, d, h, lat, lon = birth_ut
     jd = jd_ut(int(y), int(m), int(d), float(h))
     out = []

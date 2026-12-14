@@ -175,9 +175,8 @@ def moon_change(day, tz):
     the Moon entered Cancer at 2pm the block said Gemini all day (audit LOW)."""
     from zoneinfo import ZoneInfo
 
-    import swisseph as swe
-
     from engine.chart import jd_ut
+    from engine.swecompat import swe
     try:
         zone = ZoneInfo(tz) if tz else dt.timezone.utc
     except Exception:

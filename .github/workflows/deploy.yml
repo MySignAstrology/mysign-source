@@ -29,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
-        with: { python-version: '3.11', cache: pip }
+        with: { python-version: '3.12', cache: pip }
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: pip install -r requirements.txt -r deploy/requirements.txt pytest
@@ -54,7 +54,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
-        with: { python-version: '3.11', cache: pip }
+        with: { python-version: '3.12', cache: pip }
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: pip install -r requirements.txt -r deploy/requirements.txt pytest

@@ -29,11 +29,11 @@ import tempfile
 from zoneinfo import ZoneInfo
 
 import pytest
-import swisseph as swe
 
 from app import cities
 from engine import compat, interpret, synastry
 from engine.chart import SIGNS, aspects, fmt, house_of, jd_ut, moon_phase, natal, positions
+from engine.swecompat import swe
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

@@ -3,10 +3,9 @@ which data it runs on."""
 import json
 import sys
 
-import swisseph as swe
-
 from engine import tradition
 from engine.ephemeris import FLAGS
+from engine.swecompat import swe
 
 SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo",
          "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]

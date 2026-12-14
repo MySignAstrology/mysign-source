@@ -227,7 +227,7 @@ MOON_CASES = [(2438949.11527, "Libra"), (2451531.29567, "Pisces"),
 
 @pytest.mark.parametrize("jd,expected", MOON_CASES)
 def test_stars_behind_the_moon_use_its_real_position(jd, expected):
-    import swisseph as swe
+    from engine.swecompat import swe
     assert placement.body_constellation(jd, swe.MOON) == expected
 
 

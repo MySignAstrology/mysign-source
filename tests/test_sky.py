@@ -17,8 +17,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-import swisseph as swe
 from fastapi.testclient import TestClient
+
+from engine.swecompat import swe
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
 os.environ.setdefault("MYSIGN_DATA", tempfile.mkdtemp(prefix="mysign-sky-"))

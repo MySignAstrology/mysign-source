@@ -16,10 +16,9 @@ It will not beat asking your mother. The flow says so.
 """
 import datetime as dt
 
-import swisseph as swe
-
 from engine.chart import angles_only, jd_ut
 from engine.ephemeris import FLAGS
+from engine.swecompat import swe
 
 # Which angle a kind of event speaks to. These are the standard associations:
 # the 4th/IC is home and roots, the 7th/DSC is partnership, the 10th/MC is

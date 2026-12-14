@@ -114,16 +114,15 @@ NASA_LUNAR = [(e["ut"], e["type"]) for e in _REF["lunar"]]
 def _jd(stamp):
     import datetime as dt
 
-    import swisseph as swe
+    from engine.swecompat import swe
     t = dt.datetime.fromisoformat(stamp)
     return swe.julday(t.year, t.month, t.day, t.hour + t.minute / 60 + t.second / 3600)
 
 
 @pytest.mark.parametrize("stamp,kind", NASA_SOLAR)
 def test_solar_eclipses_match_nasa(stamp, kind):
-    import swisseph as swe
-
     from engine.ephemeris import BASE
+    from engine.swecompat import swe
     nasa = _jd(stamp)
     flag, t = swe.sol_eclipse_when_glob(nasa - 10, BASE, 0, False)
     off_s = abs(t[0] - nasa) * 86400
@@ -133,9 +132,8 @@ def test_solar_eclipses_match_nasa(stamp, kind):
 
 @pytest.mark.parametrize("stamp,kind", NASA_LUNAR)
 def test_lunar_eclipses_match_nasa(stamp, kind):
-    import swisseph as swe
-
     from engine.ephemeris import BASE
+    from engine.swecompat import swe
     nasa = _jd(stamp)
     flag, t = swe.lun_eclipse_when(nasa - 10, BASE, 0, False)
     off_s = abs(t[0] - nasa) * 86400

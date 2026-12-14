@@ -14,10 +14,10 @@ time. Sources are cited per test so a failure can be argued with.
 import datetime as dt
 
 import pytest
-import swisseph as swe
 
 from engine.chart import SIGNS, jd_ut, natal, positions
 from engine.ephemeris import FLAGS
+from engine.swecompat import swe
 
 
 def sun_longitude(y, m, d, hour_ut):

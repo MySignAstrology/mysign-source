@@ -32,10 +32,9 @@ import datetime as dt
 import functools
 import hashlib
 
-import swisseph as swe
-
 from engine.chart import fmt, house_of
 from engine.ephemeris import BASE, FLAGS
+from engine.swecompat import swe
 
 STATION_BODIES = (("Mercury", swe.MERCURY), ("Venus", swe.VENUS), ("Mars", swe.MARS))
 ORB = 2.0                 # degrees: an event "touches" a natal point this close

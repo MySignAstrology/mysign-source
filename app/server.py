@@ -297,9 +297,8 @@ def _moon_ingress(day, tz):
     """{"from", "to", "at"} when the Moon enters a new sign during her local
     day (at = her local clock time, HH:MM), else None. Sydney's 30 October
     showed "Moon in Gemini" all day, though it was in Cancer from about 2pm."""
-    import swisseph as swe
-
     from engine.ephemeris import FLAGS
+    from engine.swecompat import swe
     start = dt.datetime(day.year, day.month, day.day, tzinfo=tz).astimezone(dt.timezone.utc)
     end = (dt.datetime(day.year, day.month, day.day, tzinfo=tz)
            + dt.timedelta(days=1)).astimezone(dt.timezone.utc)
@@ -6049,3 +6048,10 @@ def set_sky_prefs(b: SkyPrefs, uid: str = Depends(consented)):
 from app import social as _social  # noqa: E402
 
 app.include_router(_social.router)
+
+# SnapStart: load what first visitors would otherwise wait for, before the
+# snapshot is taken (app/snapwarm.py). A no-op everywhere else.
+from app import snapwarm as _snapwarm  # noqa: E402
+
+if _snapwarm.for_snapshot():
+    _snapwarm.warm()

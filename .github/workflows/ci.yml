@@ -29,13 +29,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 3.11 is the Lambda runtime — pyswisseph publishes manylinux wheels up
-        # to cp311 and no further. 3.10 is the floor a contributor might have
+        # 3.12 is the Lambda runtime (SnapStart needs 3.12+; Swiss Ephemeris
+        # comes from pysweph, which ships wheels for it). 3.10 is the floor a contributor might have
         # (3.9 is end-of-life, and anthropic>=2 needs 3.10)
         # locally, and testing only the ceiling let a fixer rewrite
         # dt.timezone.utc to the 3.11-only dt.UTC. CI was green; onboarding was
         # broken for anyone on an older Python.
-        python-version: ['3.10', '3.11']
+        python-version: ['3.10', '3.11', '3.12']
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.11'
+          python-version: '3.12'   # the Lambda runtime (build.sh RUNTIME_PY)
       - name: build the lambda package
         run: ./deploy/build.sh
       # The build job proved the zip is right and said nothing about the stack.

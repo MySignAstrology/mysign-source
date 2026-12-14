@@ -53,9 +53,8 @@ def test_find_next_matches_a_direct_scan():
     """The tool that answers 'when does this end' has to be right."""
     import datetime as dt
 
-    import swisseph as swe
-
     from engine.chart import jd_ut
+    from engine.swecompat import swe
 
     r = tools.run("find_next", "u", NAT,
                   {"transiting": "Mars", "natal_point": "Moon",

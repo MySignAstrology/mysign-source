@@ -14,12 +14,12 @@ os.environ["MYSIGN_DEV_AUTH"] = "1"
 os.environ.pop("ANTHROPIC_API_KEY", None)
 os.environ.pop("MYSIGN_TABLE", None)
 
-import swisseph as swe
 from fastapi.testclient import TestClient
 
 import app.server as server
 from engine import cards, funnel, skyevents, yearahead
 from engine.ephemeris import FLAGS
+from engine.swecompat import swe
 
 BIRTH = "1994-12-01"
 

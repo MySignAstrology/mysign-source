@@ -158,5 +158,10 @@ def install(app):
 
     emit("boot", demo=not os.environ.get("ANTHROPIC_API_KEY"),
          mail=bool(os.environ.get("MYSIGN_FROM_EMAIL")),
-         store="dynamodb" if os.environ.get("MYSIGN_TABLE") else "files")
+         store="dynamodb" if os.environ.get("MYSIGN_TABLE") else "files",
+         # Where AWS credentials come from: a SnapStart snapshot must not carry
+         # fixed keys from init (names only, never values).
+         creds=("container" if os.environ.get("AWS_CONTAINER_CREDENTIALS_FULL_URI")
+                else "env" if os.environ.get("AWS_ACCESS_KEY_ID") else "none"),
+         python=f"{sys.version_info[0]}.{sys.version_info[1]}")
     return app

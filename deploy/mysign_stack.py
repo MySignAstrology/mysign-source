@@ -219,9 +219,18 @@ class MySignStack(Stack):
         if not os.path.exists(zip_path):
             raise FileNotFoundError(f"{zip_path} missing — run deploy/build.sh first")
 
+        # SnapStart: Lambda runs init once per published version, snapshots the
+        # warm process, and starts new instances from the snapshot instead of
+        # importing everything again (~1.5 s). Needs Python 3.12+ (hence pysweph,
+        # engine/swecompat.py) and a published version, so the Function URL
+        # moves to the `live` alias. Can't be combined with provisioned
+        # concurrency. Per stage: "snapStart": true in deploy/cdk.json.
+        pc = st.num("provisionedConcurrency", 0)
+        snap = st.flag("snapStart") and not pc
+
         fn = lambda_.Function(
             self, "Fn",
-            runtime=lambda_.Runtime.PYTHON_3_11,     # pyswisseph ships no cp312 wheel
+            runtime=lambda_.Runtime.PYTHON_3_12,     # pysweph wheels; SnapStart needs 3.12+
             architecture=lambda_.Architecture.X86_64,
             handler="run.sh",
             code=lambda_.Code.from_asset(zip_path),
@@ -236,10 +245,17 @@ class MySignStack(Stack):
             # Lambda refuses any reservation that leaves fewer than 10
             # unreserved. Set it once the quota increase lands.
             reserved_concurrent_executions=reserved,
+            snap_start=lambda_.SnapStartConf.ON_PUBLISHED_VERSIONS if snap else None,
+            # Each deploy publishes a version for the alias; the old one is
+            # deleted rather than left behind (a SnapStart version is billed
+            # for its cached snapshot while it exists).
+            current_version_options=lambda_.VersionOptions(
+                removal_policy=RemovalPolicy.DESTROY) if snap else None,
             environment={
                 "AWS_LAMBDA_EXEC_WRAPPER": "/opt/bootstrap",
                 "AWS_LWA_INVOKE_MODE": "response_stream",
-                "PORT": "8000",
+                "PORT": "8000",              # uvicorn (run.sh)
+                "AWS_LWA_PORT": "8000",      # the adapter; bare PORT is deprecated in LWA 1.x
                 "MYSIGN_TABLE": table.table_name,
                 "MYSIGN_SECRET_ARN": secret.secret_arn,
                 # Copy arm v3 share (engine/experiment.py). 0 rolls everyone back.
@@ -294,7 +310,7 @@ class MySignStack(Stack):
         # a cron event through an HTTP adapter would mean inventing a request.
         cron = lambda_.Function(
             self, "Cron",
-            runtime=lambda_.Runtime.PYTHON_3_11,
+            runtime=lambda_.Runtime.PYTHON_3_12,     # same zip as the app, so same Python
             architecture=lambda_.Architecture.X86_64,
             handler="app.cron.handler",
             code=lambda_.Code.from_asset(zip_path),
@@ -417,8 +433,12 @@ class MySignStack(Stack):
         # app's own; with a domain, app/edge.py also refuses anything that did
         # not come through CloudFront. With warm capacity the URL is the alias's,
         # since provisioned concurrency only serves a qualified invoke.
-        pc = st.num("provisionedConcurrency", 0)
-        target = self._live(fn, pc) if pc else fn
+        if pc:
+            target = self._live(fn, pc)
+        elif snap:
+            target = lambda_.Alias(self, "Live", alias_name="live", version=fn.current_version)
+        else:
+            target = fn
         url = target.add_function_url(
             auth_type=lambda_.FunctionUrlAuthType.NONE,
             invoke_mode=lambda_.InvokeMode.RESPONSE_STREAM,
