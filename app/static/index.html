@@ -2681,7 +2681,34 @@ async function api(url, opts){
 }
 // Starts reads now, for a screen about to be drawn. Failures stay quiet here;
 // the screen's own read gets the same answer and handles it as it always has.
-api.prefetch = urls => { if (!api.signedOut) urls.forEach(u => api(u).catch(() => {})); };
+// Several at once go as one request (/api/batch): one warm server answers them
+// together, instead of each waking a server of its own (about 1.5 s each).
+// Anything the batch can't answer, it fails, or an older server without it,
+// is asked for on its own, exactly as before.
+const apiFresh = (u, now) => { const h = API_READS.get(u);
+  return h && h.gen === apiWrites && (!h.done || now - h.done < API_FRESH_MS); };
+api.prefetch = urls => {
+  if (api.signedOut) return;
+  // /api/state stays on its own: the iPhone shell reads that answer itself
+  // (native/bridge.js), and a batch would hide it from the shell.
+  const fresh = [...new Set(urls)].filter(u => !apiFresh(u, performance.now()));
+  const need = fresh.filter(u => u !== '/api/state');
+  if (fresh.length > need.length) api('/api/state').catch(() => {});
+  if (need.length < 2) { need.forEach(u => api(u).catch(() => {})); return; }
+  const gen = apiWrites;
+  const all = fetch('/api/batch?' + need.map(u => 'u=' + encodeURIComponent(u)).join('&'),
+                    {headers: {'X-Tz': TZ}})
+    .then(r => r.ok ? r.json() : null).catch(() => null);
+  need.forEach(u => {
+    const entry = {gen, done: 0};
+    entry.p = all.then(m => { const x = m && m[u];
+      return x && x.status >= 200 && x.status < 300 ? x.body : apiCall(u); });
+    API_READS.set(u, entry);
+    entry.p.then(() => { entry.done = performance.now(); },
+                 () => { if (API_READS.get(u) === entry) API_READS.delete(u); });
+    entry.p.catch(() => {});
+  });
+};
 api.forget = apiForget;
 async function apiCall(url, opts){
   opts = opts || {};
@@ -6368,6 +6395,7 @@ $('#cGo').onclick = async () => {
     cCity = null; openConn = row.id;
     cToggle(false);
     await renderPeople();
+    offerSend(row);
   } catch (e) {
     if (e.status === 402 && e.detail && e.detail.code === 'plus_people') peoplePaywall(e.detail);
     else $('#cErr').textContent = e.message || "I couldn't save them. Check the details and tap Check us again.";
@@ -6996,6 +7024,34 @@ async function sendCompat(cid){
     input: {value: s.url, label: 'Link'}, ok: navigator.share ? 'Send' : 'Copy link', cancel: 'Not now'});
   if (r === null) return;
   return shareLink(s.url, s.text);
+}
+
+// Right after she adds someone, ask once whether to send them the two of you:
+// the moment the score is new is when it's worth sending, and a friend who
+// opens it can add their own birth details and join (the friend loop).
+// "Not now" twice and it stops asking on this device. Same words and the same
+// link as the "Send to" button on their card (sendCompat).
+const OFFER_NO = 'ms_send_offer_no';
+const offerNos = () => { try { return +localStorage.getItem(OFFER_NO) || 0; } catch (e) { return 0; } };
+async function offerSend(row){
+  try {
+    if (!row || row.linked || row.linked_uid || row.overall == null || offerNos() >= 2) return;
+    const them = ((row.name || '').split(' ')[0] || 'them').slice(0, 30);
+    Track.event('screen', 'send_offer');
+    const r = await sheet({title: `Send ${them} your score?`,
+      body: `${them} sees your first name and your score of ${row.overall}, nothing else, and can add their birth details to see if it holds. Send it just to them: whoever opens it first can link with you and see your chart (birth date, time and place). It works once, and you can cancel it in People.`,
+      ok: `Send to ${them}`, cancel: 'Not now'});
+    if (r === null) {
+      Track.event('tap', 'send_offer_later');
+      try { localStorage.setItem(OFFER_NO, String(offerNos() + 1)); } catch (e) {}
+      return;
+    }
+    Track.event('tap', 'send_offer_send');
+    const s = await post(`/api/connections/${encodeURIComponent(row.id)}/send`);
+    renderInvites();
+    try { localStorage.removeItem(OFFER_NO); } catch (e) {}     // she sends: ask again next time
+    return shareLink(s.url, s.text);
+  } catch (e) { if (e && e.message) toast(e.message); }
 }
 
 $('#inviteBtn').onclick = async () => {
@@ -7751,6 +7807,30 @@ async function pushNudge(){
   await nativePushOn();
   if ($('#vSettings').classList.contains('on')) renderPush().catch(() => {});
 }
+// The iPhone app's Home Screen widget, suggested once, from her second day on:
+// the first day is for the app itself, and a widget is worth having once she
+// knows what the score and the line are. Never over another sheet, and never
+// in a browser (the widget is the iPhone app's).
+const WIDGET_SEEN = 'ms_widget_seen', FIRST_DAY = 'ms_first_day';
+async function widgetNudge(){
+  try {
+    if (!WRAPPED || localStorage.getItem(WIDGET_SEEN)) return;
+    const today = new Date().toLocaleDateString('en-CA');          // YYYY-MM-DD, her time
+    const first = localStorage.getItem(FIRST_DAY);
+    if (!first) { localStorage.setItem(FIRST_DAY, today); return; }
+    if (first === today || !$('#sheet').hidden) return;
+    localStorage.setItem(WIDGET_SEEN, '1');
+    Track.event('screen', 'widget_offer');
+    const go = await sheet({title: 'Put your day on your Home Screen',
+      body: 'The My Sign widget shows your score, the line of the day and the Moon without opening the app.',
+      ok: 'Show me how', cancel: 'Not now'});
+    if (!go) return Track.event('tap', 'widget_offer_later');
+    Track.event('tap', 'widget_offer_how');
+    await sheet({title: 'Add the widget',
+      body: '1. Touch and hold an empty spot on your Home Screen.  2. Tap Edit, then Add Widget.  3. Search for My Sign and pick a size.  4. Tap Add Widget.',
+      ok: 'Got it', cancel: 'Close'});
+  } catch (e) {}
+}
 async function btNotice(){
   try {
     const bt = await api('/api/birthtime/request');
@@ -7956,6 +8036,7 @@ async function boot(force){
   }
   btNotice();   // team2/habit: "your rising sign is in", once
   if (Track.landing() === 'morning') landOnLine();
+  else widgetNudge();
 }
 // Opened from the morning push: the line it quoted, with "does this land?"
 // ready under it, so the notification's next step is one tap.
@@ -8563,7 +8644,8 @@ $('#bydOut').onclick = async e => {
       const row = await post('/api/connections', {name: s.name, date: s.date, time: s.city ? (s.time || '') : '',
                                                   city: s.city || null, kind: s.kind});
       bydClose(); toast(`${row.name} is in your People.`);
-      openConn = row.id; return renderPeople();
+      openConn = row.id; await renderPeople();
+      return offerSend(row);
     } catch (err) { $('#bydErr').textContent = err.message; return; }
   }
 };

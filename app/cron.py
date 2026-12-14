@@ -38,6 +38,16 @@ WORKERS = 8
 BUDGET_S = 300          # the Lambda timeout; used when there is no context to ask
 RESERVE_S = 30          # stop starting users with this much left
 
+# The line of the day is written by a model for each person (engine/dayline.py)
+# the first time anything asks for it. Without a push, that first ask was her
+# opening Today or the Oracle: three to nine seconds of waiting, one open in
+# ten (production logs, 2026-12-14). So each run also writes it, in her own
+# morning, for anyone who has used the app lately. Same function, same stored
+# answer, so Today, the widget and the push still agree.
+WARM_FROM = 4           # local hour the line is written from
+WARM_UNTIL = 12         # after this, she has likely opened it already
+WARM_SEEN_DAYS = 7      # only people who used the app this past week
+
 
 # The rewrite (copy arm v3, prompts/voice.md): a call-out they recognise, then
 # the planet as the reason, short enough to screenshot.
@@ -217,6 +227,27 @@ def _one(uid, prof, local, now, remaining, style="line"):
         return {"uid": uid, "status": "failed"}
 
 
+def _warm(uid, prof, day):
+    """Write today's line for her now, exactly as Today would. Never raises."""
+    from app import log
+    from app.server import _natal, _sky
+    from engine import context, lines
+    from engine.store import load
+    try:
+        if day.isoformat() in (load(uid, "daily_seen", {}) or {}):
+            return "had"
+        sky = _sky(uid, day)
+        checkin = load(uid, f"checkin-{day}", None) or {"text": "", "mood": None}
+        _, verdict = context.build(uid, _natal(uid), sky, checkin, today=day, surface="push")
+        lines.for_user(verdict["headlines"], day.isoformat(), uid,
+                       quiet=verdict["band"] == "low", moon_sign=sky.get("moon_sign"),
+                       natal=_natal(uid), name=prof.get("name"))
+        return "warmed"
+    except Exception as e:
+        log.emit("cron.warm.failed", level="warning", uid=uid, error_type=type(e).__name__)
+        return "failed"
+
+
 def morning(now=None, remaining=None, workers=WORKERS):
     """
     now: the UTC instant to evaluate (injectable for tests).
@@ -233,17 +264,20 @@ def morning(now=None, remaining=None, workers=WORKERS):
         def remaining():
             return BUDGET_S - (time.monotonic() - started)
 
-    due = []
+    due, warm = [], []
     for uid in auth.all_users():
         try:
             prof = _profile(uid)
-            if not prof or not push.has_device(uid):
+            if not prof:
                 continue
             acct = load(uid, "account", {}) or {}
             # Where she is now (sent by her browser), not where she was born.
             local = now.astimezone(ZoneInfo(acct.get("tz") or prof.get("tz")
                                             or "America/New_York"))
-            if acct.get("push_off"):
+            if (WARM_FROM <= local.hour < WARM_UNTIL
+                    and now.timestamp() - (acct.get("last_seen") or 0) < WARM_SEEN_DAYS * 86400):
+                warm.append((uid, prof, local.date()))
+            if not push.has_device(uid) or acct.get("push_off"):
                 continue
             if _due(local, acct.get("push_time")) and not load(uid, _stamp(local), None):
                 due.append((uid, prof, local, acct.get("push_style") or "line"))
@@ -257,13 +291,26 @@ def morning(now=None, remaining=None, workers=WORKERS):
                        for uid, prof, local, style in due]
             outcomes = [f.result() for f in futures]
 
+    # The pushes first: they have a time to keep. The lines with what is left;
+    # a pushed person already has hers, and anyone missed is tried next run.
+    pushed_uids = {o["uid"] for o in outcomes}
+    warm = [w for w in warm if w[0] not in pushed_uids]
+    warmed = []
+    if warm and remaining() > RESERVE_S:
+        def one(w):
+            return "deferred" if remaining() < RESERVE_S else _warm(*w)
+        with ThreadPoolExecutor(max_workers=max(1, min(workers, len(warm)))) as pool:
+            warmed = list(pool.map(one, warm))
+
     results = [o for o in outcomes if o["status"] == "pushed"]
     deferred = sum(o["status"] == "deferred" for o in outcomes)
     failed = sum(o["status"] == "failed" for o in outcomes)
     if deferred:
         log.emit("cron.deferred", level="warning", count=deferred)
+    if any(w == "warmed" for w in warmed):
+        log.emit("cron.warmed", count=sum(w == "warmed" for w in warmed))
     return {"pushed": len(results), "deferred": deferred, "failed": failed,
-            "results": results}
+            "warmed": sum(w == "warmed" for w in warmed), "results": results}
 
 
 def handler(event, context=None):

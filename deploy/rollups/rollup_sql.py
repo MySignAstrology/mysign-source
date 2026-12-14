@@ -61,7 +61,8 @@ FEATURES = (
 # Funnel steps, in order: (key, label, expression counted DISTINCT).
 FUNNEL = (
     ("visit", "Site visit",
-     "CASE WHEN source = 'site' AND type = 'page' THEN coalesce(session_id, event_id) END"),
+     "CASE WHEN source = 'site' AND type = 'page' AND (session_id IS NOT NULL "
+     "OR coalesce(element_at(props, 'entry'), 'true') = 'true') THEN coalesce(session_id, event_id) END"),
     ("start_open", "Opened the start sheet",
      "CASE WHEN source = 'site' AND type = 'tap' AND name IN ('start_open', 'signin_open') "
      "THEN coalesce(anon_id, session_id, event_id) END"),
@@ -204,11 +205,15 @@ def visits(db, day):
     which, sets = _grouping(VISIT_DIMS)
     return f"""WITH {_events(db, d, d, ("site",))},
 s AS (
-  -- A visit is a session; with GPC/DNT there is no session id, so each page
-  -- view stands alone. Its dimensions are those of its first event.
+  -- A visit is a session. Without a session id (no yes on the banner, or
+  -- GPC/DNT) each page view stands alone, and it is a visit only if it entered
+  -- the site (props.entry, site/track.js); older views without the flag count
+  -- as before. Its dimensions are those of its first event.
   SELECT coalesce(session_id, event_id) AS sid,
     max(anon_id) AS anon_id,
     count_if(type = 'page') AS pageviews,
+    max(session_id) IS NOT NULL
+      OR bool_or(coalesce(element_at(props, 'entry'), 'true') = 'true') AS is_visit,
     {firsts}
   FROM ev
   WHERE session_id IS NOT NULL OR type = 'page'
@@ -219,10 +224,10 @@ SELECT
     {which}
     ELSE 'total' END AS dim,
   coalesce({", ".join(VISIT_DIMS)}) AS key,
-  count(*) AS visits,
+  count_if(is_visit) AS visits,
   count(DISTINCT anon_id) AS visitors,
   sum(pageviews) AS pageviews,
-  count_if(anon_id IS NULL) AS private_visits
+  count_if(anon_id IS NULL AND is_visit) AS private_visits
 FROM s
 GROUP BY GROUPING SETS ({sets})"""
 

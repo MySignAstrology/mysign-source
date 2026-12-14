@@ -146,6 +146,31 @@ test.describe('Notifications in the iPhone app', () => {
     await expect(page.locator('#skyEventsHead')).toBeVisible();
   });
 
+  test('tapping the Home Screen widget lands on the line, or on the person, and is counted', async ({ page }) => {
+    // The widget opens mysign://open?to=<path>&from=widget; SceneDelegate hands
+    // the path over the same way as a tapped notification (docs/widget.md).
+    const sent = [];
+    page.on('request', r => {
+      if (new URL(r.url()).pathname === '/api/activity') sent.push(...((r.postDataJSON() || {}).events || []));
+    });
+    await shell(page, { permission: 'granted', on: true });
+    await signIn(page, 'widget-tap');
+    await onboard(page);
+    await toSettings(page);
+    await expect.poll(() => page.evaluate(() => typeof /** @type {any} */ (window).__push.open)).toBe('function');
+    await page.evaluate(() => /** @type {any} */ (window).__push.open('/app?from=widget'));
+    await expect(page.locator('#vMain')).toHaveClass(/on/);
+    // A person who isn't hers (or is gone): still the line, never an error.
+    await toSettings(page);
+    await page.evaluate(() => /** @type {any} */ (window).__push.open('/app?p=nobody&from=widget'));
+    await expect(page.locator('#vMain')).toHaveClass(/on/);
+    // @ts-ignore: the page's own Track
+    await page.evaluate(() => Track.flush());
+    await expect.poll(() => sent.filter(e => e.name === 'widget_open').length).toBe(2);
+    // A widget tap is not a notification tap.
+    expect(sent.filter(e => e.name === 'push_opened')).toEqual([]);
+  });
+
   test('in a browser nothing changes: the web’s own switch', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'an iPhone or iPad browser: a desktop one is never offered the Home Screen');
     await signIn(page, 'push-web');

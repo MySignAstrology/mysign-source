@@ -602,3 +602,15 @@ def test_collector_caps_forged_events_per_device_and_per_container(monkeypatch):
     assert len(stub.envelopes()) == 5                    # the container's minute is spent
     later = mod.admit([{"anon_id": "anonOtherOther12345678"}], now=time.time() + 61)
     assert len(later) == 1                               # a new minute, a new budget
+
+
+def test_a_site_page_view_says_whether_it_entered_the_site():
+    """site/track.js marks the page view that started a visit, so visits can be
+    counted for people who never say yes on the banner, with no id at all."""
+    assert events.clean_props({"entry": True}) == {"entry": True}
+    assert events.clean_props({"entry": False}) == {"entry": False}
+    assert events.clean_props({"entry": "came from instagram"}) == {}
+    js = (pathlib.Path(__file__).parent.parent / "site" / "track.js").read_text()
+    assert "track('page', screen, {entry: entered()});" in js
+    body = js.split("function entered(){", 1)[1].split("\n  }", 1)[0]
+    assert "Storage" not in body and "cookie" not in body       # nothing kept

@@ -6,11 +6,13 @@ function newEmail(tag) {
 }
 
 /** Sign in and accept the terms. Returns the address used. */
-async function signIn(page, tag, { installOffer = false } = {}) {
+async function signIn(page, tag, { installOffer = false, sendOffer = false } = {}) {
   const email = newEmail(tag);
   // The one-time "add to Home Screen" sheet appears after the first check-in
   // reply on phones; specs that aren't about it start with it already seen.
   if (!installOffer) await page.addInitScript(() => { try { localStorage.setItem('ms_install_seen', '1'); } catch (e) {} });
+  // Likewise "Send <name> your score?" after adding someone (offerSend).
+  if (!sendOffer) await page.addInitScript(() => { try { localStorage.setItem('ms_send_offer_no', '2'); } catch (e) {} });
   await page.goto('/app');
   await page.fill('#fEmail', email);
   await page.click('#authGo');

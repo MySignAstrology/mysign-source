@@ -356,3 +356,15 @@ def test_wikidata_never_patches_ssl_for_the_whole_process(monkeypatch):
     assert isinstance(seen["context"], ssl.SSLContext)
     import boto3
     boto3.session.Session(region_name="us-east-2").client("dynamodb")
+
+
+def test_the_list_reads_the_relations_once(monkeypatch):
+    """Every couple's status used to read the store on its own: 56 reads,
+    about seven seconds a call in production. Now one read, then kept."""
+    calls = []
+    real = C.live_relations
+    monkeypatch.setattr(C, "live_relations", lambda: calls.append(1) or real())
+    monkeypatch.setattr(C, "_listing", {"at": 0.0, "value": None})
+    first = C.listing()
+    assert len(calls) == 1
+    assert C.listing() is first and len(calls) == 1

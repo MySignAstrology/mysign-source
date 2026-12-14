@@ -84,7 +84,7 @@ def html():
 # ------------------------------------------------------------------ markup
 
 def test_landmarks_and_one_h1(page):
-    for tag in ("header", "main", "footer", "nav", "dialog"):
+    for tag in ("header", "main", "footer", "nav"):
         assert page.all(tag), f"no <{tag}>"
     assert len(page.all("h1")) == 1
     assert page.all("html")[0].get("lang") == "en"
@@ -169,26 +169,31 @@ def test_no_third_party_scripts_or_styles(page, html):
             f"{js} reaches off-site"
 
 
-def test_scripts_find_their_elements(page):
-    ids = {a["id"] for _, a in page.tags if "id" in a}
-    src = (SITE / "site.js").read_text()
-    wanted = set(re.findall(r"""\$\(['"]#([A-Za-z][\w-]*)['"]""", src))
-    assert wanted and wanted <= ids, wanted - ids
+def test_homepage_runs_only_the_shared_scripts(page):
+    # The download page has no sheet or form of its own: just the consent
+    # banner and the tracker. site.js (sheet, free reading) lives on /ig.
+    srcs = [s.get("src") for s in page.all("script") if s.get("src")]
+    assert srcs == ["/consent.js?v=2", "/track.js?v=2"]
 
 
-def test_start_sheet_fields(page):
-    code = page.all("input", id="sCode")[0]
-    assert code.get("inputmode") == "numeric" and code.get("autocomplete") == "one-time-code"
-    assert any(a.get("id") == "sErr" and a.get("role") == "alert" for _, a in page.tags)
-    assert page.all("dialog", id="start")[0].get("aria-labelledby")
-    assert page.all("label", **{"for": "sId"})
+APP_STORE = "https://apps.apple.com/us/app/my-sign-birth-chart-people/id6838563033"
 
 
-def test_landing_is_one_question(page):
-    # The landing page asks for a birthday and nothing else; the detail lives
-    # on /accuracy, /privacy and the rest, linked from the footer.
-    assert page.all("form", id="free") and page.all("input", id="frDate")
-    assert not [a for a in page.all("details") if (a.get("data-track") or "").startswith("faq_open:")]
+def test_landing_sends_iphones_to_the_app_store(page, html):
+    # One job: get the app. The App Store listing is the main button and the
+    # header button; Safari's Smart App Banner points at the same app.
+    primary = [a for a in page.all("a") if "store primary" in (a.get("class") or "")]
+    assert [a["href"] for a in primary] == [APP_STORE]
+    assert page.all("a", href=APP_STORE, **{"data-track": "appstore_click_nav"})
+    assert page.meta("apple-itunes-app") == "app-id=6838563033"
+    # Google Play is not out yet: shown, marked unavailable, and not a link.
+    assert "play.google.com" not in html
+    soon = [a for t, a in page.tags if "store soon" in (a.get("class") or "")]
+    assert len(soon) == 1 and soon[0].get("aria-disabled") == "true"
+    assert "Coming soon to" in html
+    # The web app stays one tap away, and so does signing in.
+    assert page.all("a", href="/app", **{"data-track": "webapp_click"})
+    assert page.all("a", href="/app", **{"data-track": "signin_open"})
 
 
 # ------------------------------------------------------------------ analytics
@@ -404,12 +409,20 @@ def test_ig_prices_match_the_plan():
     assert f'{plan.PRICES["trial_days"]} days free' in html
 
 
-def test_ig_free_reading_is_the_homepage_form():
-    def grab(html, a, b):
-        return html[html.index(a):html.index(b, html.index(a))]
-    home, ig = (SITE / "index.html").read_text(), (SITE / "ig.html").read_text()
-    for a, b in (('<form class="free card', "</form>"), ('<section class="freeres"', "</section>")):
-        assert grab(home, a, b) == grab(ig, a, b)
+def test_ig_keeps_the_free_reading_and_the_sheet(ig):
+    # The homepage became a download page; /ig is where the free reading and
+    # the sign-up sheet live now.
+    assert ig.all("form", id="free") and ig.all("input", id="frDate")
+    html = (SITE / "ig.html").read_text()
+    assert '<section class="freeres"' in html
+
+
+def test_ig_start_sheet_fields(ig):
+    code = ig.all("input", id="sCode")[0]
+    assert code.get("inputmode") == "numeric" and code.get("autocomplete") == "one-time-code"
+    assert any(a.get("id") == "sErr" and a.get("role") == "alert" for _, a in ig.tags)
+    assert ig.all("dialog", id="start")[0].get("aria-labelledby")
+    assert ig.all("label", **{"for": "sId"})
 
 
 # ---- /shop season section ----

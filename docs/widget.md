@@ -67,7 +67,13 @@ How it works:
 - **Fetch.** `GET /api/widget` with `Authorization: Bearer`, `X-Client: ios-app`,
   `X-Tz` and `X-Widget: small|medium|inline|rectangular|circular`. It uses the
   ETag, so an unchanged day is a 304. The timeline refreshes every 45 minutes
-  and just after midnight. A failed fetch shows the last good day.
+  and just after midnight. A failed fetch shows the last good day, but only while
+  that day is still today on the phone; after midnight it shows "Your day will
+  show here soon" rather than yesterday's score.
+- **Server.** The app tells `TokenStore.set` which server the session belongs to
+  (the `MYSIGN_API` the shell was built with, `native/bridge.js`), and the widget
+  asks that one. A build pointed at staging or a local server shows that
+  server's day; a token saved before 1.6 falls back to the widget's `MySignAPI`.
 - **Taps.** They open `mysign://open?to=<path>&from=widget`. `SceneDelegate` passes
   the path to `PushCenter.opened`, which applies the same check as a tapped
   notification, so the page opens the person (`?p=`) or lands on the line.

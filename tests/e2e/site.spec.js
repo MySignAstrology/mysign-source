@@ -1,5 +1,6 @@
 // The public site (site/), driven through site/serve.py exactly as a visitor
-// would: landing page → start sheet → emailed code → /app with a cookie.
+// would. The homepage is the download page; the free reading and the start
+// sheet (start → emailed code → /app with a cookie) live on /ig.
 //
 // Self-contained: it starts its own app (dev auth, its own data dir) and its
 // own serve.py on spare ports, so it does not depend on the config's
@@ -70,13 +71,14 @@ test('start → email → code → /app, signed in', async ({ page, context }) =
   const events = await collect(context);
   const email = newEmail('site');
   await page.route('**/api/auth/channels', r => r.fulfill({ json: { email: true, sms: false } }));
-  await page.goto(SITE + '/?utm_source=tiktok&invite=abcdefghijkl');
+  await page.goto(SITE + '/ig.html?utm_source=tiktok&invite=abcdefghijkl');
   // The page is up, not what the headline says: copy passes (#112) kept
   // rewording it, and this test is about the journey after it.
   await expect(page.locator('#h-hero')).toBeVisible();
   await expect(page.locator('#h-hero')).not.toBeEmpty();
 
-  await page.locator('.herosec [data-open="start"]').click();
+  // On /ig the sign-up button closes the page ("Your turn").
+  await page.locator('.final [data-open="start"]').click();
   const sheet = page.locator('dialog#start');
   await expect(sheet).toBeVisible();
   await expect(page.locator('#sId')).toBeFocused();
@@ -109,10 +111,10 @@ test('start → email → code → /app, signed in', async ({ page, context }) =
   expect(await page.evaluate(() => sessionStorage.getItem('ms_code_for'))).toBeNull();
 
   await expect.poll(() => events.map(e => e.name)).toEqual(expect.arrayContaining(
-    ['home', 'start_open', 'start_submit', 'start_code_sent', 'start_verified']));
+    ['ig', 'start_open', 'start_submit', 'start_code_sent', 'start_verified']));
   const req = events.find(e => e.name === 'start_code_sent');
-  expect(req).toMatchObject({ source: 'site', type: 'tap', screen: 'home', props: { channel: 'email' },
-    ctx: { utm_source: 'tiktok', landing_path: '/' } });
+  expect(req).toMatchObject({ source: 'site', type: 'tap', screen: 'ig', props: { channel: 'email' },
+    ctx: { utm_source: 'tiktok', landing_path: '/ig.html' } });
   expect(req.anon_id).toMatch(/^[0-9A-HJKMNP-TV-Z]{26}$/);
   expect(req.session_id).toBeTruthy();
   for (const e of events) expect(e.name).toMatch(/^[a-z0-9][a-z0-9_.:-]{0,59}$/);
@@ -122,7 +124,7 @@ test('auth bodies carry anon_id; a refresh resumes the code step', async ({ page
   const bodies = [];
   page.on('request', r => { if (r.url().includes('/api/auth/')) bodies.push(r.postDataJSON()); });
   const email = newEmail('resume');
-  await page.goto(SITE + '/');
+  await page.goto(SITE + '/ig.html');
   await page.click('header [data-open="signin"]');
   await expect(page.locator('#sTitle')).toHaveText('Welcome back.');
   await page.fill('#sId', email);
@@ -144,8 +146,8 @@ test('auth bodies carry anon_id; a refresh resumes the code step', async ({ page
 
 test('digits without SMS ask for an email; Escape closes and returns focus', async ({ page }) => {
   await page.route('**/api/auth/channels', r => r.fulfill({ json: { email: true, sms: false } }));
-  await page.goto(SITE + '/');
-  const opener = page.locator('.herosec [data-open="start"]');
+  await page.goto(SITE + '/ig.html');
+  const opener = page.locator('.final [data-open="start"]');
   await opener.click();
   await page.fill('#sId', '5551234567');
   await expect(page.locator('#sIdHint')).toContainText('email');
@@ -161,8 +163,8 @@ test('with SMS on, digits become a US phone in E.164', async ({ page }) => {
   await page.route('**/api/auth/channels', r => r.fulfill({ json: { email: true, sms: true } }));
   await page.route('**/api/auth/request', r => { sent = r.request().postDataJSON(); return r.fulfill({ json: { sent: true, channel: 'sms' } }); });
   await page.route('**/api/auth/verify', r => r.fulfill({ status: 400, json: { detail: 'That code didn’t match.' } }));
-  await page.goto(SITE + '/');
-  await page.locator('.herosec [data-open="start"]').click();
+  await page.goto(SITE + '/ig.html');
+  await page.locator('.final [data-open="start"]').click();
   await expect(page.locator('#sIdLabel')).toHaveText('Phone or email');
   await page.fill('#sId', '1 (555) 234-5678');
   await expect(page.locator('#sIdHint')).toContainText('(555) 234-5678');
@@ -181,8 +183,8 @@ test('global privacy control: no ids are kept or sent', async ({ browser }) => {
   await context.addInitScript(() => Object.defineProperty(navigator, 'globalPrivacyControl', { get: () => true }));
   const events = await collect(context);
   const page = await context.newPage();
-  await page.goto(SITE + '/');
-  await page.locator('.herosec [data-open="start"]').click();
+  await page.goto(SITE + '/ig.html');
+  await page.locator('.final [data-open="start"]').click();
   await page.evaluate(() => window.MsTrack.flush());
   await expect.poll(() => events.length).toBeGreaterThan(0);
   for (const e of events) { expect(e.anon_id).toBeNull(); expect(e.session_id).toBeNull(); }
@@ -195,20 +197,20 @@ for (const scheme of ['light', 'dark']) {
     test.skip(!AxeBuilder, '@axe-core/playwright not installed');
     test.skip(ti.project.name === 'tablet', 'mobile and desktop cover it');
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
-    await page.goto(SITE + '/');
+    await page.goto(SITE + '/ig.html');
     await page.evaluate(() => document.querySelectorAll('.rv').forEach(e => e.classList.add('in')));
     await page.waitForTimeout(600);
     const run = async () => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
       .violations.map(v => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
     expect(await run()).toEqual([]);
-    await page.locator('.herosec [data-open="start"]').click();
+    await page.locator('.final [data-open="start"]').click();
     await page.waitForTimeout(400);
     expect(await run()).toEqual([]);
   });
 }
 
 test('the free reading works with no account, then carries into sign-up', async ({ page }) => {
-  await page.goto(SITE + '/');
+  await page.goto(SITE + '/ig.html');
   await page.fill('#frDate', '1996-07-22');
   await page.click('#frGo');
   await expect(page.locator('#frMore')).toBeVisible();
@@ -238,7 +240,7 @@ test('the free reading works with no account, then carries into sign-up', async 
 });
 
 async function freeReading(page) {
-  await page.goto(SITE + '/');
+  await page.goto(SITE + '/ig.html');
   await page.fill('#frDate', '1996-07-22');
   await page.click('#frGo');
   await expect(page.locator('#frMore')).toBeVisible();
@@ -376,7 +378,7 @@ test('/ig: the free reading, then sign-up, keeps the Instagram tag', async ({ pa
 });
 
 test('a chart read for someone else never fills in her own sign-up', async ({ page }) => {
-  await page.goto(SITE + '/');
+  await page.goto(SITE + '/ig.html');
   const read = async (date) => {
     await page.fill('#frDate', date);
     await page.click('#frGo');
@@ -396,7 +398,7 @@ test('a chart read for someone else never fills in her own sign-up', async ({ pa
 });
 
 test('every row of the free reading city list can be tapped', async ({ page }) => {
-  await page.goto(SITE + '/');
+  await page.goto(SITE + '/ig.html');
   await page.fill('#frDate', '1996-07-22');
   await page.click('#frGo');
   await expect(page.locator('#frMore')).toBeVisible();
@@ -414,12 +416,23 @@ test('every row of the free reading city list can be tapped', async ({ page }) =
   }
 });
 
-test('the landing page is one question, and it fits a phone', async ({ page }) => {
+test('the homepage sends iPhones to the App Store, and fits a phone', async ({ page }) => {
   await page.goto(SITE + '/');
   await expectNoHorizontalOverflow(page);
-  await expect(page.locator('#frDate')).toBeVisible();
-  await expect(page.locator('#frGo')).toBeInViewport();
-  await expect(page.locator('.herosec [data-open="start"]')).toBeVisible();
-  for (const gone of ['#you', '.final', '#faq', '.note']) await expect(page.locator(gone)).toHaveCount(0);
+  const store = page.locator('a.store.primary');
+  await expect(store).toBeInViewport();
+  await expect(store).toHaveAttribute('href', 'https://apps.apple.com/us/app/my-sign-birth-chart-people/id6838563033');
+  // Google Play is shown as coming soon, and is not a link.
+  await expect(page.locator('.store.soon')).toContainText('Coming soon');
+  await expect(page.locator('a[href*="play.google.com"]')).toHaveCount(0);
+  await expect(page.locator('a[href="/app"][data-track="webapp_click"]')).toBeVisible();
+  for (const gone of ['#free', 'dialog#start']) await expect(page.locator(gone)).toHaveCount(0);
   await expect(page.locator('footer nav a[href="/privacy"]')).toBeVisible();
+  // Real app screenshots, loaded (phones show only the front one; the back one is lazy and hidden).
+  const shown = page.locator('.phone img:visible');
+  expect(await shown.count()).toBeGreaterThan(0);
+  for (const img of await shown.all()) {
+    await expect.poll(() => img.evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
+  }
 });
+

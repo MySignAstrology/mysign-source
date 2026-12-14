@@ -1702,3 +1702,40 @@ def test_rising_sign_lines_each_come_with_a_sentence(c):
     sign_in(c, "wheel7@x.com"); onboard(c)
     w = c.get("/api/reading").json()["wheel"]
     assert all(a["say"] for a in w["asc_aspects"])
+
+
+def test_a_screens_reads_come_back_together(c):
+    """Opening Today asked for five things at once, and each woke a server of
+    its own. /api/batch answers them in one request, each as itself."""
+    sign_in(c, "batch@b.com")
+    onboard(c)
+    c.post("/api/connections", json={"name": "Theo", "date": "1997-08-02"})
+    r = c.get("/api/batch", params=[("u", "/api/connections"), ("u", "/api/circles"),
+                                         ("u", "/api/state"), ("u", "/api/ops/users"),
+                                         ("u", "https://example.com/")])
+    assert r.status_code == 200
+    got = r.json()
+    # Only the listed reads; never /api/state (the iPhone shell reads that one
+    # itself), never anything else.
+    assert set(got) == {"/api/connections", "/api/circles"}
+    for p, x in got.items():
+        alone = c.get(p)
+        assert x["status"] == alone.status_code
+        assert x["body"] == alone.json()
+    assert got["/api/connections"]["body"]["connections"][0]["name"] == "Theo"
+    # Signed out, each read says so, as it would on its own.
+    c.cookies.clear()
+    out = c.get("/api/batch", params=[("u", "/api/today"), ("u", "/api/circles")]).json()
+    assert {x["status"] for x in out.values()} == {401}
+
+
+def test_the_batch_works_behind_the_edge_check(c, monkeypatch):
+    """In production every request must carry CloudFront's origin header; the
+    reads inside a batch carry the caller's, so they pass as it did."""
+    sign_in(c, "edge@b.com")
+    onboard(c)
+    monkeypatch.setenv("MYSIGN_ORIGIN_TOKEN", "t0ken")
+    assert c.get("/api/batch", params=[("u", "/api/circles")]).status_code == 403
+    out = c.get("/api/batch", params=[("u", "/api/circles"), ("u", "/api/connections")],
+                headers={"x-origin-auth": "t0ken"}).json()
+    assert {x["status"] for x in out.values()} == {200}

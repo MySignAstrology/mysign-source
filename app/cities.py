@@ -305,6 +305,19 @@ def _words(q):
 
 
 def search(q, limit=8):
+    """The answers below, kept: the list never changes while the server runs,
+    and the same few short prefixes ("sa", "lo") come from everyone, as each
+    birthplace is typed. Those are the slow ones (every match is gathered,
+    then sorted by population). Copies, so a caller can't change the kept one."""
+    return [dict(r) for r in _search_kept(" ".join((q or "").split()).casefold(), limit)]
+
+
+@lru_cache(maxsize=4096)
+def _search_kept(q, limit):
+    return tuple(_search(q, limit))
+
+
+def _search(q, limit=8):
     """
     Prefix first, then contains, ties broken by population.
 

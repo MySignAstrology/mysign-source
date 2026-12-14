@@ -24,6 +24,7 @@ import functools
 import json
 import pathlib
 import re
+import time
 import unicodedata
 
 from engine import compat
@@ -277,11 +278,11 @@ def _person_card(p):
     return out
 
 
-def summary(c):
+def summary(c, relations=None):
     rep = report(c["slug"])
     sc = rep["score"]
     a, b = c["people"]
-    s = status(c)
+    s = status(c, relations)
     return {"slug": c["slug"], "group": c["group"], "names": [a["name"], b["name"]],
             "shorts": [a["short"], b["short"]], "overall": sc["overall"],
             "range": sc["overall_range"], "band": sc["band"], "exact": sc["exact"],
@@ -312,7 +313,20 @@ def _story(c):
     return couples_research.story(c)
 
 
+# The list changes only when the weekly watcher confirms a new status, and it
+# used to read the relations once per couple: 56 store reads, about seven
+# seconds, on every open. Read once, kept a few minutes per warm container.
+LISTING_TTL_S = 600
+_listing = {"at": 0.0, "value": None}
+
+
 def listing():
+    now = time.monotonic()
+    if _listing["value"] is not None and now - _listing["at"] < LISTING_TTL_S:
+        return _listing["value"]
     cur = _curated()
-    items = [summary(c) for c in couples()]
-    return {"groups": cur["groups"], "couples": items}
+    rels = live_relations()
+    items = [summary(c, rels) for c in couples()]
+    out = {"groups": cur["groups"], "couples": items}
+    _listing.update(at=now, value=out)
+    return out

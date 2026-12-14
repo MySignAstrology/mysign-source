@@ -40,8 +40,10 @@ struct DayEntry: TimelineEntry {
 }
 
 enum Feed {
-    static var api: String {
-        (Bundle.main.object(forInfoDictionaryKey: "MySignAPI") as? String)
+    /// The server the app signed in to; the build's own setting for a session
+    /// saved before the app said which (a store build: mysignapp.com either way).
+    static func api(_ session: SharedSession.Session) -> String {
+        session.api ?? (Bundle.main.object(forInfoDictionaryKey: "MySignAPI") as? String)
             .flatMap { $0.isEmpty ? nil : $0 } ?? "https://mysignapp.com"
     }
     private static let store = UserDefaults.standard
@@ -51,6 +53,18 @@ enum Feed {
         store.data(forKey: keptDay).flatMap { try? JSONDecoder().decode(WidgetDay.self, from: $0) }
     }
 
+    /// The kept day, only while it is still today here. After midnight a failed
+    /// fetch shows "Your day will show here soon", never yesterday's score as today's.
+    static var keptToday: WidgetDay? {
+        guard let day = kept else { return nil }
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = .current
+        f.dateFormat = "yyyy-MM-dd"
+        return day.date == f.string(from: Date()) ? day : nil
+    }
+
     /// Signed out: yesterday's day must not stay on the screen.
     static func forget() {
         store.removeObject(forKey: keptDay)
@@ -58,13 +72,16 @@ enum Feed {
     }
 
     static func fetch(family: String) async -> (WidgetDay?, DayState) {
-        guard let (token, _) = SharedSession.read() else {
+        guard let session = SharedSession.read() else {
             forget()
             return (nil, .signedOut)
         }
-        guard let url = URL(string: api + "/api/widget") else { return (kept, .unavailable) }
+        let fallback = keptToday
+        guard let url = URL(string: api(session) + "/api/widget") else {
+            return (fallback, fallback == nil ? .unavailable : .ok)
+        }
         var req = URLRequest(url: url, timeoutInterval: 15)
-        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        req.setValue("Bearer \(session.token)", forHTTPHeaderField: "Authorization")
         req.setValue("ios-app", forHTTPHeaderField: "X-Client")
         req.setValue(family, forHTTPHeaderField: "X-Widget")
         req.setValue(TimeZone.current.identifier, forHTTPHeaderField: "X-Tz")
@@ -78,13 +95,13 @@ enum Feed {
             if code == 304, let day = kept { return (day, .ok) }
             if code == 401 { forget(); return (nil, .signedOut) }
             guard code == 200, let day = try? JSONDecoder().decode(WidgetDay.self, from: data) else {
-                return (kept, kept == nil ? .unavailable : .ok)
+                return (fallback, fallback == nil ? .unavailable : .ok)
             }
             store.set(data, forKey: keptDay)
             store.set((resp as? HTTPURLResponse)?.value(forHTTPHeaderField: "ETag"), forKey: keptTag)
             return (day, .ok)
         } catch {
-            return (kept, kept == nil ? .unavailable : .ok)
+            return (fallback, fallback == nil ? .unavailable : .ok)
         }
     }
 }

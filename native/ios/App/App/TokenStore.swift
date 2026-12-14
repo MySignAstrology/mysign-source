@@ -15,16 +15,16 @@ public class TokenStore: CAPPlugin, CAPBridgedPlugin {
     ]
 
     @objc func get(_ call: CAPPluginCall) {
-        guard let (token, shared) = SharedSession.read() else {
+        guard let session = SharedSession.read() else {
             call.resolve([:])
             return
         }
         // Saved before the widget existed: move it where the widget can read it.
-        if !shared {
-            SharedSession.save(token)
+        if !session.shared {
+            SharedSession.save(session.token, api: session.api)
             reloadWidgets()
         }
-        call.resolve(["token": token])
+        call.resolve(["token": session.token])
     }
 
     @objc func set(_ call: CAPPluginCall) {
@@ -32,7 +32,9 @@ public class TokenStore: CAPPlugin, CAPBridgedPlugin {
             call.reject("token is required")
             return
         }
-        let status = SharedSession.save(token)
+        // The server this session belongs to (native/bridge.js), so the widget
+        // asks the same one: a build pointed at staging or a local server too.
+        let status = SharedSession.save(token, api: call.getString("api"))
         reloadWidgets()
         if status == errSecSuccess {
             call.resolve()

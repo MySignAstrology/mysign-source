@@ -81,6 +81,7 @@ def check_status(fetched=None, now=None):
             changes.append({"slug": c["slug"], "from": before, "to": after})
 
     save(C.STORE, "relations", {"relations": current, "checked": now.date().isoformat()})
+    C._listing.update(at=0.0, value=None)       # this container's list is stale now
     save(C.STORE, "pending", pending or None)
     _note_candidates(live, {q for pair in tracked for q in pair}, tracked, now)
     if published:

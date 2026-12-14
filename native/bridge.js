@@ -16,7 +16,7 @@
     // Signed out: the server has dropped this phone's notifications with the
     // session (app/apns.py forget), so the phone forgets it had them on.
     if (!t) keepPush('');
-    return quietly(t ? call('TokenStore', 'set', {token: t}) : call('TokenStore', 'clear'));
+    return quietly(t ? call('TokenStore', 'set', {token: t, api: API}) : call('TokenStore', 'clear'));
   };
 
   // Tells this phone's code guesses apart from a stranger's (app/auth.py VERIFY_*).

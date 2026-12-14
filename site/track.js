@@ -7,6 +7,8 @@
    anon_id  localStorage "ms_anon": 26 chars, Crockford base32, ULID-shaped.
    session  sessionStorage "ms_sess": rolls over after 30 idle minutes.
    utm      localStorage "ms_utm": first touch only.
+   entry    on each page view: true when it came from another site or from
+            nowhere. Stores nothing; it is how visits are counted without ids.
 
    Nothing is stored and no anon_id or session_id is sent until the visitor says
    yes on the banner (consent.js), or ever with Global Privacy Control or Do Not
@@ -135,6 +137,14 @@
   addEventListener('pagehide', flush);
   setInterval(flush, 10000);
 
+  // Did this page view start a visit? It did when it came from another site,
+  // or from nowhere (typed, a bookmark, an app). Nothing stored, no id: it lets
+  // the daily rollup count visits for people who never say yes on the banner.
+  function entered(){
+    try { return !document.referrer || new URL(document.referrer).host !== location.host; }
+    catch (e) { return true; }
+  }
+
   window.MsTrack = {track: track, flush: flush, anonId: anonId, isPrivate: isPriv};
-  track('page', screen);
+  track('page', screen, {entry: entered()});
 })();

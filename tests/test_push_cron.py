@@ -436,3 +436,39 @@ def test_no_morning_push_during_a_crisis_episode(roster, sky, monkeypatch):
     cron.morning(LA_MORNING)
     assert sent == []
     assert not load(uid, "pushed-2026-10-27", None)          # nothing claimed; tomorrow can send
+
+
+# ------------------------------------------------------ the line, written ahead
+
+def test_the_line_is_written_ahead_for_whoever_used_the_app_this_week(roster, sky, monkeypatch):
+    """Today used to wait three to nine seconds for the model, one open in ten,
+    for anyone without a push. The morning run now writes her line first, by
+    the same function, so the open finds it kept."""
+    from engine import lines
+    wrote = []
+    monkeypatch.setattr(lines, "for_user",
+                        lambda heads, day, uid, **kw: wrote.append((uid, day)) or {"text": "x"})
+    now = LA_MORNING.timestamp()
+    recent = roster(subs=[])                                   # no push: her open was the slow one
+    save(recent, "account", {"last_seen": now - 2 * 86400})
+    stale = roster(subs=[])
+    save(stale, "account", {"last_seen": now - 30 * 86400})
+    had = roster(subs=[])
+    save(had, "account", {"last_seen": now - 3600})
+    save(had, "daily_seen", {"2026-10-27": {"text": "kept"}})
+    asia = roster(tz="Asia/Tokyo", subs=[])                    # 23:40 there: too late to help
+    save(asia, "account", {"last_seen": now - 3600})
+
+    out = cron.morning(LA_MORNING)
+    assert wrote == [(recent, "2026-10-27")]
+    assert out["warmed"] == 1 and out["pushed"] == 0
+
+
+def test_writing_lines_ahead_never_starts_with_no_time_left(roster, sky, monkeypatch):
+    from engine import lines
+    wrote = []
+    monkeypatch.setattr(lines, "for_user", lambda *a, **kw: wrote.append(1) or {"text": "x"})
+    uid = roster(subs=[])
+    save(uid, "account", {"last_seen": LA_MORNING.timestamp()})
+    assert cron.morning(LA_MORNING, remaining=lambda: 10)["warmed"] == 0
+    assert wrote == []

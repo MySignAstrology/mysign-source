@@ -39,7 +39,9 @@ for (const scheme of ['light', 'dark']) {
 
 test('no random id until yes: the banner asks once, and no is respected', async ({ page }) => {
   const ids = () => page.evaluate(() => [localStorage.getItem('ms_anon'), sessionStorage.getItem('ms_sess')]);
-  await page.goto('/');
+  // A long page: the banner waits for a real scroll, and the download page at /
+  // fits a desktop screen without one.
+  await page.goto('/ig');
   const bar = page.locator('#msConsent');
   await expect(bar).toHaveCount(0); // never on the first screen
   await page.evaluate(() => window.scrollTo(0, 400));
@@ -58,7 +60,7 @@ test('no random id until yes: the banner asks once, and no is respected', async 
   await page.goto('/cookies');
   await page.getByRole('button', { name: 'Allow' }).click();
   await expect(page.locator('#ccState')).toContainText('You said yes');
-  await page.goto('/');
+  await page.goto('/ig');
   await page.waitForFunction(() => window.MsTrack);
   expect(await page.evaluate(() => window.MsTrack.anonId())).toMatch(/^[0-9A-Z]{26}$/);
   await page.goto('/cookies');
@@ -84,15 +86,20 @@ test('nothing asks Google for fonts, and the fonts still load', async ({ page })
   expect(hosts.filter(h => /google|gstatic/.test(h))).toEqual([]);
   await page.goto('/');
   expect(await page.evaluate(async () => {
+    const faces = ['500 20px "Bodoni Moda"', 'italic 500 20px "Bodoni Moda"', '500 16px Geist'];
+    for (const f of faces) await document.fonts.load(f);
+    return faces.every(f => document.fonts.check(f));
+  })).toBe(true);
+  await page.goto('/privacy');
+  expect(await page.evaluate(async () => {
     await document.fonts.load('400 20px Newsreader'); await document.fonts.load('italic 400 20px Newsreader');
-    await document.fonts.load('500 16px Geist');
-    return ['400 20px Newsreader', 'italic 400 20px Newsreader', '500 16px Geist'].every(f => document.fonts.check(f));
+    return ['400 20px Newsreader', 'italic 400 20px Newsreader'].every(f => document.fonts.check(f));
   })).toBe(true);
 });
 
 test('the free reading works from the keyboard alone', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboards are a desktop path; phones use their own date pickers');
-  await page.goto('/');
+  await page.goto('/ig');   // the free reading lives on /ig; / is the download page
   await page.locator('#frDate').focus();
   await page.keyboard.type('11081996');
   await page.keyboard.press('Enter');

@@ -89,10 +89,16 @@ test.describe('today', () => {
   test('quiet day renders its own line', async ({ page }) => {
     await signIn(page, 'qa-quiet');
     await onboard(page);
+    const quiet = j => { j.quiet = true; j.band = 'low'; j.headlines = []; j.meanings = []; return j; };
     await page.route('**/api/today', async route => {
-      const res = await route.fetch(); const j = await res.json();
-      j.quiet = true; j.band = 'low'; j.headlines = []; j.meanings = [];
-      await route.fulfill({ response: res, json: j });
+      const res = await route.fetch();
+      await route.fulfill({ response: res, json: quiet(await res.json()) });
+    });
+    // Today's reads usually arrive together (/api/batch); quiet that copy too.
+    await page.route('**/api/batch?*', async route => {
+      const res = await route.fetch(); const all = await res.json();
+      if (all['/api/today'] && all['/api/today'].body) quiet(all['/api/today'].body);
+      await route.fulfill({ response: res, json: all });
     });
     await go(page, 'today');
     await expect(page.locator('#today')).toContainText('No planet is pushing on you today');

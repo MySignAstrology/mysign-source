@@ -614,6 +614,9 @@ for _name in SITE_FILES:
     app.add_api_route(f"/{_name}", _site_file(_name), methods=["GET"], include_in_schema=False)
 if (SITE / "fonts").is_dir():
     app.mount("/fonts", StaticFiles(directory=SITE / "fonts"), name="fonts")
+# The landing page's own stylesheet, logo and app screenshots (site/assets/).
+if (SITE / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=SITE / "assets"), name="site-assets")
 
 
 # The edge sends signed-in visitors and app links to /app (deploy/edge/router.js);
@@ -1506,6 +1509,50 @@ def _known_dates(uid):
 
 
 # --------------------------------------------------------------------- state
+
+# A screen's reads, answered together. Opening Today asked for five things at
+# once; one warm server instance answers one request at a time, so the other
+# four each woke a new instance, about 1.5 s apiece (production, 2026-12: ~30
+# cold starts a day, nearly all inside a real visit). As one request they are
+# answered side by side inside the instance that is already warm. Each read
+# still goes through the whole app as itself (sign-in, the edge check, its own
+# log line), with the caller's own headers; only these reads, only GET.
+# Not /api/state: the iPhone shell reads that answer itself (native/bridge.js:
+# a sign-out elsewhere, the App Store offer, push), so it stays its own request.
+BATCHABLE = frozenset({"/api/today", "/api/people/today", "/api/circles",
+                       "/api/memory/today", "/api/sky/events", "/api/connections",
+                       "/api/invites", "/api/connections/compare"})
+BATCH_HEADERS = ("cookie", "authorization", "x-tz", "x-client", "user-agent",
+                 "accept-language", "x-forwarded-proto", "x-forwarded-for")
+
+
+@app.get("/api/batch")
+async def batch_reads(request: Request, u: List[str] = Query(default=[])):
+    import asyncio
+
+    import httpx
+
+    from app.edge import HEADER as ORIGIN_HEADER
+    paths = list(dict.fromkeys(p for p in u if p in BATCHABLE))[:len(BATCHABLE)]
+    keep = BATCH_HEADERS + (ORIGIN_HEADER.decode() if isinstance(ORIGIN_HEADER, bytes) else ORIGIN_HEADER,)
+    headers = {k: v for k, v in request.headers.items() if k.lower() in keep}
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
+                                 base_url=str(request.base_url).rstrip("/")) as c:
+        got = await asyncio.gather(*(c.get(p, headers=headers) for p in paths),
+                                   return_exceptions=True)
+    out = {}
+    for p, r in zip(paths, got):
+        if isinstance(r, Exception):
+            log.error("batch.read.failed", exc=r, path=p)
+            out[p] = {"status": 500, "body": None}
+            continue
+        try:
+            body = r.json()
+        except ValueError:
+            body = None
+        out[p] = {"status": r.status_code, "body": body}
+    return out
+
 
 @app.get("/api/state")
 def state(request: Request):

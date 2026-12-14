@@ -180,6 +180,10 @@ def duck():
     ev(DAY, 13, "server", "server", "subscription_started", uid="pilot",
        props={"tier": "plus", "source": "operator"})
     ev(DAY, 9, "site", "page", "home")                                   # GPC: no ids at all
+    # No yes on the banner: no ids. The view that entered is a visit; the next
+    # page, clicked from inside the site, is a page view but not a new visit.
+    ev(DAY, 14, "site", "page", "home", props={"entry": "true"})
+    ev(DAY, 14, "site", "page", "check", props={"entry": "false"})
     ev(DAY, 12, "backfill", "server", "funnel.onboarded", table="events_json")
     ev(week_ago, 10, "backfill", "server", "consented", uid="old", table="events_json")
     ev(DAY, 10, "backfill", "screen", "home", uid="old", table="events_json")
@@ -199,7 +203,7 @@ def duck():
 
 def test_sql_runs_visits_and_signups(duck):
     v = duck("visits")
-    assert v["totals"] == {"visits": 9, "visitors": 8, "pageviews": 9, "private_visits": 1}
+    assert v["totals"] == {"visits": 10, "visitors": 8, "pageviews": 11, "private_visits": 2}
     assert v["by"]["utm_source"] == [{"key": "tiktok", "visits": 8, "visitors": 8,
                                       "pageviews": 8, "private_visits": 0}]
     s = duck("signups")
@@ -211,7 +215,7 @@ def test_sql_runs_visits_and_signups(duck):
 
 def test_sql_runs_funnel_active_features(duck):
     f = {s["step"]: s["count"] for s in duck("funnel")["steps"]}
-    assert f == {"visit": 9, "start_open": 8, "code_requested": 8, "verified": 8,
+    assert f == {"visit": 10, "start_open": 8, "code_requested": 8, "verified": 8,
                  "consented": 8, "onboarded": 1, "first_message": 0, "returned_day2": 0,
                  "week_one": 0, "paywall_shown": 8, "paid": 1}
     a = duck("active")
@@ -248,14 +252,14 @@ def test_sql_runs_site_and_usage(duck):
     # The fixture's taps carry no referrer, so they land in "direct".
     assert ch["google"] == {"key": "google", "pageviews": 8, "events": 8, "scrolled": 0,
                             "opened": 0}
-    assert ch["direct"]["pageviews"] == 1 and ch["direct"]["opened"] == 8
-    assert s["totals"] == {"pageviews": 9, "countries": 1}
+    assert ch["direct"]["pageviews"] == 3 and ch["direct"]["opened"] == 8
+    assert s["totals"] == {"pageviews": 11, "countries": 1}
     assert s["taps"] == [{"key": "start_open", "uses": 8, "people": 8}] and s["sections"] == []
     assert sum(r["sessions"] for r in s["lengths"]) == 8 and s["lengths"][0]["key"] == "<2s"
-    assert s["by"]["os_family"] == [{"key": "(none)", "pageviews": 9, "visitors": 8}]
+    assert s["by"]["os_family"] == [{"key": "(none)", "pageviews": 11, "visitors": 8}]
     u = duck("usage")
     # 8 devices: page + tap; 8 each of open/push_opened/screen, 36 heartbeats.
-    assert u["totals"]["site_events"] == 17 and u["totals"]["app_events"] == 60
+    assert u["totals"]["site_events"] == 19 and u["totals"]["app_events"] == 60
     assert u["totals"]["app_opens"] == 8                              # push_opened isn't one
     assert u["totals"]["events"] == sum(r["events"] for r in u["by_hour"])
     assert next(r for r in u["by_hour"] if r["hour"] == 9)["pageviews"] == 9

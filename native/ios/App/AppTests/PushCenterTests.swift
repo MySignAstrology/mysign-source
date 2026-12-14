@@ -19,6 +19,17 @@ final class PushCenterTests: XCTestCase {
         XCTAssertEqual(PushCenter.route(from: ["url": "/app"]), "/app")
     }
 
+    // The widget asks the server the app signed in to (SharedSession.server).
+    func testTheWidgetKeepsOnlyAPlainServerAddress() {
+        XCTAssertEqual(SharedSession.server("https://mysignapp.com"), "https://mysignapp.com")
+        XCTAssertEqual(SharedSession.server("https://staging.mysignapp.com/"), "https://staging.mysignapp.com")
+        XCTAssertEqual(SharedSession.server("http://192.168.1.20:8000"), "http://192.168.1.20:8000")
+        for bad in [nil, "", "mysignapp.com", "ftp://mysignapp.com", "javascript:alert(1)", "https://",
+                    "https://mysignapp.com/api", "https://mysignapp.com?x=1", "https://me@mysignapp.com"] {
+            XCTAssertNil(SharedSession.server(bad), bad ?? "nil")
+        }
+    }
+
     func testATapNeverLeavesTheApp() {
         for bad in ["https://example.com/app", "//example.com/app", "/application", "/app?next=//example.com",
                     "/apple", "javascript:alert(1)", "/app\\..\\x", ""] {

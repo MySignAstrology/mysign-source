@@ -52,6 +52,8 @@ PROPS = {"kind": 24, "tier": 8, "mood": 2, "band": 8, "style": 8, "source": 24,
          # The copy arm a person is in (engine/experiment.py), and which line or
          # tone they saw: what lets reactions and reading be split by version.
          "variant": 4, "tone": 12, "secs": 4, "surface": 16,
+         # A website page view that started a visit (site/track.js): no id needed.
+         "entry": 5,
          # Set by the server only (app/activity.py): the team's own accounts.
          "staff": 5}
 # No spaces, no "@": an option value or a time, never a sentence or an address.
