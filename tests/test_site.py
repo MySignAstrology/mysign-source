@@ -404,6 +404,11 @@ def test_ig_couple_cards_match_the_engine():
 def test_ig_prices_match_the_plan():
     from engine import plan
     html = (SITE / "ig.html").read_text()
+    # While everything is free (cdk.json freeForAll), the page says so and
+    # shows no price. Turning that off means putting the price list back here.
+    if json.loads((ROOT / "deploy" / "cdk.json").read_text())["context"].get("freeForAll"):
+        assert "Free right now, all of it" in html and plan.PRICES["monthly"]["price"] not in html
+        return
     assert plan.PRICES["monthly"]["price"] in html and plan.PRICES["annual"]["price"] in html
     assert f"{plan.FREE_MESSAGES_PER_DAY} AI questions a day" in html
     assert f'{plan.PRICES["trial_days"]} days free' in html

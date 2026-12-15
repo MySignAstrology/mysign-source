@@ -128,8 +128,11 @@ DEMO = not os.environ.get("ANTHROPIC_API_KEY")
 # and in the iPhone app only when Apple is (app/apple.py). Until one of them
 # is, every gate that sells stays open: a wall with nothing to buy is just a
 # wall (plan.for_sale).
-plan.PRICES["available"] = billing.enabled()
-plan.APP_STORE["available"] = apple.enabled()
+# While everything is free (plan.free_for_all) neither shop is open: no buy
+# buttons, no paywall prices, no StoreKit offer. Subscriptions already running
+# keep being honoured by their webhooks.
+plan.PRICES["available"] = billing.enabled() and not plan.free_for_all()
+plan.APP_STORE["available"] = apple.enabled() and not plan.free_for_all()
 RECENT_MESSAGES = 100
 ROLLOVER_MAX_DAYS = 3
 MAX_MESSAGE = 4000          # characters. A 500KB message was accepted, and then
@@ -1616,7 +1619,7 @@ def state(request: Request):
                if request.headers.get("x-client") == "ios-app" else {}),
             "plan": {**plan.get(uid), "used_today": plan.messages_today(uid, d),
                      "free_per_day": plan.FREE_MESSAGES_PER_DAY,
-                     "free_people": plan.FREE_PEOPLE, "prices": plan.PRICES,
+                     "free_people": plan.FREE_PEOPLE, "prices": plan.shown_prices(),
                      "tiers": plan.TIERS,
                      "manage": bool((load(uid, "billing", None) or {}).get("customer"))
                                and plan.PRICES["available"],
@@ -4010,7 +4013,7 @@ def add_connection(c: Connection, uid: str = Depends(consented)):
         log.emit("plan.gated_people", uid=uid)
         activity.track(uid, "paywall_shown", screen="people", source="people_cap")
         raise HTTPException(402, {"code": "plus_people", "message": plan.PEOPLE_CAP_MESSAGE,
-                                  "prices": plan.PRICES, "free_people": plan.FREE_PEOPLE})
+                                  "prices": plan.shown_prices(), "free_people": plan.FREE_PEOPLE})
 
     rows = _connections(uid)
     if len(rows) >= PEOPLE_MAX:
@@ -4815,7 +4818,7 @@ def create_ask(request: Request, uid: str = Depends(consented)):
         log.emit("plan.gated_people", uid=uid)
         activity.track(uid, "paywall_shown", screen="people", source="ask_link")
         raise HTTPException(402, {"code": "plus_people", "message": plan.PEOPLE_CAP_MESSAGE,
-                                  "prices": plan.PRICES, "free_people": plan.FREE_PEOPLE})
+                                  "prices": plan.shown_prices(), "free_people": plan.FREE_PEOPLE})
     if room >= PEOPLE_MAX:
         raise HTTPException(400, "You've reached the limit of 100 people. Remove someone first.")
     token, first = _new_invite(uid, prof, ask=True)

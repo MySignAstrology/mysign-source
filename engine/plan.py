@@ -10,6 +10,7 @@ push. The ritual builds the habit; the habit is what converts. Gating the push
 would be the single most expensive mistake available.
 """
 import datetime as dt
+import os
 import time
 
 from engine.quota import DAILY_MAX
@@ -96,12 +97,35 @@ PEOPLE_CAP_MESSAGE = ("Your first five people are free. Plus keeps everyone you'
                       "about, and tells you who's easiest to be around three days out.")
 
 
+def free_for_all():
+    """
+    Everything free for everyone, for now (Som, 2026-12-15). Every account is
+    treated as Plus and nothing is offered for sale. One switch,
+    MYSIGN_FREE_FOR_ALL=1 (cdk.json freeForAll), so turning it back off puts
+    every gate back exactly as it was: no stored plan is changed. Spend stays
+    bounded by the Plus cost ceilings and the app's daily budget (engine/costs).
+    """
+    return os.environ.get("MYSIGN_FREE_FOR_ALL") == "1"
+
+
+def stored_tier(uid):
+    """What she is actually on, ignoring free_for_all. For counting, not gating."""
+    p = load(uid, "plan", None) or {}
+    tier = p.get("tier", "free")
+    until = p.get("until")
+    if tier == "plus" and until and until < dt.date.today().isoformat():
+        tier = "free"
+    return tier
+
+
 def get(uid):
     p = load(uid, "plan", None) or {}
     tier = p.get("tier", "free")
     until = p.get("until")
     if tier == "plus" and until and until < dt.date.today().isoformat():
         tier = "free"                      # lapsed; the record stays for history
+    if tier != "plus" and free_for_all():
+        return {"tier": "plus", "source": "free_for_all", "until": None, "granted_by": None}
     return {"tier": tier, "source": p.get("source"), "until": until,
             "granted_by": p.get("granted_by")}
 
@@ -119,7 +143,19 @@ def for_sale():
     app (Apple). The free limits bite from the moment either shop opens, and
     not before — a gate with nothing to buy is just a wall.
     """
+    if free_for_all():
+        return False                       # nothing to buy while everything is free
     return bool(PRICES["available"] or APP_STORE["available"])
+
+
+def shown_prices():
+    """
+    The price list as the app is sent it. While everything is free, no price
+    point goes out at all (Som, 2026-12-15: "remove any price points").
+    """
+    if free_for_all():
+        return {"available": False, "features": (), "trial_days": 0}
+    return PRICES
 
 
 def full_view(uid):

@@ -412,7 +412,7 @@ def _row(uid, acct, span):
         "created_at": acct.get("created_at"), "last_seen": acct.get("last_seen"),
         "country": prof.get("country"), "onboarded": bool(prof),
         "team": _is_team(acct.get("email")), "tz": acct.get("tz"),
-        "plan": plan.get(uid)["tier"],
+        "plan": plan.stored_tier(uid),     # what she pays for, not the free-for-all view
         "stage": _stage(uid, acct, prof),
         "active_days": len(span & set(store.keys(uid))),
         "people": len(load(uid, "connections", []) or []),

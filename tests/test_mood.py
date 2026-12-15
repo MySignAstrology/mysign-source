@@ -229,7 +229,11 @@ def test_week_card_has_numbers_and_never_her_words(c):
     assert c.get("/api/card/week.svg").status_code == 404     # nothing this week yet
     from engine.store import save as _save
     today = server._today(uid)
-    for back, m in ((1, 3), (2, 8)):               # always two in the recap week
+    # Two days inside the recap week, whatever today is: Monday to today, or
+    # on a Monday the week just ended. (1 and 2 days back straddled the
+    # boundary every Tuesday.)
+    backs = (1, 2) if today.weekday() == 0 else (0, 1)
+    for back, m in zip(backs, (3, 8)):
         _save(uid, f"checkin-{today - dt.timedelta(days=back)}",
               {"mood": m, "feelings": ["drained"], "text": "a secret thing"})
     r = c.get("/api/card/week.svg")

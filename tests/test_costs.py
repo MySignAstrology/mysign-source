@@ -164,5 +164,12 @@ def test_the_plans_are_defined_once_and_match_what_is_enforced(c):
     assert c.get("/api/state").json()["plan"]["tiers"]["plus"] == list(t["plus"])
     terms = (pathlib.Path(server.STATIC) / "terms.html").read_text()
     assert f"up to {quota.DAILY_MAX} messages a day" in terms
+    # While everything is free (cdk.json freeForAll) the terms say so and carry
+    # no price; turning it off means putting the plans and prices back there.
+    import json
+    if json.loads((pathlib.Path(server.STATIC).parent.parent / "deploy" / "cdk.json")
+                  .read_text())["context"].get("freeForAll"):
+        assert "Everything is free right now" in terms and "$" not in terms
+        return
     assert f"{plan.FREE_MESSAGES_PER_DAY} AI questions a day" in terms
     assert plan.PRICES["monthly"]["price"] in terms and plan.PRICES["annual"]["price"] in terms

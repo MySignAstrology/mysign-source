@@ -8,6 +8,7 @@
     "targetRegion": "us-east-2",
     "lwaLayerVersion": "30",
     "snapStart": true,
+    "freeForAll": true,
     "@aws-cdk/core:newStyleStackSynthesis": true,
     "domainName": "mysignapp.com",
     "certificateArn": "arn:aws:acm:us-east-1:889002527942:certificate/207375c4-45e8-43ab-b3fc-4ee6ce090fa7",
@@ -42,6 +43,7 @@
       "staging": {
         "stackName": "mysign-staging",
         "snapStart": true,
+        "freeForAll": true,
         "namePrefix": "mysign-staging",
         "domainName": "staging.mysignapp.com",
         "zoneName": "mysignapp.com",

@@ -7402,15 +7402,19 @@ async function renderSettings(){
     const p = s.plan;
     // Stripe's "until" carries a few days' grace, so it isn't shown as a date;
     // the portal has the exact one.
-    $('#planSub').textContent = p.tier === 'plus'
+    $('#planSub').textContent = p.source === 'free_for_all'
+      ? 'Everything in My Sign is free right now. Ask as much as you like.'
+      : p.tier === 'plus'
       ? (p.source === 'stripe'
           ? `Plus${p.trialing ? ' (free trial)' : ''}${p.renews ? '' : ', ending at the end of this period'}. You can chat as much as you like.`
           : `Plus${p.until ? ' until ' + p.until : ''}. You can chat as much as you like.`)
       : `Free plan: ${p.used_today} of ${p.free_per_day} questions asked today. Your line, reading and check-in never run out.`;
     $('#planManage').hidden = !(p.manage && !WRAPPED);
     // A table selling a tier the shell can't sell (3.1.1); StoreKit brings it back.
-    $('#planCompare').hidden = WRAPPED;
-    if (WRAPPED) $('#planTable').hidden = true;
+    // Nothing to compare while everything is free.
+    const allFree = p.source === 'free_for_all';
+    $('#planCompare').hidden = WRAPPED || allFree;
+    if (WRAPPED || allFree) $('#planTable').hidden = true;
     paintPlans(p.tiers);
     paintStore(p);
   }

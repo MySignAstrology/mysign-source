@@ -358,6 +358,11 @@ class MySignStack(Stack):
         # Deploy the analytics stack first; until the stream exists each
         # forward fails, is logged, and the request carries on (app/activity.py).
         # -c analyticsEvents=false leaves both functions without it.
+        # Everything free for everyone (engine/plan.free_for_all). Both
+        # functions: the cron writes memory under the same plan limits.
+        if st.flag("freeForAll"):
+            for f in (fn, cron):
+                f.add_environment("MYSIGN_FREE_FOR_ALL", "1")
         if st.flag("analyticsEvents", True):
             stream = "mysign-events" if st.prod else f"mysign-events-{st.name}"
             stream_arn = self.format_arn(service="firehose", resource="deliverystream",
