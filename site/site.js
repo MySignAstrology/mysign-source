@@ -588,7 +588,8 @@
     }
     $('#frMoreH').textContent = has ? 'Now the rest of your chart.' : 'Now where you were born.';
     fMore.hidden = false;
-    fMore.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    fMore.scrollIntoView({block: 'nearest',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
     fCity.focus({preventScroll: true});
   }
   function submitBirthday(){

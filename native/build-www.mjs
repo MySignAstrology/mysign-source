@@ -14,6 +14,8 @@ const api = (process.env.MYSIGN_API || 'https://mysignapp.com').replace(/\/$/, '
 rmSync(www, {recursive: true, force: true});
 mkdirSync(join(www, 'static'), {recursive: true});
 cpSync(join(repo, 'app/static/icons'), join(www, 'static/icons'), {recursive: true});
+// The brand kit's logo and icon files: the header logo and the favicon.
+cpSync(join(repo, 'app/static/brand'), join(www, 'static/brand'), {recursive: true});
 // The constellation figures behind a sign. The page asks for them by sign name
 // from script, so the check below cannot see a missing one.
 cpSync(join(repo, 'app/static/plates'), join(www, 'static/plates'), {recursive: true});
@@ -32,7 +34,7 @@ writeFileSync(join(www, 'native-bridge.js'), readFileSync(join(here, 'bridge.js'
 
 // A file the page asks for from its own origin and the bundle lacks would fail
 // silently on a phone, so it fails here instead.
-for (const [, path] of page.matchAll(/<(?:link|script)\b[^>]*?(?:href|src)="(\/[^"/][^"]*)"/g)) {
+for (const [, path] of page.matchAll(/<(?:link|script|img)\b[^>]*?(?:href|src)="(\/[^"/][^"]*)"/g)) {
   if (!existsSync(join(www, path.split('?')[0]))) throw new Error(`index.html needs ${path}; add it to build-www.mjs`);
 }
 console.log(`www built for ${api}`);

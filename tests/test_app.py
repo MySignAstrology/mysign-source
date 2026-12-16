@@ -7,6 +7,7 @@ and that deletion actually deletes.
 """
 import json
 import os
+import pathlib
 import re
 import tempfile
 
@@ -1739,3 +1740,12 @@ def test_the_batch_works_behind_the_edge_check(c, monkeypatch):
     out = c.get("/api/batch", params=[("u", "/api/circles"), ("u", "/api/connections")],
                 headers={"x-origin-auth": "t0ken"}).json()
     assert {x["status"] for x in out.values()} == {200}
+
+
+def test_page_knows_what_the_batch_answers():
+    """The page sends a batch only what /api/batch answers, and everything else
+    at once on its own: the two lists must stay the same."""
+    page = (pathlib.Path(server.__file__).parent / "static" / "index.html").read_text()
+    m = re.search(r"const BATCH_OK = new Set\(\[(.*?)\]\)", page, re.S)
+    assert m, "BATCH_OK is gone from index.html"
+    assert set(re.findall(r"'(/api/[^']+)'", m.group(1))) == set(server.BATCHABLE)

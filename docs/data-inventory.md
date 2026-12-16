@@ -124,7 +124,9 @@ check-in, four messages, one connection, one rollover. **Note that
 | `thread_shards` | ordered list of shard keys | low | ~25 B per shard | none | via `thread` | yes |
 | `thread-{YYYY-MM}[.n]` | messages `{id, role, text, at, band, tier, tools, chips}` incl. crisis messages | **highest: the conversation** | ~600 B per exchange (user + reply). New shard at 150 KB or month end | none | yes, as `thread` (every shard) | yes |
 | `thread`, `thread_months` | legacy pre-shard layout, migrated on first touch | as above | — | none | — | yes |
-| `checkin-{date}` | mood 1–10, text ≤500 chars, time | **mood** | 60–600 B per check-in day | none | yes | yes |
+| `checkin-{date}` | mood 1–10, text ≤500 chars, time; optional energy, ≤3 feeling words, ≤6 tags (incl. "period" **only if she opted in**), `helped` ≤200 chars; `red`, `reflected` flags | **mood; cycle data if opted in (health data)** | 60–900 B per check-in day | none | yes | yes |
+| `mood-notes` | ≤30 notes to herself: date, mood, text ≤500, given-on date | **high** (her words) | ≤20 KB | none | `other` | yes |
+| `checkins-{date}`, `freereply-*`, `linereact-{date}`, `redreplies-*` | counters and flags | none | tiny | 2–3 days | excluded | yes |
 | `episodes` | one per active day: date, mood, summary, `her_words` (verbatim quotes), people, topics, decision, safety tier, sky_state | **high**: AI-written memory, quotes, third-party names, crisis tier | ~0.9–1.5 KB per active day, **one item, unbounded** | none | yes | yes |
 | `loops` | ≤30 things she said were coming: `what`, `when`, suggested `ask`, kind, said_on, days raised, status. Written by memory extraction, never from a red-tier day | **high** (her plans, third-party names) | ~250 B each, capped at 30 | none | `other` | yes |
 | `patterns` | verified patterns (claim, support, p-value) | medium | <5 KB, overwritten weekly | none | yes | yes |

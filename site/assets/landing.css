@@ -25,14 +25,14 @@
   --ink-2:#C9C2AE;
   --ink-3:#A39D88;
   --ink-4:#6F6A5C;
-  --rule:rgba(200,162,74,.2);
-  --rule-2:rgba(200,162,74,.36);
+  --rule:rgba(210,174,88,.2);
+  --rule-2:rgba(210,174,88,.36);
   --rule-soft:rgba(239,230,210,.09);
   --accent:#F0745C;        /* coral */
   --brass:#D2AE58;
   --brass-hi:#EFC97E;
   --aura:rgba(64,78,170,.26);
-  --display:'Bodoni Moda','Instrument Serif',Georgia,serif;  /* headlines (brand: Bodoni Moda 500) */
+  --display:'Bodoni Moda',Georgia,serif;  /* headlines (brand: Bodoni Moda 500) */
   --sans:'Geist','Helvetica Neue',Arial,sans-serif;
   --mono:'DM Mono',ui-monospace,Menlo,monospace;
   --ease:cubic-bezier(.2,.8,.2,1);
@@ -43,7 +43,7 @@
 html,body{min-height:100%}
 body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.55;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none}
-::selection{background:var(--accent);color:#14101A}
+::selection{background:#D2AE58;color:#090B17}
 a{color:var(--ink-2);text-underline-offset:.2em}
 a:hover{color:var(--ink)}
 :focus-visible{outline:2px solid var(--brass-hi);outline-offset:3px;border-radius:6px}
@@ -60,8 +60,8 @@ a:hover{color:var(--ink)}
 .room .stars circle:nth-child(3n+1){animation-delay:-4s;animation-duration:7s}
 .room::before{content:"";position:absolute;inset:-20%;
   background:radial-gradient(32% 28% at 18% 12%,var(--aura),transparent 70%),
-             radial-gradient(30% 30% at 78% 52%,rgba(240,116,92,.07),transparent 70%),
-             radial-gradient(26% 24% at 70% 18%,rgba(200,162,74,.08),transparent 70%)}
+             radial-gradient(30% 30% at 78% 52%,rgba(210,174,88,.05),transparent 70%),
+             radial-gradient(26% 24% at 70% 18%,rgba(210,174,88,.08),transparent 70%)}
 .room::after{content:"";position:absolute;inset:0;opacity:.045;mix-blend-mode:overlay;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 
@@ -78,14 +78,14 @@ a:hover{color:var(--ink)}
 .signin:hover{color:var(--ink)}
 .pill-link{font-size:15px;font-weight:500;color:var(--ink);text-decoration:none;padding:10px 20px;min-height:44px;display:inline-flex;align-items:center;
   border:1px solid var(--rule-2);border-radius:999px;transition:background .2s,border-color .2s}
-.pill-link:hover{background:rgba(200,162,74,.1);border-color:var(--brass);color:var(--ink)}
+.pill-link:hover{background:rgba(210,174,88,.1);border-color:var(--brass);color:var(--ink)}
 
 /* ---------- hero ---------- */
 main{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:56px;padding-top:16px;padding-bottom:56px}
 .copy{flex:1 1 480px;min-width:0;max-width:600px;display:flex;flex-direction:column;gap:28px}
 .badge{display:inline-flex;align-self:flex-start;align-items:center;gap:10px;padding:8px 14px;border:1px solid var(--rule);border-radius:999px;
   font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
-.badge i{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.badge i{width:6px;height:6px;border-radius:50%;background:#D2AE58;box-shadow:none}
 h1{margin:0;font-family:var(--display);font-weight:500;font-size:clamp(46px,5.2vw,76px);line-height:1.02;letter-spacing:-.02em;text-wrap:balance;font-optical-sizing:auto}
 h1 em{font-style:italic;color:var(--brass-hi);padding-right:.05em}
 .lede{margin:0;font-size:19px;line-height:1.55;color:var(--ink-2);max-width:500px;text-wrap:pretty}
@@ -116,7 +116,7 @@ h1 em{font-style:italic;color:var(--brass-hi);padding-right:.05em}
 .orbit-rev{animation:spin 140s linear infinite reverse;transform-origin:50% 50%}
 .phones{position:relative;width:300px;height:620px}
 .phone{position:absolute;inset:0;margin:0;border-radius:48px;background:var(--device);border:1px solid var(--rule-2);padding:10px;
-  box-shadow:0 40px 120px rgba(200,162,74,.14),0 0 0 6px rgba(9,11,23,.6)}
+  box-shadow:0 40px 120px rgba(210,174,88,.14),0 0 0 6px rgba(9,11,23,.6)}
 .phone img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;border-radius:39px}
 .phone.front{translate:56px 0}
 .phone.back{translate:-118px 34px;rotate:-7deg;scale:.9;filter:brightness(.62) saturate(.9);box-shadow:0 30px 80px rgba(0,0,0,.6)}
@@ -182,3 +182,12 @@ footer .fine{flex-basis:100%;margin:0;font-size:12px;color:var(--ink-4);max-widt
   .store{padding:8px 10px;gap:7px}
   .store strong{font-size:15px}
 }
+
+/* ---------- brand kit (2026-12-15) ---------- */
+/* the one main button per layout is coral, with navy Geist SemiBold text */
+.store.primary{background:#F0745C;border-color:#F0745C;color:#090B17}
+.store.primary:hover{background:#F0745C;color:#090B17;box-shadow:0 0 0 2px rgba(240,116,92,.35)}
+/* nothing under 12px */
+.store small{font-size:12px}
+@media (max-width:640px){.badge{font-size:12px}.store small{font-size:12px}}
+footer .fine{font-size:12px}

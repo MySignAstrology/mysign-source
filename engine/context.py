@@ -17,6 +17,7 @@ from engine import (
     crisis,
     ephemeris,
     personal,
+    readers,
     retrieval,
     tradition,
     voice,
@@ -233,7 +234,7 @@ def rhythm_lines(user_id, today):
 
 def build(user_id, natal_chart, sky, checkin, today=None, tier="green",
           surface="chat", message="", session=None, news=None, voice_name=None,
-          episode=None, channel="text"):
+          episode=None, channel="text", reader=None):
     """surface: 'push' gets the top 3 aspects, 'chat' gets 6 — the model needs
     more of the chart to answer a question than to write one notification.
 
@@ -273,6 +274,8 @@ def build(user_id, natal_chart, sky, checkin, today=None, tier="green",
     if channel == "voice":
         # Same answer, said out loud: see "When she asks out loud" in the prompt.
         L.append("CHANNEL: voice (she asked out loud; your reply will be read aloud to her)")
+        if readers.manner(reader):
+            L.append(f"READER: {readers.manner(reader)}")
     if episode:
         L.append(f"SAFETY: flagged red at {episode.get('last_red')} "
                  f"({episode.get('kind', 'self_harm')}). Check in plainly; no astrology "
@@ -381,12 +384,20 @@ def build(user_id, natal_chart, sky, checkin, today=None, tier="green",
                  + f" — {c['overall']}/100 {c['band']}"
                  f" · spark {d['spark']} ease {d['ease']} staying {d['staying']}"
                  f" · checked {c['checked_at'][:10]}")
+    # A crisis day is never offered back as a memory or a callback; the
+    # episode and SAFETY lines carry what is needed while it matters. Her
+    # words go in quoted, like the check-in line, so a newline in them can't
+    # open a line of ours.
     for e in recent:
-        words = f" — \"{e['her_words'][0]}\"" if e.get("her_words") else ""
-        L.append(f"  {e['date']} · mood {e.get('mood','—')} · {e['summary']}{words}")
+        if e.get("tier") == "red":
+            continue
+        words = f" — {quoted(e['her_words'][0])}" if e.get("her_words") else ""
+        L.append(f"  {e['date']} · mood {e.get('mood','—')} · {quoted(e['summary'], 160)}{words}")
     for e in pulled:
-        words = f" — \"{e['her_words'][0]}\"" if e.get("her_words") else ""
-        L.append(f"  {e['date']} · mood {e.get('mood','—')} · {e['summary']}{words}   [pulled]")
+        if e.get("tier") == "red":
+            continue
+        words = f" — {quoted(e['her_words'][0])}" if e.get("her_words") else ""
+        L.append(f"  {e['date']} · mood {e.get('mood','—')} · {quoted(e['summary'], 160)}{words}   [pulled]")
     # Only what re-verifies today, in code's words: the stored claim is the
     # proposer's free text ("You usually crash 4 of 5 Mondays."), never
     # checked against the rule or the condition, and a stale or uncounted

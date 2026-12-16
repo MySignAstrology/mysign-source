@@ -104,3 +104,16 @@ def _page_slot(uid, kind, figurative, now):
     if incr(uid, f"redpage-{rank}-{window}", "n", limit=1, ttl=ttl) is None:
         return None
     return severity(kind, figurative)
+
+
+
+def red_on_or_after(uid, day, tz):
+    """Was there a red message on or after this local calendar day? The 24h
+    episode window misses "the morning after": a red at 07:00 had closed by
+    the next 07:30 push."""
+    import datetime as _dt
+    ep = load(uid, KEY, None) or {}
+    ts = ep.get("last_red_ts")
+    if not ts:
+        return False
+    return _dt.datetime.fromtimestamp(ts, tz).date() >= day

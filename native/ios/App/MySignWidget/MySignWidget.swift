@@ -152,13 +152,45 @@ struct Provider: TimelineProvider {
 // ----------------------------------------------------------------- the look
 
 enum Palette {
+    // The brand kit (2026-12-15): navy ground, parchment text, gold for
+    // labels, lines and icons. Coral is the app's one button, so not here.
     static let ground = Color(red: 9 / 255, green: 11 / 255, blue: 23 / 255)
     static let ink = Color(red: 239 / 255, green: 230 / 255, blue: 210 / 255)
     static let ink2 = Color(red: 201 / 255, green: 194 / 255, blue: 174 / 255)
-    static let gold = Color(red: 230 / 255, green: 207 / 255, blue: 168 / 255)
-    static let accent = Color(red: 240 / 255, green: 116 / 255, blue: 92 / 255)
-    static let sky = LinearGradient(colors: [Color(red: 26 / 255, green: 31 / 255, blue: 66 / 255), ground],
-                                    startPoint: .topLeading, endPoint: .bottomTrailing)
+    static let gold = Color(red: 210 / 255, green: 174 / 255, blue: 88 / 255)
+    static let goldLight = Color(red: 239 / 255, green: 201 / 255, blue: 126 / 255)
+    static let sky = ground
+}
+
+/// The kit's icon (logo/my-sign-icon.svg): the four-point star and its glint,
+/// drawn from the same paths in a 120-unit box. Under 120px the kit uses the
+/// icon on its own, never the name typed out.
+struct KitIcon: View {
+    var size: CGFloat = 16
+    var body: some View {
+        Canvas { ctx, box in
+            let k = box.width / 120
+            func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * k, y: y * k) }
+            var star = Path()
+            star.move(to: p(60, 3))
+            star.addCurve(to: p(109, 60), control1: p(61.27, 52.02), control2: p(66.86, 58.52))
+            star.addCurve(to: p(60, 117), control1: p(66.86, 61.48), control2: p(61.27, 67.98))
+            star.addCurve(to: p(11, 60), control1: p(58.73, 67.98), control2: p(53.14, 61.48))
+            star.addCurve(to: p(60, 3), control1: p(53.14, 58.52), control2: p(58.73, 52.02))
+            star.closeSubpath()
+            var glint = Path()
+            glint.move(to: p(97, 10))
+            glint.addCurve(to: p(112.5, 27), control1: p(97.4, 24.62), control2: p(99.17, 26.56))
+            glint.addCurve(to: p(97, 44), control1: p(99.17, 27.44), control2: p(97.4, 29.38))
+            glint.addCurve(to: p(81.5, 27), control1: p(96.6, 29.38), control2: p(94.83, 27.44))
+            glint.addCurve(to: p(97, 10), control1: p(94.83, 26.56), control2: p(96.6, 24.62))
+            glint.closeSubpath()
+            ctx.fill(star, with: .color(Palette.gold))
+            ctx.fill(glint, with: .color(Palette.goldLight.opacity(0.9)))
+        }
+        .frame(width: size, height: size)
+        .accessibilityLabel("My Sign")
+    }
 }
 
 /// "mysign://open?to=/app?p=…": the app's scene delegate hands the path to the
@@ -191,7 +223,7 @@ struct Score: View {
                 .font(.system(size: size, weight: .regular, design: .serif))
                 .foregroundColor(Palette.gold)
                 .minimumScaleFactor(0.6)
-            Text("your day").font(.caption2).foregroundColor(Palette.ink2)
+            Text("your day").font(.caption).foregroundColor(Palette.ink2)
         }
     }
 }
@@ -200,7 +232,7 @@ struct Message: View {
     let state: DayState
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("My Sign").font(.system(.caption, design: .serif)).foregroundColor(Palette.ink2)
+            KitIcon()
             Text(state == .signedOut ? "Open My Sign to see your day here." : "Your day will show here soon.")
                 .font(.footnote).foregroundColor(Palette.ink)
         }
@@ -213,12 +245,12 @@ struct SmallView: View {
     var body: some View {
         if let day = entry.day {
             VStack(alignment: .leading, spacing: 0) {
-                Text("My Sign").font(.system(.caption, design: .serif)).foregroundColor(Palette.ink2)
+                KitIcon()
                 Spacer(minLength: 2)
                 Score(day: day)
                 Spacer(minLength: 2)
                 if let moon = day.moon_sign {
-                    Text("☽ Moon in \(moon)").font(.caption2).foregroundColor(Palette.ink).lineLimit(1)
+                    Text("☽ Moon in \(moon)").font(.caption).foregroundColor(Palette.ink).lineLimit(1)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -235,12 +267,12 @@ struct MediumView: View {
         if let day = entry.day {
             HStack(alignment: .top, spacing: 14) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("My Sign").font(.system(.caption, design: .serif)).foregroundColor(Palette.ink2)
+                    KitIcon()
                     Spacer(minLength: 2)
                     Score(day: day, size: 40)
                     Spacer(minLength: 2)
                     if let moon = day.moon_sign {
-                        Text("☽ \(moon)").font(.caption2).foregroundColor(Palette.ink).lineLimit(1)
+                        Text("☽ \(moon)").font(.caption).foregroundColor(Palette.ink).lineLimit(1)
                     }
                 }
                 .frame(width: 78, alignment: .leading)
@@ -257,7 +289,7 @@ struct MediumView: View {
                                 Text(p.name).fontWeight(.semibold).lineLimit(1)
                                 Text(whole(p.score)).foregroundColor(Palette.gold)
                                 if let d = p.delta.map({ Int($0.rounded()) }), d != 0 {
-                                    Text(d > 0 ? "↑\(d)" : "↓\(-d)").foregroundColor(d > 0 ? Palette.gold : Palette.accent)
+                                    Text(d > 0 ? "↑\(d)" : "↓\(-d)").foregroundColor(d > 0 ? Palette.gold : Palette.ink2)
                                 }
                                 if let lasts = p.lasts {
                                     Text("· \(lasts)").foregroundColor(Palette.ink2).lineLimit(1)

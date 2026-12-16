@@ -79,6 +79,9 @@ WORDS = {w: (q, m) for q, ws in FEELINGS.items() for w, m in ws}
 
 TAGS = ["sleep", "work", "school", "love", "friends", "family", "body", "money",
         "alone time", "outdoors", "creating", "phone", "period"]
+# Health data under GDPR and Washington's My Health My Data Act: offered only
+# to someone who has turned it on in Settings, and removed when she turns it off.
+HEALTH_TAGS = {"period"}
 
 MAX_FEELINGS = 3
 MAX_TAGS = 6
@@ -186,8 +189,13 @@ def summary(rows: list[tuple[str, dict]], today: dt.date) -> dict:
     rows: [(iso date, check-in record)], any order. Everything shown on the
     Mood tab, computed here so it can be tested without a browser.
     """
-    days = sorted(((d, r) for d, r in rows if isinstance(r, dict) and r.get("mood")),
-                  key=lambda x: x[0])
+    def _num(r):
+        try:
+            return {**r, "mood": int(float(r["mood"]))}     # legacy "3" or 3.0
+        except (TypeError, ValueError, KeyError):
+            return None
+    days = sorted(((d, n) for d, r in rows if isinstance(r, dict) and r.get("mood")
+                   and (n := _num(r))), key=lambda x: x[0])
     by_date = dict(days)
 
     def window(start, n):

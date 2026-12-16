@@ -167,24 +167,24 @@ def shell(title, description, path, image, body, ld, track):
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#090B17">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="mySign">
+<meta property="og:site_name" content="My Sign">
 <meta property="og:url" content="{BASE}{path}">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(description)}">
 <meta property="og:image" content="{BASE}{image}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/fonts/fonts.css?v=2">
+<link rel="stylesheet" href="/fonts/fonts.css?v=3">
 <link rel="stylesheet" href="/brand.css?v=6">
 <style>{STYLE}</style>
-<link rel="stylesheet" href="/static/tonight.css?v=10">
-<link rel="stylesheet" href="/static/web.css?v=5">
+<link rel="stylesheet" href="/static/tonight.css?v=11">
+<link rel="stylesheet" href="/static/web.css?v=6">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 </head>
 <body data-gift-guide="{esc(track)}">
 <div class="sky" aria-hidden="true"><div class="milky"></div><div class="twinkle"></div><i class="meteor"></i></div>
 <div class="wrap">
 <header class="g-top">
-  <a class="home" href="/" aria-label="My Sign, home"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="36" fill="none" stroke="#A9C8F0" stroke-width="5"/><path d="M60 28C61.1 54.5 65.5 58.9 92 60C65.5 61.1 61.1 65.5 60 92C58.9 65.5 54.5 61.1 28 60C54.5 58.9 58.9 54.5 60 28Z" fill="#F6E8CC"/><circle cx="85.5" cy="34.5" r="9" fill="#F2B27A"/><circle cx="34.5" cy="85.5" r="6.5" fill="#A9C8F0"/></svg>My Sign</a>
+  <a class="home" href="/" aria-label="My Sign, home"><img class="kit-logo" src="/static/brand/my-sign-logo.svg" alt="My Sign" width="133" height="44"></a>
   <nav aria-label="Main"><a href="/gifts">All signs</a> &nbsp; <a href="/shop">Shop</a></nav>
 </header>
 <main>
@@ -192,7 +192,8 @@ def shell(title, description, path, image, body, ld, track):
 </main>
 <footer>
   <nav aria-label="Footer"><a href="/shop">Shop</a><a href="/refunds">Refunds</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/cookies">Cookies</a></nav>
-  <p>© 2026 XII Studios LLC. Prices and stock are confirmed at checkout on Shopify. Astrology here is for fun and reflection.</p>
+  <p>© 2026 XII Studios LLC. Prices and stock are confirmed at checkout on Shopify.</p>
+<p class="kit-disclaimer">My Sign is for reflection and entertainment. It is not medical, legal, financial or psychological advice, and it is not a crisis service.</p>
 </footer>
 </div>
 <script src="/consent.js?v=2" defer></script>
@@ -213,7 +214,7 @@ def sign_page(sign, cards):
   <span class="buy"><b>{'from ' if c['more'] else ''}{money(c['price'])}</b><span>See it →</span></span></span>
 </a></li>""" for c in cards)
     others = "\n".join(f'<li><a href="/gifts/{k}">{v["name"]}</a></li>' for k, v in SIGNS.items() if k != sign)
-    title = f"Gifts for {for_a(s['name'])}: {len(cards)} picks from {money(low)} | mySign"
+    title = f"Gifts for {for_a(s['name'])}: {len(cards)} picks from {money(low)} | My Sign"
     desc = (f"Zodiac gifts for {for_a(s['name'])} ({s['dates']}) from independent US makers, starting at {money(low)}. "
             f"Each one comes in {s['name']}, ready to give.")
     body = f"""<p class="eyebrow">{s['glyph']}&#xFE0E; {s['dates']} · {s['element']} sign, ruled by {s['ruler']}</p>
@@ -242,7 +243,7 @@ def hub_page(low):
     month_opts = "".join(f'<option value="{i + 1}">{m}</option>' for i, m in enumerate(months))
     day_opts = "".join(f'<option value="{d}">{d}</option>' for d in range(1, 32))
     starts = json.dumps([[v["start"][0], v["start"][1], k] for k, v in SIGNS.items()])
-    title = "Zodiac gifts by sign, from independent makers | mySign"
+    title = "Zodiac gifts by sign, from independent makers | My Sign"
     desc = f"Find a gift by star sign. Jewelry, candles, perfume oils and ritual kits for all 12 signs from independent US makers, from {money(low)}."
     body = f"""<p class="eyebrow">Gift guide</p>
 <h1>Zodiac gifts by sign</h1>

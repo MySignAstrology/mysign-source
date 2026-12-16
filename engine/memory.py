@@ -218,18 +218,19 @@ def extract_day(user_id, date, checkin, transcript, sky_state):
         # What she tagged the day as being about, for the pattern verifier.
         "tags": checkin.get("tags") or [],
         "summary": e.summary,
-        "her_words": e.her_words,
+        # A crisis day keeps no quotes: they would come back as callbacks.
+        "her_words": [] if checkin.get("red") else e.her_words,
         "people": e.people,
         "topics": e.topics,
         "decision": e.decision,
-        "tier": e.tier,
+        "tier": "red" if checkin.get("red") else e.tier,
         "sky_state": sky_state,          # what the sky looked like, for pattern matching later
         "person_ids": person_ids(user_id, e.people),
     }
     learn_people(user_id, e.people)
     upsert_episode(user_id, episode)
     resolve_loops(user_id, e.resolved or [], date)
-    if e.tier != "red":
+    if e.tier != "red" and not checkin.get("red"):
         add_loops(user_id, date, [c.model_dump() for c in e.coming_up[:4]])
     return episode
 
@@ -486,7 +487,12 @@ def extract_day_heuristic(user_id, date, checkin, transcript, sky_state):
         if re.search(rf"\b{re.escape(known['name'].lower())}\b", low):
             people.add(known["name"])
     people = sorted(people)
+    red = bool(checkin.get("red"))
     summary = (checkin.get("text") or (lines[0] if lines else "")).strip()[:140] or "no notes"
+    if red:
+        # Neutral, and nothing of hers kept verbatim: the crisis reply and the
+        # episode carry what matters, and a quote would come back later.
+        summary = "A hard day. She reached out and was given support."
     # Don't keep a quote that just restates the summary — on a day where the only
     # thing she wrote was the check-in, those are the same sentence.
     quotes = [line for line in sorted((line for line in lines if 12 <= len(line) <= 160),
@@ -498,11 +504,11 @@ def extract_day_heuristic(user_id, date, checkin, transcript, sky_state):
         "mood": checkin.get("mood"),
         "tags": checkin.get("tags") or [],
         "summary": summary,
-        "her_words": quotes,
+        "her_words": [] if red else quotes,
         "people": people,
         "topics": topics,
         "decision": None,
-        "tier": "green",
+        "tier": "red" if red else "green",
         "sky_state": sky_state,
         "extraction": "heuristic",
         "person_ids": person_ids(user_id, people),
@@ -515,7 +521,8 @@ def extract_day_heuristic(user_id, date, checkin, transcript, sky_state):
              if loop.get("status") == "open" and date in loop.get("raised", [])]
     resolve_loops(user_id, [loop["id"] for loop in asked
                             if any(raised_in(line, [loop]) for line in lines)], date)
-    add_loops(user_id, date, loops_heuristic(lines, date))
+    if not red:
+        add_loops(user_id, date, loops_heuristic(lines, date))
     return episode
 
 
@@ -659,9 +666,11 @@ def _condition_holds(cond, ep, by_date=None):
 
 def _outcome_holds(kind, value, ep):
     if kind in ("mood_below", "mood_above"):
-        if ep.get("mood") is None:
+        try:
+            m = float(ep.get("mood"))                # a legacy "3" is still a 3
+        except (TypeError, ValueError):
             return None                              # abstain, don't count as a miss
-        m, v = ep["mood"], float(value)
+        v = float(value)
         return m < v if kind == "mood_below" else m > v
     if kind == "topic_present":
         return value.lower() in [t.lower() for t in ep.get("topics", [])]
@@ -701,10 +710,15 @@ def verify(user_id, proposal, min_support=3, min_lift=1.5, alpha=0.05, n_tests=1
     if tagged:
         # Against the days she was tagging, not every day she ever logged: a
         # base full of untagged or pre-tag days says nothing about a tag.
-        def _tagged(e):
-            prev = (dt.date.fromisoformat(e["date"]) - dt.timedelta(days=1)).isoformat()
-            return bool(e.get("tags") or (by_date.get(prev) or {}).get("tags"))
-        eps = [e for e in eps if _tagged(e)]
+        # Each kind against its own days: a same-day tag against days she
+        # tagged; "the day after" against days that followed a tagged day.
+        # Mixing them let untagged good days after tagged bad ones pass.
+        def _prev(e):
+            return (dt.date.fromisoformat(e["date"]) - dt.timedelta(days=1)).isoformat()
+        if proposal.condition.kind == "tag":
+            eps = [e for e in eps if e.get("tags")]
+        else:
+            eps = [e for e in eps if (by_date.get(_prev(e)) or {}).get("tags")]
     hit = tot = base_hit = base_tot = 0
     for ep in eps:
         o = _outcome_holds(proposal.outcome_kind, proposal.outcome_value, ep)
@@ -782,7 +796,10 @@ def fires_today(user_id, sky_state, ep_stub):
         by_date[k] = {"tags": (load(user_id, f"checkin-{k}", None) or {}).get("tags") or []}
     today_tags = (load(user_id, f"checkin-{ep_stub['date']}", None) or {}).get("tags") or []
     for p in load(user_id, "patterns", []):
-        cond = Condition(**p["condition"])
+        try:
+            cond = Condition(**p["condition"])
+        except Exception:
+            continue                             # a legacy or malformed pattern never 500s chat
         if _condition_holds(cond, {"date": ep_stub["date"], "sky_state": sky_state,
                                    "tags": today_tags}, by_date):
             out.append(p)

@@ -103,7 +103,9 @@ def test_nothing_about_either_person_is_stored(c, tmp_path, monkeypatch):
     monkeypatch.setattr(store, "incr", lambda *a, **k: calls.append(a) or real(*a, **k))
     assert c.post("/api/vs", json=BODY).status_code == 200
     assert seen == []
-    assert [a[0] for a in calls] == ["_study"] and A not in str(calls)
+    # The per-network share for the count holds a keyed network hash, nothing
+    # about either person.
+    assert [a[0] for a in calls if a[0] != "_ratelimit"] == ["_study"] and A not in str(calls)
 
 
 @pytest.mark.parametrize("field", ["date_a", "date_b"])

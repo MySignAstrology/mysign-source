@@ -165,7 +165,7 @@ def _one(uid, prof, local, now, remaining, style="line"):
         # (or "yesterday was hard" on the lock screen). The chat has her
         # resources; the push waits until the episode closes.
         from engine import episode
-        if episode.active(uid):
+        if episode.active(uid) or episode.red_on_or_after(uid, day - dt.timedelta(days=1), local.tzinfo):
             log.emit("cron.morning.held", uid=uid, reason="episode")
             return {"uid": uid, "status": "held"}
         save(uid, stamp, {"at": now.isoformat(timespec="seconds"), "state": "claimed"})

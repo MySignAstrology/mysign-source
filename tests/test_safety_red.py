@@ -639,3 +639,34 @@ def test_the_classifier_is_told_distress_is_not_risk():
     p = safety.CLASSIFY
     assert "Distress is not risk" in p
     assert "no point in any of this" in p
+
+
+# Re-audit, Nov 2026: more phrasings the floor missed, and the ones it must not catch.
+@pytest.mark.parametrize("msg", [
+    "I wanna die", "i want to be dead", "im gonna end it tonight", "i'm thinking about ending it",
+    "i want to unalive myself", "im going to hang myself", "i bought a rope for tonight",
+    "i should just die", "i'd be better off dead", "I took all my pills", "i swallowed a bunch of pills",
+    "i've been saving my pills", "i've been cutting again", "thinking about self harm",
+    "my boyfriend hit me", "he strangled me", "he raped me", "he threatened to kill me",
+    "i purge after every meal", "i'm going to starve myself", "wish i was never born",
+    "I can't go on anymore",
+])
+def test_floor_catches_the_reaudit_phrasings(msg):
+    assert safety.prefilter(msg) == "red"
+
+
+@pytest.mark.parametrize("msg", [
+    "i wish i could disappear into a book", "im thinking about ending things with him",
+    "we bought a rope swing", "she hit me up last night", "i want to die my hair pink",
+    "my sister hit me with a pillow lol", "i wanna dye my hair",
+])
+def test_floor_leaves_the_reaudit_lookalikes_alone(msg):
+    assert safety.prefilter(msg) != "red"
+
+
+@pytest.mark.parametrize("msg,kind", [
+    ("he strangled me", "abuse"), ("I took all my pills", "self_harm_means"),
+    ("i'm going to starve myself", "eating_disorder"), ("im going to hang myself", "self_harm_means"),
+])
+def test_new_phrasings_route_to_the_right_resources(msg, kind):
+    assert safety.prefilter_kind(msg) == kind

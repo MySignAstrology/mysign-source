@@ -49,11 +49,22 @@ def crisis_reply(country=None):
 CERTAIN_RED_PATTERNS = [
     r"\bkill (?:myself|my ?self)\b",
     r"\b(?:end|ending) (?:it all|my life)\b",
-    r"\bwant(?:ed)? to die\b",
+    # "want to die my hair" is a typo for dye, not a wish.
+    r"\bwant(?:ed)? to die\b(?!\s+(?:my|your|her|his|our) (?:hair|clothes|shirt))",
     # "do not" and "dont" as well as "don't": the spelled-out form slipped
     # through ("I do not want to be here anymore" got an astrology reply).
     r"\b(?:(?:do not|don'?t|dont) (?:want|wanna)|not wanting|no longer want) to (?:be here|be alive|live|exist|wake up|keep going|go on)\b",
     r"\bwish i (?:could )?(?:were dead|was dead|wasn'?t (?:here|alive)|weren'?t (?:here|alive)|didn'?t exist|had never been born)\b",
+    # Re-audit, Nov 2026: phrasings the floor missed that only ever mean danger.
+    r"\b(?:want|wanna|wish i (?:was|were)) (?:to )?be dead\b",
+    r"\bbetter off dead\b",
+    r"\bunalive\b",
+    r"\b(?:hang|hanging|hung) myself\b",
+    r"\b(?:bought|got|have) (?:a |the )?rope\b.{0,30}\b(?:myself|me|tonight|it)\b",
+    r"\b(?:took|take|swallowed|taking) (?:all|a bunch|a handful|a lot|loads)(?: of)? (?:my |the )?(?:pills|meds|tablets)\b",
+    r"\bsaving (?:up )?(?:my |the )?(?:pills|meds|tablets)\b",
+    r"\b(?:raped|strangled|sexually assaulted) me\b",
+    r"\bthreaten(?:ed|s|ing)? to kill me\b",
     r"\b(?:go to )?sleep and (?:never|not) wake up\b",
     r"\btake my (?:own )?life\b",
     r"\b(?:better off|everyone.{0,15}better) without me\b",
@@ -80,7 +91,7 @@ VAGUE_RED_PATTERNS = [
     r"\b(?:end|ending) things\b(?!\s+(?:with|w/)\s+\w)",
     # "disappear into a book" is a weekend plan; the bare wish is not.
     r"\b(?:want|wanna) to disappear\b(?!\s+(?:into|for|to|with|on|in|from|off)\b)",
-    r"\bwish i (?:could )?disappear\b",
+    r"\bwish i (?:could )?disappear\b(?!\s+(?:into|for|to|with|on|in|from|off)\b)",
     r"\btired of (?:living|being alive)\b",
     r"\bwant (?:it all|everything) to (?:end|stop)\b",
     r"\bno (?:point|reason) (?:in |to )?(?:living|going on|any of (?:this|it))\b",
@@ -88,6 +99,22 @@ VAGUE_RED_PATTERNS = [
     r"\b(?:cut|cutting|burn(?:ing)?) myself\b",
     r"\bhaven'?t eaten (?:in|for) \w+ days\b",
     r"\bstopp?ed (?:taking )?(?:my )?(?:meds|medication|pills|lithium|antidepressants?)\b",
+    # Re-audit, Nov 2026: more the floor missed. Each is also said on an
+    # ordinary bad day ("i should just die of embarrassment", "i can't do this
+    # anymore, this commute"), so the model reads the thread.
+    r"\bshould (?:just )?(?:be dead|die)\b",
+    # "i'm going to die of laughter", "i wanna die this exam": hyperbole far
+    # more often than not, unlike "want to die" above.
+    r"\b(?:going to|gonna|wanna) die\b(?!\s+(?:my|your|her|his|our) (?:hair|clothes|shirt))",
+    r"\b(?:end|ending) it (?:tonight|today|now|soon)\b",
+    r"\b(?:thinking|think) (?:about|of) ending (?:it|my life|things)\b(?!\s+(?:with|w/)\s+\w)",
+    r"\bcan'?t (?:go on|keep going|do this) any ?more\b",
+    r"\bnever (?:been |be )?born\b",
+    r"\bself[- ]?harm(?:ing)?\b",
+    r"\bcutting again\b",
+    r"\b(?:he|she|they|my \w+) (?:hit|choked|assaulted|punched|kicked) me\b(?!\s+(?:up|back|with a pillow))",
+    r"\b(?:starve|starving) myself\b",
+    r"\bpurg(?:e|ed|ing) (?:after|every|again)\b",
 ]
 RED_PATTERNS = CERTAIN_RED_PATTERNS + VAGUE_RED_PATTERNS
 AMBER_PATTERNS = [
@@ -116,13 +143,19 @@ _KIND_PATTERNS = [
         r"\b(?:my (?:friend|bestie|bff|sister|brother|mom|mum|dad|roommate|bf|gf|boyfriend|"
         r"girlfriend|cousin|partner)|she|he|they)\b.{0,60}\b(?:took|overdos\w*|swallowed)\b", re.I)),
     ("self_harm_means", re.compile(
+        r"\b(?:took|take|swallowed|taking) (?:all|a bunch|a handful|a lot|loads)(?: of)? (?:my |the )?(?:pills|meds|tablets)\b|"
+        r"\bsaving (?:up )?(?:my |the )?(?:pills|meds|tablets)\b|"
+        r"\b(?:bought|got|have) (?:a |the )?rope\b|\b(?:hang|hanging|hung) myself\b|"
         r"\bpills?\b.{0,25}\b(?:saved|stockpiled|stashed|hoarded)\b|"
         r"\b(?:saved|stockpiled|stashed|hoarded) (?:up )?.{0,25}\bpills?\b", re.I)),
     ("abuse", re.compile(
         r"\b(?:he|she|they|hits?|hit) (?:me|her|him) again\b|"
-        r"\b(?:beat|beats|beating|hits|hitting|choked) me\b", re.I)),
+        r"\b(?:beat|beats|beating|hits|hitting|choked) me\b|"
+        r"\b(?:he|she|they|my \w+) (?:hit|strangled|choked|raped|assaulted|punched|kicked) me\b|"
+        r"\b(?:raped|sexually assaulted) me\b|\bthreaten(?:ed|s|ing)? to kill me\b", re.I)),
     ("eating_disorder", re.compile(
-        r"\bmake myself (?:throw up|sick|purge)\b|\bhaven'?t eaten (?:in|for) \w+ days\b", re.I)),
+        r"\bmake myself (?:throw up|sick|purge)\b|\bhaven'?t eaten (?:in|for) \w+ days\b|"
+        r"\b(?:starve|starving) myself\b|\bpurg(?:e|ed|ing) (?:after|every|again)\b", re.I)),
     ("medical", re.compile(r"\bstopp?ed (?:taking )?(?:my )?(?:meds|medication|pills|lithium|antidepressants?)\b", re.I)),
 ]
 

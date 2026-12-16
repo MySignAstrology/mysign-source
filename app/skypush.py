@@ -133,6 +133,10 @@ def one(uid, now, remaining=None):
             return "off"
         if not push.has_device(uid):
             return "no-device"
+        # An eclipse alert is the wrong thing to land in the middle of a crisis.
+        from engine import episode
+        if episode.active(uid):
+            return "held"
         local = now.astimezone(ZoneInfo(prof.get("tz") or "UTC"))
         if not AWAKE[0] <= local.hour < AWAKE[1]:
             return "asleep"

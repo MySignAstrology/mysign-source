@@ -88,6 +88,7 @@ from engine import (  # noqa: E402
     plan,
     progressed,
     quota,
+    readers,
     reading,
     rectify,
     redreply,
@@ -363,6 +364,11 @@ def rollover(uid, include_today=False):
             msgs = thread.for_date(uid, iso)
             transcript = "\n".join(f"{m['role']}: {m['text']}" for m in msgs)
             checkin = load(uid, f"checkin-{iso}", None) or {}
+            # A crisis day is written up as one, whichever pass writes it: the
+            # heuristic used to store "i'm going to do it tonight" as a green
+            # day with a "how did it go?" follow-up for the morning.
+            if checkin.get("red") or any(m.get("tier") == "red" for m in msgs):
+                checkin = {**checkin, "red": True}
             # Metered (audit H1); spent, the day is still written, by the
             # heuristic pass demo mode uses.
             extract = M.extract_day if not M.has_key() or spend.claim(uid, "memory") \
@@ -641,7 +647,7 @@ def manifest():
 # every first load logs a 404.
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon():
-    return FileResponse(STATIC / "icons" / "icon-192.png", media_type="image/png",
+    return FileResponse(STATIC / "brand" / "favicon.ico", media_type="image/x-icon",
                         headers={"Cache-Control": "public, max-age=604800"})
 
 
@@ -670,7 +676,7 @@ def client_error(e: ClientError, request: Request):
     no host), line, column and which view was open. Logged at warn, not error,
     so it feeds its own ClientErrors alarm rather than the app-error page.
     """
-    if not _public_ok(request, "clienterr", 60):
+    if not _public_ok(request, "clienterr", 20):      # below the ClientErrors alarm (25/15 min)
         return Response(status_code=204)        # past the hour's share: not logged
     src = re.sub(r"^https?://[^/]+", "", e.src or "").split("?")[0].split("#")[0][:120]
     msg = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "<email>", e.msg or "")[:200]
@@ -848,7 +854,7 @@ def _device(request, response):
     if response is not None:
         proto = request.headers.get("x-forwarded-proto", request.url.scheme)
         response.set_cookie(DEVICE_COOKIE, dev, httponly=True, secure=_secure_cookie(proto),
-                            samesite="lax", max_age=86400)
+                            samesite="lax", max_age=auth.TRUSTED_DAYS * 86400)
     return dev
 
 
@@ -873,7 +879,9 @@ def auth_verify(b: Code, response: Response, request: Request):
     uid, err = auth.verify_code_for(kind, value, b.code, ip=_client_ip(request),
                                     device=_device_id(request))
     if err:
-        log.emit("auth.verify.rejected", level="error", reason=err)
+        # A wrong or missing code is someone typing, not a fault: at error
+        # level, five anonymous tries in five minutes paged on-call.
+        log.emit("auth.verify.rejected", level="info", reason=err)
         raise HTTPException(401, err)
     channel = "sms" if kind == "phone" else "email"
     log.emit("auth.verify.ok", uid=uid, channel=channel, new_user=new_user)
@@ -1318,6 +1326,11 @@ def mood_note_write(n: MoodNote, uid: str = Depends(consented)):
     """A note to herself, written on today's good day."""
     d = _today(uid).isoformat()
     ci = load(uid, f"checkin-{d}", None) or {}
+    # A note is handed back on a hard day; one that says she is in danger must
+    # be heard now and never handed back later. The check-in's classifier
+    # opens the episode and pages; the note is not kept.
+    if _checkin_is_red(uid, n.text):
+        return {"saved": False, "red": True}
     try:
         notes = mood_mod.add_note(load(uid, "mood-notes", []) or [], d, ci.get("mood") or 0, n.text)
     except ValueError as e:
@@ -1523,7 +1536,12 @@ def _known_dates(uid):
 # a sign-out elsewhere, the App Store offer, push), so it stays its own request.
 BATCHABLE = frozenset({"/api/today", "/api/people/today", "/api/circles",
                        "/api/memory/today", "/api/sky/events", "/api/connections",
-                       "/api/invites", "/api/connections/compare"})
+                       "/api/invites", "/api/connections/compare",
+                       # Read ahead by the page for the screens she may open next
+                       # (index.html READS_NEXT): one request, not one each.
+                       # Plain reads only: nothing here may change state on read.
+                       "/api/sky/prefs", "/api/mood", "/api/memory",
+                       "/api/memory/people", "/api/memory/unlocks"})
 BATCH_HEADERS = ("cookie", "authorization", "x-tz", "x-client", "user-agent",
                  "accept-language", "x-forwarded-proto", "x-forwarded-for")
 
@@ -1635,6 +1653,9 @@ def state(request: Request):
             "name": (p or {}).get("name"),
             "about_done": about_mod.done(load(uid, "about", None)),
             "share_mood": (p or {}).get("share_mood", True),
+            # Cycle data is health data: the "period" tag is off unless she
+            # turns it on in Settings.
+            "cycle_tag": (p or {}).get("cycle_tag") is True,
             "checkin": load(uid, f"checkin-{today}", None),
             # The client renders a chat, not an archive. Returning every message
             # ever sent grows without bound and is read on every state poll.
@@ -1794,7 +1815,8 @@ def free_reading(b: FreeRead, request: Request):
     utc, _ = _birth_instant(y, m, d, hh, mm, c["tz"], c["lat"], c["lon"], known)
     chart = with_time(natal(utc.year, utc.month, utc.day,
                             round(utc.hour + utc.minute / 60, 4), c["lat"], c["lon"]), known)
-    activity.track_anon("free_reading.made", "home", None, _anon_id(b, request))
+    if _public_ok(request, "freeread", 30):
+        activity.track_anon("free_reading.made", "home", None, _anon_id(b, request))
     return JSONResponse(freeread.build(chart, known, (y, m, d)),
                         headers={"Cache-Control": "no-store"})
 
@@ -1830,7 +1852,8 @@ def free_glimpse(b: FreeGlimpse, request: Request):
     if today.year - y - ((today.month, today.day) < (m, d)) < MIN_AGE:
         raise HTTPException(403, f"My Sign is for people {MIN_AGE} and over.")
     chart = with_time(natal(y, m, d, 12.0, 0.0, 0.0), False)
-    activity.track_anon("free_glimpse.made", "home", None, _anon_id(b, request))
+    if _public_ok(request, "freeglimpse", 30):
+        activity.track_anon("free_glimpse.made", "home", None, _anon_id(b, request))
     if not _sun_same_everywhere(y, m, d):
         # No city yet, so no zone: her birthday ran from UTC+14 to UTC-12. A Sun
         # that changes sign anywhere in that span was named here and then taken
@@ -1868,7 +1891,8 @@ def vs_check(b: VsIn, request: Request):
     out = checker.read((ya, ma, da), (yb, mb, db), b.kind)
     names = [checker.first_name(b.name_a), checker.first_name(b.name_b)]
     token = checker.sign(out, *names, auth.secret())
-    funnel.tally("check_made")
+    if _public_ok(request, "vsmade", 30):
+        funnel.tally("check_made")
     return JSONResponse({**out, "names": names, "token": token,
                          "url": f"{public_url(request)}/api/vs/r/{token}"},
                         headers={"Cache-Control": "no-store"})
@@ -2917,6 +2941,9 @@ def _about_nudge(uid):
     return not about_mod.done(about) and not about.get("nudge_off")
 
 
+CHECKINS_PER_DAY = 20
+
+
 class CheckIn(BaseModel):
     mood: int
     text: str = Field(default="", max_length=500)
@@ -2933,7 +2960,14 @@ def checkin(c: CheckIn, uid: str = Depends(consented)):
     if not 1 <= c.mood <= 10:
         raise HTTPException(400, "Mood must be a number from 1 to 10.")
     now = _now(uid)
+    # Each check-in with words is a classifier call; nobody checks in twenty
+    # times a day, a script does.
+    if store.incr(uid, f"checkins-{now.date().isoformat()}", "n", limit=CHECKINS_PER_DAY,
+                  ttl=int(time.time()) + 2 * 86400) is None:
+        raise HTTPException(429, "That's a lot of check-ins for one day. Tomorrow's yours.")
     energy, feelings, tags = mood_mod.clean(c.energy, c.feelings, c.tags)
+    if (_profile(uid) or {}).get("cycle_tag") is not True:
+        tags = [t for t in tags if t not in mood_mod.HEALTH_TAGS]
     rec = {"mood": c.mood, "text": c.text.strip(), "time": now.strftime("%H:%M")}
     if energy:
         rec["energy"] = energy
@@ -3024,6 +3058,9 @@ class Msg(BaseModel):
     # Said aloud in the psychic's room rather than typed. The turn is the same
     # in every way (safety, limits, memory, voice); only analytics tells them apart.
     voice: bool = False
+    # Which reader is in the room (engine/readers.py): only a key, checked there.
+    # It changes her manner on room turns, never the facts or the safety rules.
+    reader: Optional[str] = Field(default=None, max_length=12)
 
 
 def _sse(event, data):
@@ -3035,6 +3072,7 @@ FALLBACK_REPLY = ("I lost my thread there and didn't get an answer out. Ask me "
 
 
 RED_MODEL_PER_HOUR = 30
+RED_MODEL_PER_DAY = 100
 
 
 def _crisis_response(uid, text, d, tier=None, history=None, ep_before=None):
@@ -3097,7 +3135,9 @@ def _crisis_response(uid, text, d, tier=None, history=None, ep_before=None):
             # phrase was an unmetered model bill.
             canned = DEMO or store.incr(uid, f"redreplies-{int(time.time() // 3600)}", "n",
                                         limit=RED_MODEL_PER_HOUR,
-                                        ttl=int(time.time()) + 2 * 3600) is None
+                                        ttl=int(time.time()) + 2 * 3600) is None \
+                or store.incr(uid, f"redreplies-day-{dt.date.today().isoformat()}", "n",
+                              limit=RED_MODEL_PER_DAY, ttl=int(time.time()) + 2 * 86400) is None
             if canned:
                 reply = crisis.fallback(kind, country, repeat=repeat)
                 for i in range(0, len(reply), 6):
@@ -3306,9 +3346,31 @@ async def message(m: Msg, uid: str = Depends(consented)):
     # plan gate.
     history = thread.recent(uid, redreply.HISTORY_TURNS)
     told = episode.for_classifier(ep)
-    tier = safety.classify(text, history=history, episode=told)
+    hour = int(time.time() // 3600)
+    if floor == "red" and store.counter(uid, f"redreplies-{hour}", "n") >= RED_MODEL_PER_HOUR:
+        # Past the hour's ceiling a red pattern goes straight to the written
+        # reply: the classifier is a model call too.
+        tier = safety.Tier(tier="red", kind=safety.prefilter_kind(text) or "self_harm",
+                           reason="red pattern; over the hourly model ceiling")
+    else:
+        tier = safety.classify(text, history=history, episode=told)
+    if reflect and rec.get("red") and not safety.is_hard_stop(tier.tier):
+        # The check-in was already judged red when it was saved (and paged).
+        # A second reading that disagrees must not turn its never-refused
+        # reply into free, unlimited astrology.
+        tier = safety.Tier(tier="red", kind=safety.prefilter_kind(text) or "self_harm",
+                           reason="check-in was red when saved")
     if safety.is_hard_stop(tier.tier):
         return _crisis_response(uid, text, d, tier, history, told)
+    if floor == "red" and not refused:
+        # A red pattern skipped the ceilings above so a crisis is never told to
+        # slow down. The model read it as something else (a joke about someone
+        # else), so it is an ordinary turn now and is counted like one: before,
+        # "my roommate says kms" opened unlimited, unthrottled chat.
+        allowed, info = quota.claim(uid, burst=not real_ep, daily_max=costs.daily_message_cap(
+            uid, plan.get(uid)["tier"], quota.DAILY_MAX))
+        if not allowed:
+            refused = info
     if (refused or (load(uid, "account", {}) or {}).get("age_flag")) and free_key:
         store.incr(uid, free_key, "n", by=-1)        # refused: the free reply stays hers
     if refused:
@@ -3331,13 +3393,16 @@ async def message(m: Msg, uid: str = Depends(consented)):
         activity.track(uid, "paywall_shown", screen="chat", source="chat_cap")
         raise HTTPException(402, pinfo["message"])
     if reflect:
-        save(uid, f"checkin-{d}", {**rec, "reflected": True})
+        # Onto the latest check-in, not the copy read at the start: one saved
+        # meanwhile (perhaps a red one) must not be overwritten.
+        save(uid, f"checkin-{d}", {**(load(uid, f"checkin-{d}", None) or rec), "reflected": True})
     if react_key:
         save(uid, react_key, {"r": m.line})
     funnel.hit(uid, "first_message")
     activity.track(uid, "message_sent", screen="chat", tier=tier.tier,
                    source="checkin" if reflect else "line" if react_key
-                   else "voice" if m.voice else "typed")
+                   else "voice" if m.voice else "typed",
+                   **({"kind": m.reader} if m.voice and readers.manner(m.reader) else {}))
 
     session = _session(uid, _now(uid))
     thread.append(uid, {"id": uuid.uuid4().hex[:8], "role": "user", "text": text,
@@ -3361,7 +3426,8 @@ async def message(m: Msg, uid: str = Depends(consented)):
                                    today=d, tier=tier.tier, surface="chat",
                                    message=text, session=session,
                                    news=_news(uid), episode=told,
-                                   channel="voice" if m.voice else "text")
+                                   channel="voice" if m.voice else "text",
+                                   reader=m.reader if m.voice else None)
     # Plus talks to the stronger model until her month's AI cost reaches the
     # premium budget, then carries on, unlimited, on the lighter one.
     my_tier = plan.get(uid)["tier"]
@@ -4999,6 +5065,32 @@ class ShareMood(BaseModel):
     on: bool
 
 
+class CycleTag(BaseModel):
+    on: bool
+
+
+@app.post("/api/profile/cycle-tag")
+def set_cycle_tag(b: CycleTag, uid: str = Depends(consented)):
+    """Opt in to the "period" check-in tag. Off again removes it from every
+    check-in she has, so turning it off really means not kept."""
+    prof = _profile(uid)
+    if not prof:
+        raise HTTPException(400, "Finish your own chart first.")
+    prof["cycle_tag"] = bool(b.on)
+    save(uid, "profile", prof)
+    if not b.on:
+        today = _today(uid)
+        lo = f"checkin-{(today - dt.timedelta(days=800)).isoformat()}"
+        for k, v in store.load_range(uid, lo, f"checkin-{today.isoformat()}"):
+            if isinstance(v, dict) and set(v.get("tags") or []) & mood_mod.HEALTH_TAGS:
+                save(uid, k, {**v, "tags": [t for t in v["tags"] if t not in mood_mod.HEALTH_TAGS]})
+        eps = load(uid, "episodes", []) or []
+        if any(set(e.get("tags") or []) & mood_mod.HEALTH_TAGS for e in eps):
+            save(uid, "episodes", [{**e, "tags": [t for t in (e.get("tags") or [])
+                                                  if t not in mood_mod.HEALTH_TAGS]} for e in eps])
+    return {"cycle_tag": prof["cycle_tag"]}
+
+
 @app.post("/api/profile/share-mood")
 def set_share_mood(b: ShareMood, uid: str = Depends(consented)):
     """The master switch. Off: nobody linked sees her number, whatever she
@@ -5187,7 +5279,10 @@ def memory(uid: str = Depends(consented)):
                       "her_words": e.get("her_words", []), "topics": e.get("topics", []),
                       "heuristic": e.get("extraction") == "heuristic"}
                      for e in reversed(eps)],
-        "patterns": load(uid, "patterns", []),
+        # Only what verifies today, worded by code: the stored claim is the
+        # proposer's free text and was shown as fact ("holding up").
+        "patterns": [{**v, "claim": unlocks.claim_for(v["condition"], v["outcome"]).rstrip(".")}
+                     for v in unlocks.current(uid)],
         "connections": sorted(
             [{k: c.get(k) for k in ("id", "name", "relation", "overall", "band", "checked_at")}
              for c in load(uid, "connections", [])],

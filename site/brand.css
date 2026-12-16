@@ -283,7 +283,7 @@ body:has(#msConsent) .stickybar{transform:translateY(110%)}
    no glass, no glow. Applies at every hour and in either phone theme. */
 :root{--head:'Bodoni Moda','Instrument Serif','Newsreader',Georgia,serif;
   --mono:'DM Mono','Geist Mono',ui-monospace,Menlo,monospace;
-  --flair:'IM Fell Double Pica','Bodoni Moda',Georgia,serif}
+  --flair:'Bodoni Moda',Georgia,serif}
 .hero,.brand,.sheet h2,.sheet h3,.frmail h3,.free .more-h{font-family:var(--head)}
 .hero,.sheet h2,.sheet h3,.frmail h3{font-weight:500;letter-spacing:-.015em}
 .hero em,.glow-text{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:inherit;font-weight:400}

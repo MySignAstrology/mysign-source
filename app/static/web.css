@@ -123,3 +123,48 @@ a.cta,.doc a.cta{background:var(--glow-deep);color:#141526;border-radius:999px;t
   box-shadow:0 14px 34px -14px rgba(246,232,204,.55)}
 a.cta:hover{color:#141526}
 .doc table:focus-visible{outline:2px solid var(--sky);outline-offset:3px;border-radius:6px}
+
+/* ==========================================================================
+   Brand kit (2026-12-15), website side. This file loads after tonight.css,
+   so the kit has to be said here too, or the pages above undo it.
+   Bodoni Moda Medium headlines, key phrase Medium Italic in gold light;
+   Geist text; DM Mono gold labels at 12px; navy ground; gold lines; coral
+   only on the one main button, with navy text.
+   ========================================================================== */
+:root{
+  --line:rgba(210,174,88,.18); --line-2:rgba(210,174,88,.34);
+  --gold:#D2AE58; --rose:#EFC97E; --on-accent:#090B17;
+  --grad:linear-gradient(#10142A,#10142A);
+  --art-bg:#10142A; --drop-bg:#10142A; --surface-solid:#10142A; --ground-2:#0E1122;
+}
+h1,h2,.hero,.doc h1,.doc h2,.note blockquote,.mine q,blockquote{font-family:var(--tn-display);font-weight:500;letter-spacing:-.01em}
+h1 em,h2 em,.hero em{font-style:italic;font-weight:500;color:#EFC97E;-webkit-text-fill-color:#EFC97E}
+em.sparkly{-webkit-text-fill-color:transparent}
+h1,section h2,.doc h2{background:linear-gradient(100deg,var(--ink) 0 40%,#FFF6E4 47%,#EFC97E 53%,var(--ink) 60% 100%);
+  background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+:is(section,div,header).hero{font-family:var(--tn-text);font-weight:400}
+.kicker,.eyebrow,.doc .eyebrow,.note .k,.mine .lab,.card .maker,.g-top + main .eyebrow,.updated{
+  font-family:'DM Mono',ui-monospace,Menlo,monospace;font-weight:400;font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;color:#D2AE58}
+.updated{color:var(--ink-3);letter-spacing:.12em}
+.trust{font-size:.75rem}
+.trust li::before{background:#D2AE58;box-shadow:none}
+.kicker::before{color:#EFC97E;text-shadow:none}
+/* the one main button: coral, navy text, Geist SemiBold */
+:is(button,a).primary,.btn-primary,.finder button,a.cta,.doc a.cta{background:#F0745C;color:#090B17;font-family:var(--tn-text);font-weight:600;box-shadow:none}
+:is(button,a).primary:not(:disabled):hover,.btn-primary:hover,a.cta:hover{color:#090B17;box-shadow:0 0 0 2px rgba(240,116,92,.35)}
+.link,.more,.doc a,.note a,.lede a,footer a{text-decoration-color:rgba(210,174,88,.6)}
+.skylist .rx{color:#EFC97E}
+.orbit use,.orbit .star{fill:#D2AE58;filter:none}
+.orbit .ring{stroke:rgba(210,174,88,.6)}
+.orbit .ring.faint,.orbit .ring[stroke-dasharray]{stroke:rgba(210,174,88,.35)}
+.orbit .spin:not(.rev) circle{fill:#EFC97E}
+.orbit .spin.rev circle{fill:#EFE6D2}
+.top.scrolled,.g-top{background:color-mix(in srgb,#090B17 88%,transparent)}
+/* the kit's logo file, where a page header had the old mark and a typed name */
+.kit-logo{display:block;width:133px;height:auto}
+.doc .back .kit-logo{display:inline-block;vertical-align:middle}
+.kit-disclaimer{font-size:.8125rem;color:var(--ink-3);max-width:46rem}
+/* the kit: no glow or shadow on the logo or the icon */
+img[src$="my-sign-icon.svg"],img[src$="my-sign-logo.svg"],.kit-logo{filter:none!important;box-shadow:none!important}
+/* the kit: coral is only for the one main button; links and accents are gold */
+:root{--accent:#D2AE58}

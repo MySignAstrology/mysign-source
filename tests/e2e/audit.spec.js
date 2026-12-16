@@ -48,3 +48,49 @@ test('the add-to-Home-Screen offer waits for a check-in, not the first load', as
   await page.click('#ciGo');
   await expect(page.locator('#sheetTitle')).toContainText('morning note');
 });
+
+// ---------------------------------------------------- second audit, Nov 2026
+
+test('the landing page never scrolls sideways at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(await wide()).toBeLessThanOrEqual(1);
+});
+
+test('sign out says so when the network fails, and works once it is back', async ({ page }) => {
+  await signIn(page, 'audit2-signout');
+  await onboard(page);
+  await go(page, 'settings');
+  await page.route('**/api/auth/signout', route => route.abort());
+  await page.click('#signOut');
+  await expect(page.locator('#toast')).toContainText('sign you out');
+  await page.unroute('**/api/auth/signout');
+  await page.click('#signOut');
+  await expect(page.locator('#vAuth')).toHaveClass(/on/, { timeout: 10_000 });
+});
+
+test('the period tag only appears once she turns cycle tracking on', async ({ page }) => {
+  await signIn(page, 'audit2-cycle');
+  await onboard(page);
+  await go(page, 'chat');
+  await page.click('#moods button[data-m="5"]');
+  await expect(page.locator('#ciTagList button[data-t="period"]')).toHaveCount(0);
+  await go(page, 'settings');
+  await page.click('#cycleBtn');
+  await expect(page.locator('#cycleBtn')).toHaveAttribute('aria-checked', 'true');
+  await go(page, 'chat');
+  await page.click('#moods button[data-m="5"]');
+  await expect(page.locator('#ciTagList button[data-t="period"]')).toHaveCount(1);
+});
+
+test('the line reaction does not come back while it is being sent', async ({ page }) => {
+  await signIn(page, 'audit2-react');
+  await onboard(page);
+  await go(page, 'chat');
+  await page.route('**/api/message', async route => { await new Promise(r => setTimeout(r, 2000)); await route.continue(); });
+  await page.locator('#oneline .lnreact button[data-r="sort"]').click();
+  await page.evaluate(() => renderToday());                 // a redraw mid-flight
+  await expect(page.locator('#oneline .lnreact')).toHaveCount(0);
+  await expect(page.locator('.msg.bot').last()).not.toBeEmpty({ timeout: 20_000 });
+});

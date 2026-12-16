@@ -8,6 +8,9 @@ const { go, newEmail, signIn, onboard } = require('./helpers');
  * feeling" off and her card says so.
  */
 test('invite a stranger, link up, and respect their privacy', async ({ browser }) => {
+  // Two accounts, two sign-ups, an invite and a dozen screens: 24-27 s on CI,
+  // too close to the 30 s default (it timed out once at 35 s and passed on retry).
+  test.setTimeout(60_000);
   // --- Maya: an account and an invite link
   const maya = await browser.newPage();
   await signIn(maya, 'maya-inv');

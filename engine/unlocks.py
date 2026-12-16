@@ -175,7 +175,7 @@ def card(uid, v):
         "id": v["id"],
         "title": "Okay, you have a pattern",
         "text": (f"{_cap(cond)}, you logged {outc} — {hit} of the last {tot} times. "
-                 f"That's {lift_words(v['lift'])}, which is not a coincidence."),
+                 f"That's {lift_words(v['lift'])}, and it has held up against your own history."),
         "p_text": p_words(v["p_value"]), "lift_text": lift_words(v["lift"]),
         "condition": cond, "outcome": outc,
         "hit": hit, "of": tot, "support": v["support"],

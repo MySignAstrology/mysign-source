@@ -13,8 +13,8 @@
    ========================================================================== */
 
 :root{
-  --tn-display:'Basteleur','Bodoni Moda',Georgia,serif;
-  --tn-text:'Schibsted Grotesk','Geist','Helvetica Neue',Arial,sans-serif;
+  --tn-display:'Bodoni Moda',Georgia,serif;
+  --tn-text:'Geist','Helvetica Neue',Arial,sans-serif;
 
   /* night ground and moonlight */
   --ground:#06070C; --ground-2:#0B0D18;
@@ -46,9 +46,9 @@
   --accent:#F0745C; --accent-2:#D2AE58; --accent-ink:#14101A;
   --ink:#EFE6D2; --ink-2:#C9C2AE; --ink-3:#A39D88;
   --rule:rgba(200,162,74,.2); --rule-2:rgba(200,162,74,.36);
-  --head:'Bodoni Moda','Instrument Serif','Newsreader',Georgia,serif;
+  --head:'Bodoni Moda','Newsreader',Georgia,serif;
   --display:'Newsreader',Charter,Georgia,serif;
-  --mono:'DM Mono','Geist Mono',ui-monospace,Menlo,monospace;
+  --mono:'DM Mono',ui-monospace,Menlo,monospace;
   --sans:'Geist','Helvetica Neue',Arial,sans-serif;
 }
 
@@ -347,3 +347,129 @@ em.sparkly{position:relative;font-style:normal;
 
 /* a glint or glow at the screen edge must never make the page scroll sideways */
 html,body{overflow-x:clip}
+
+/* ==========================================================================
+   Brand kit (2026-12-15): PREVIEW of the brand kit applied over Tonight.
+   One block, last in the file, so it can be read and reverted as a unit.
+   The rules it follows, from the kit's README:
+     navy #090B17 always · parchment #EFE6D2 text · gold #D2AE58 labels,
+     lines, icons, borders · gold light #EFC97E only for the italic phrase
+     in a headline · coral #F0745C for the one button per layout, nothing
+     else · Bodoni Moda Medium (+ Medium Italic) headlines, Geist everything
+     else, DM Mono uppercase labels · nothing under 12px · logo from the file.
+   ========================================================================== */
+:root{
+  --tn-display:'Bodoni Moda',Georgia,serif;
+  --tn-text:'Geist','Helvetica Neue',Arial,sans-serif;
+  --kit-mono:'DM Mono',ui-monospace,Menlo,monospace;
+  --kit-navy:#090B17; --kit-parch:#EFE6D2; --kit-gold:#D2AE58; --kit-gold-l:#EFC97E;
+  --kit-coral:#F0745C; --kit-card:#10142A;
+
+  --ground:#090B17; --ground-2:#0E1122;
+  --surface:rgba(16,20,42,.72); --surface-solid:#10142A; --surface-2:rgba(239,230,210,.06);
+  --ink:#EFE6D2; --ink-2:#C9C2AE; --ink-3:#A39D88;
+  --rule:rgba(210,174,88,.2); --rule-2:rgba(210,174,88,.36);
+  /* --accent does the quiet jobs across the app (labels, focus rings, chips, highlights):
+     in the kit those are gold's. Coral is set on the one button by name below. */
+  --accent:#D2AE58; --accent-2:#EFE6D2; --accent-ink:#090B17;
+  --accent-wash:rgba(210,174,88,.08);
+  /* the cool second colour becomes gold: labels, lines, icons, borders */
+  --sky:#D2AE58; --sky-2:#B8842C; --sky-ink:#090B17; --sky-wash:rgba(210,174,88,.10); --sky-line:rgba(210,174,88,.32);
+  --glow:linear-gradient(#D2AE58,#D2AE58);
+  --glow-deep:linear-gradient(#D2AE58,#D2AE58);
+  --text-glow:linear-gradient(#EFE6D2,#EFE6D2);
+  --rose-a:#D2AE58; --rose-b:#EFC97E; --rose-c:#D2AE58;
+  --aura-1:rgba(64,78,170,.18); --aura-2:rgba(210,174,88,.06); --aura-3:rgba(210,174,88,.04);
+  --glass-line:rgba(210,174,88,.22);
+  --display:var(--tn-text); --head:var(--tn-display); --flair:var(--tn-display);
+  /* DM Mono only on the small labels, by name below; elsewhere --mono stays the text face */
+  --sans:var(--tn-text); --mono:var(--tn-text);
+}
+
+/* Logo: the colour file on navy, never typed out (min width 120px) */
+header .lockup .logo{display:block;width:133px;height:auto}
+header.scrolled,.tabbar{background:color-mix(in srgb,#090B17 92%,transparent)}
+
+/* Headlines: Bodoni Moda Medium; the key phrase in Medium Italic, gold light */
+.hero,.greet h1,.oneline blockquote,.rd-name,.mhead,.pl-hero h2,
+.today .moonline,.b3 .v,.ask h3,.sheet h3,.abcard h3,.abcard .pg,.soc h3,.gp-card h3,.rm-set h3,.rm-top h2,
+.famous h3,.conn .nm,.ppltoday .nm,.soc .nm,.pday .now b,.deep .score b,.famous .sc,.byd .tier,.invitebar b,
+.checkin .q,.msg.paywall b,.me-orb b,#cOpen{font-family:var(--tn-display);font-weight:500;letter-spacing:-.01em}
+.hero{font-size:clamp(2.3rem,10.4vw,2.9rem);line-height:1.02}
+.greet h1{font-size:clamp(2.2rem,9.8vw,2.7rem);line-height:1.04}
+.oneline blockquote{font-size:clamp(2rem,9vw,2.45rem);line-height:1.06;font-style:normal}
+.mhead{font-size:clamp(2.1rem,9.4vw,2.55rem);line-height:1.04}
+.hero em,.rd-name em,.mhead em,.greet h1 em,.pl-hero h2 em,.glow-text,em.sparkly{
+  font-family:var(--tn-display);font-style:italic;font-weight:500;color:var(--kit-gold-l)}
+.rd-open::first-letter{color:var(--kit-gold-l)}
+/* the headline sweep and the shimmer stay, in parchment and gold light (they were moonlit blue) */
+.hero,.greet h1,.mhead,.rd-name,.pl-hero h2,.oneline blockquote{
+  background:linear-gradient(100deg,var(--ink) 0 40%,#FFF6E4 47%,#EFC97E 53%,var(--ink) 60% 100%);
+  background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+em.sparkly{background:linear-gradient(100deg,#EFC97E 0 30%,#F6DDA6 41%,#FFF1D0 50%,#F6DDA6 59%,#EFC97E 70% 100%);
+  background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.spk{filter:drop-shadow(0 0 2px #FFF1D0) drop-shadow(0 0 6px currentColor) drop-shadow(0 0 12px rgba(210,174,88,.6))}
+
+/* Labels: DM Mono, uppercase, wide spacing, gold; 12px, nothing smaller */
+.oneline .k,.greet .when,.me-kick,.msub.k,.kick,.eyebrow,.skyband .cap b{
+  font-family:var(--kit-mono);font-weight:400;font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;color:var(--kit-gold)}
+.skyband .cap{font-size:.75rem;letter-spacing:.02em}
+.skyband .cap b{letter-spacing:.12em}
+.navbtn{font-size:.75rem}
+label{font-size:.75rem}
+.oneline .k::before{background:radial-gradient(circle,var(--kit-gold) 0 30%,transparent 34% 56%,rgba(210,174,88,.7) 60% 70%,transparent 74%)}
+
+/* Action: coral is the one button, navy text on it, Geist SemiBold. Coral is for nothing else. */
+button.primary{background:var(--kit-coral);color:var(--kit-navy);font-family:var(--tn-text);font-weight:600;
+  box-shadow:none}
+button.primary:not(:disabled):hover{box-shadow:0 0 0 2px rgba(240,116,92,.35)}
+a{color:var(--ink);text-decoration-color:rgba(210,174,88,.6)}
+.moods button[aria-checked=true]{box-shadow:0 0 0 3px #090B17,0 0 0 4.5px var(--kit-gold),0 0 18px 3px rgba(210,174,88,.45)}
+.moods button{--lit:#EFE6D2;--dark:#161A33}
+/* your own messages: a card with a gold edge (the cream bubble read as a second button) */
+.msg.user{background:var(--kit-card);color:var(--ink);border:1px solid var(--rule-2);box-shadow:none}
+.msg.user a{color:var(--ink)}
+.msg.paywall .plans .annual{background:transparent;color:var(--ink);border:1px solid var(--kit-gold)}
+
+/* Gold for lines and icons where Tonight had moonlit blue and apricot */
+.navbtn[aria-current=page] svg{stroke:var(--kit-gold);filter:none}
+.skyband .ecl{stroke:rgba(210,174,88,.5)} .skyband .tk{stroke:rgba(210,174,88,.38)} .skyband .tk.big{stroke:rgba(239,230,210,.6)}
+.skyband .sg.sun,.skyband .pg.rx,.skyband .cap i{fill:var(--kit-gold-l);color:var(--kit-gold-l)}
+.skyband .sg.moon,.skyband .pt{fill:var(--kit-gold)}
+.skyband .pt.sun,.skyband .pg.sun{fill:#F6DDA6} .skyband .pt.moon,.skyband .pg.moon{fill:var(--ink)}
+.skyband .halo{fill:rgba(210,174,88,.22)}
+.orbbtn,.composer button.orbbtn,.rm-mic{background:var(--kit-card)!important;box-shadow:0 0 0 1.5px var(--kit-gold)!important;color:var(--ink)}
+.composer button.orbbtn svg,.rm-mic svg{stroke:var(--ink)}
+#vAuth .orbit use{fill:var(--kit-gold);filter:none}
+#vAuth .orbit .ring:not([stroke-dasharray]){stroke:rgba(210,174,88,.7)}
+#vAuth .orbit .ring[stroke-dasharray]{stroke:rgba(210,174,88,.4)}
+#vAuth .orbit .spin:not(.rev) circle{fill:var(--kit-gold-l)}
+#vAuth .orbit .spin.rev circle{fill:var(--ink)}
+/* Madame Lune's crystal: warm gold light instead of moonlit blue */
+.me-orb .ball .live,.rm-orb .orb-ui{filter:grayscale(1) sepia(1) saturate(1.35) hue-rotate(-8deg) brightness(1.02) contrast(1.25)}
+.me-orb .ball.is-live{--glowc:#EFC97E;box-shadow:0 0 70px 10px rgba(210,174,88,.22)}
+.room{--glowc:#D2AE58;color:var(--ink);
+  background:radial-gradient(ellipse 70% 45% at 50% 58%,rgba(210,174,88,.12),transparent 70%),
+    radial-gradient(ellipse 120% 80% at 50% 0%,#141A3A 0%,#0C0F20 55%,#090B17 100%)}
+/* the sky stays, on navy: the blue horizon glow and violet nebula are toned down */
+body::before{background:radial-gradient(ellipse 60% 70% at 50% 100%,rgba(64,78,170,.12),transparent 70%)}
+.sky .milky{opacity:.6}
+.greet-sub,.greet .when{text-shadow:0 1px 14px rgba(9,11,23,.9)}
+header .lockup .logo,img[src$="my-sign-icon.svg"]{filter:none!important}
+/* Madame Lune's room and its settings: gold where they were violet, parchment where white */
+.rm-ic:focus-visible,.rm-mic:focus-visible,.me-orb:focus-visible .ball{outline-color:#D2AE58}
+.rm-type input:focus{border-color:#D2AE58}
+.rm-set input[type=checkbox],.rm-set input[type=range]{accent-color:#D2AE58}
+.rm-type button{background:#F0745C;color:#090B17}
+.rm-seg button[aria-pressed=true]{background:#D2AE58;border-color:#D2AE58;color:#090B17}
+.rm-tabs button[aria-pressed=true],.rm-set .done{background:#EFE6D2;border-color:#EFE6D2;color:#090B17}
+.rm-readers button[aria-pressed=true],.rm-sw button[aria-pressed=true]{border-color:#D2AE58;box-shadow:0 0 0 2px rgba(210,174,88,.3)}
+.rm-readers small{font-size:.75rem;color:var(--ink-2)}
+.rm-mic{color:var(--ink)}
+.me-orb .ball:not(.is-live){background:radial-gradient(circle at 34% 32%,#FFF6E4 0%,#EFC97E 34%,#D2AE58 70%,#8A6A2A 100%);
+  box-shadow:0 0 60px 14px rgba(210,174,88,.22),0 0 140px 50px rgba(210,174,88,.08)}
+.me-orb .ball.is-live{--glowc:#D2AE58}
+/* never pure white text, outside the pinned charts */
+.moods button[aria-checked=true],.ci-pick button[aria-pressed=true],.checked .feel .tag{color:#EFE6D2}
+/* nothing under 12px, outside the pinned charts */
+.wire .o,.chap-body .li .g small{font-size:.75rem}

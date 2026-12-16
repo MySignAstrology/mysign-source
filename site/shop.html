@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>mySign Shop</title>
-<meta name="description" content="Zodiac pendants, constellation necklaces, sign candles, perfume oils and tarot from independent US makers, picked by the people behind the mySign app. Secure checkout on Shopify.">
+<title>My Sign Shop</title>
+<meta name="description" content="Zodiac pendants, constellation necklaces, sign candles, perfume oils and tarot from independent US makers, picked by the people behind the My Sign app. Secure checkout on Shopify.">
 <link rel="canonical" href="https://mysignapp.com/shop">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="mySign">
-<meta property="og:title" content="mySign Shop · Gifts for every sign.">
-<meta property="og:description" content="Zodiac jewelry, candles and tarot from independent US makers, in every sign. From the mySign app.">
+<meta property="og:site_name" content="My Sign">
+<meta property="og:title" content="My Sign Shop · Gifts for every sign.">
+<meta property="og:description" content="Zodiac jewelry, candles and tarot from independent US makers, in every sign. From the My Sign app.">
 <meta property="og:url" content="https://mysignapp.com/shop">
 <meta property="og:image" content="https://mysignapp.com/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#090B17">
 <meta name="color-scheme" content="dark">
 <link rel="preconnect" href="https://cdn.shopify.com" crossorigin>
-<link rel="stylesheet" href="/fonts/fonts.css?v=2">
+<link rel="stylesheet" href="/fonts/fonts.css?v=3">
 <style>
 :root{
   --ground:#F5EEE6; --surface:#FFFAF4; --ink:#1E1518;
@@ -29,9 +29,9 @@
   --grad:linear-gradient(135deg,#C9A774 0%,#D98C86 50%,#7C2235 100%);
   --shadow:0 1px 2px rgba(30,21,24,.06),0 8px 24px -12px rgba(30,21,24,.18);
   --radius:18px;
-  --serif:'Instrument Serif',Georgia,'Times New Roman',serif;
+  --serif:'Bodoni Moda',Georgia,'Times New Roman',serif;
   --sans:'Geist',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
-  --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --mono:'DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
   --glyph:'Apple Symbols','Segoe UI Symbol','Noto Sans Symbols 2','Noto Sans Symbols',sans-serif;
   color-scheme:dark;
 }
@@ -44,8 +44,8 @@
     --art-bg:#0E1122; --drop-bg:#0E1122;
     --grad:linear-gradient(135deg,#161B36 0%,#10142A 100%);
     --shadow:none; --radius:6px;
-    --serif:'Bodoni Moda','Instrument Serif',Georgia,'Times New Roman',serif;
-    --mono:'DM Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+    --serif:'Bodoni Moda',Georgia,'Times New Roman',serif;
+    --mono:'DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
     color-scheme:dark;
   }
 }
@@ -62,7 +62,7 @@ button{cursor:pointer}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
 
 .wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 16px}
-.eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
 h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:-.01em;margin:0}
 h2{font-size:clamp(34px,8vw,52px);line-height:1}
 h2 em,h1 em{font-style:italic;color:var(--accent)}
@@ -86,12 +86,12 @@ header.top{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--g
 .logo{display:flex;align-items:baseline;gap:6px;text-decoration:none}
 .logo .mark{font-family:var(--serif);font-size:26px;line-height:1}
 .logo .mark i{color:var(--accent)}
-.logo .tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2)}
+.logo .tag{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2)}
 nav.links{display:none;gap:22px;font-size:14px}
 nav.links a{text-decoration:none;color:var(--ink-2)}
 nav.links a:hover{color:var(--ink)}
 .bag-btn{position:relative;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);font-size:14px}
-.bag-count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:11.5px;font-weight:600;display:inline-grid;place-items:center}
+.bag-count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:600;display:inline-grid;place-items:center}
 .bag-count[data-n="0"]{background:var(--line-2);color:var(--ink)}
 @media (min-width:820px){nav.links{display:flex}}
 
@@ -137,7 +137,7 @@ nav.links a:hover{color:var(--ink)}
 .chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .chip{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;border-radius:12px;border:1px solid var(--line);background:transparent;min-width:0}
 .chip .g{font-family:var(--glyph);font-size:20px;line-height:1.1;color:var(--el)}
-.chip .n{font-size:10.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.chip .n{font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .chip[aria-pressed="true"]{background:var(--el);border-color:var(--el)}
 .chip[aria-pressed="true"] .g,.chip[aria-pressed="true"] .n{color:var(--on-el)}
 .result{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
@@ -146,7 +146,7 @@ nav.links a:hover{color:var(--ink)}
 .result-head h3{font-size:clamp(34px,9vw,46px);line-height:1;margin-top:6px}
 .result-head h3 .gg{font-family:var(--glyph);font-size:.7em;vertical-align:.08em}
 .el-pills{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
-.el-pill{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:rgba(255,250,244,.18);border:1px solid rgba(255,250,244,.35)}
+.el-pill{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:rgba(255,250,244,.18);border:1px solid rgba(255,250,244,.35)}
 .result-note{padding:16px 16px 4px;font-family:var(--serif);font-size:22px;line-height:1.25}
 .result-fine{padding:0 16px 14px;font-size:13px;color:var(--ink-2)}
 .pair-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
@@ -166,11 +166,11 @@ nav.links a:hover{color:var(--ink)}
 .sign::after{content:"";position:absolute;right:-18px;top:-18px;width:64px;height:64px;border-radius:50%;background:var(--el);opacity:.13}
 .sign .g{font-family:var(--glyph);font-size:28px;line-height:1;color:var(--el)}
 .sign .n{font-family:var(--serif);font-size:21px;line-height:1.05}
-.sign .d{font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--ink-2);white-space:nowrap}
+.sign .d{font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--ink-2);white-space:nowrap}
 .sign.now{border-color:var(--el)}
 .sign[aria-pressed="true"]{border-color:var(--el);box-shadow:inset 0 0 0 1px var(--el)}
 .sign[aria-pressed="true"]::after{opacity:.28}
-.sign .now-tag{position:absolute;right:8px;top:8px;font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--el)}
+.sign .now-tag{position:absolute;right:8px;top:8px;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--el)}
 .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:12.5px;color:var(--ink-2)}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--el)}
 @media (min-width:700px){.signs{grid-template-columns:repeat(4,1fr)}}
@@ -202,7 +202,7 @@ nav.links a:hover{color:var(--ink)}
 .card{display:flex;flex-direction:column;border-radius:var(--radius);overflow:hidden;background:var(--surface);border:1px solid var(--line);min-width:0}
 .card .art{position:relative;display:block;aspect-ratio:4/5;background:var(--art-bg);overflow:hidden}
 .card .art img,.col .art img,.pair-item .thumb img,.line .thumb img{width:100%;height:100%;object-fit:cover}
-.badge{position:absolute;left:8px;top:8px;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;border-radius:999px;background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.badge{position:absolute;left:8px;top:8px;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;border-radius:999px;background:var(--surface);color:var(--ink);border:1px solid var(--line)}
 .badge.hot{background:var(--accent);color:var(--on-accent);border-color:transparent}
 .card-body{display:flex;flex-direction:column;gap:8px;padding:12px;flex:1}
 .card-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
@@ -211,7 +211,7 @@ nav.links a:hover{color:var(--ink)}
 .card h3 a:hover{text-decoration:underline;text-underline-offset:3px}
 .price{font-family:var(--serif);font-size:20px;line-height:1;white-space:nowrap;text-align:right}
 .price s{display:block;font-family:var(--sans);font-size:12px;color:var(--ink-3);margin-bottom:2px}
-.vendor{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);margin:0}
+.vendor{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);margin:0}
 .blurb{margin:0;font-size:12.5px;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .opts{display:grid;gap:6px}
 .opts.two{grid-template-columns:1fr 1fr}
@@ -337,8 +337,8 @@ footer{padding:40px 0 calc(40px + env(safe-area-inset-bottom));border-top:1px so
 @media (min-width:760px){.promises{grid-template-columns:repeat(2,1fr)}}
 @media (min-width:1060px){.promises{grid-template-columns:repeat(4,1fr)}}
 </style>
-<script src="/static/inapp.js"></script><link rel="stylesheet" href="/static/tonight.css?v=10">
-<link rel="stylesheet" href="/static/web.css?v=5">
+<script src="/static/inapp.js"></script><link rel="stylesheet" href="/static/tonight.css?v=11">
+<link rel="stylesheet" href="/static/web.css?v=6">
 </head>
 <body>
 
@@ -346,9 +346,7 @@ footer{padding:40px 0 calc(40px + env(safe-area-inset-bottom));border-top:1px so
 
 <header class="top">
   <div class="wrap">
-    <a class="logo" href="#top" aria-label="mySign Shop home">
-      <svg class="mk2" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="36" fill="none" stroke="#A9C8F0" stroke-width="5"/><path d="M60 28C61.1 54.5 65.5 58.9 92 60C65.5 61.1 61.1 65.5 60 92C58.9 65.5 54.5 61.1 28 60C54.5 58.9 58.9 54.5 60 28Z" fill="#F6E8CC"/><circle cx="85.5" cy="34.5" r="9" fill="#F2B27A"/><circle cx="34.5" cy="85.5" r="6.5" fill="#A9C8F0"/></svg><span class="mark">my<i>Sign</i></span><span class="tag">Shop</span>
-    </a>
+    <a class="logo" href="#top" aria-label="My Sign Shop, home"><img class="kit-logo" src="/static/brand/my-sign-logo.svg" alt="My Sign" width="133" height="44"><span class="shopword">Shop</span></a>
     <nav class="links" aria-label="Main">
       <a href="#season">Gift edit</a>
       <a href="#pair">Your pair</a>
@@ -458,7 +456,7 @@ footer{padding:40px 0 calc(40px + env(safe-area-inset-bottom));border-top:1px so
           <div class="el-pills" id="pairEls"></div>
         </div>
         <p class="result-note" id="pairNote"></p>
-        <p class="result-fine">Sun signs are one line of a much bigger chart; the mySign app reads both full charts. For reflection and entertainment, not a verdict.</p>
+        <p class="result-fine">Sun signs are one line of a much bigger chart; the My Sign app reads both full charts. For reflection and entertainment, not a verdict.</p>
         <ul class="pair-list" id="pairList"></ul>
       </div>
     </div>
@@ -515,7 +513,7 @@ footer{padding:40px 0 calc(40px + env(safe-area-inset-bottom));border-top:1px so
     <div class="promise"><b>Real makers, clearly named.</b><p>Every piece comes from an independent maker, and every card says who. The photos are theirs, not ours.</p></div>
     <div class="promise"><b>Ship times up front.</b><p>Each maker ships within its own stated window, straight to you. Shipping and tax are shown at checkout, before you pay.</p></div>
     <div class="promise"><b>Readings, not promises.</b><p>Pair notes are written for reflection and fun, never a prediction you have to live by.</p></div>
-    <div class="promise"><b>A real team answers.</b><p>mySign Shop is run by XII Studios LLC, the people behind the My Sign app. Questions before or after you buy: <a href="mailto:support@mysignapp.com">support@mysignapp.com</a> or <a href="tel:+16107511606">+1 (610) 751-1606</a>.</p></div>
+    <div class="promise"><b>A real team answers.</b><p>My Sign Shop is run by XII Studios LLC, the people behind the My Sign app. Questions before or after you buy: <a href="mailto:support@mysignapp.com">support@mysignapp.com</a> or <a href="tel:+16107511606">+1 (610) 751-1606</a>.</p></div>
   </div>
 </section>
 
@@ -543,7 +541,7 @@ footer{padding:40px 0 calc(40px + env(safe-area-inset-bottom));border-top:1px so
       <p>Your bag is kept on this device. When you check out, it opens in Shopify's secure checkout at shop.mysignapp.com, where you'll see the final price, shipping and tax before paying. Prices and stock are confirmed there.</p>
     </details>
     <details id="who">
-      <summary>Who runs mySign Shop?</summary>
+      <summary>Who runs My Sign Shop?</summary>
       <p>XII Studios LLC, the small team that makes the My Sign astrology app, based at 301 174th St, Sunny Isles Beach, FL 33160, USA. We pick every piece ourselves from independent US makers, and the makers ship it to you. Reach us at <a href="mailto:support@mysignapp.com">support@mysignapp.com</a> or <a href="tel:+16107511606">+1 (610) 751-1606</a>, or see our <a href="/support">support page</a>.</p>
     </details>
     <details id="cusp">
@@ -563,14 +561,14 @@ footer{padding:40px 0 calc(40px + env(safe-area-inset-bottom));border-top:1px so
   <div class="wrap">
     <div class="foot-grid">
       <div class="foot-brand">
-        <div class="mark">my<i style="color:var(--accent)">Sign</i> Shop</div>
-        <p>Zodiac pieces from independent US makers, picked by the people behind the mySign compatibility app.</p>
+        <div class="mark"><img class="kit-logo" src="/static/brand/my-sign-logo.svg" alt="My Sign" width="133" height="44"><span class="shopword">Shop</span></div>
+        <p>Zodiac pieces from independent US makers, picked by the people behind the My Sign compatibility app.</p>
         <p>Operated by XII Studios LLC · <a href="tel:+16107511606">+1 (610) 751-1606</a> · <a href="mailto:support@mysignapp.com">support@mysignapp.com</a></p>
       </div>
       <nav class="foot-links" aria-label="Footer">
         <a href="https://shop.mysignapp.com/policies/shipping-policy">Shipping policy</a>
         <a href="https://shop.mysignapp.com/policies/refund-policy">Refund policy</a>
-        <a href="https://mysignapp.com/">mySign home</a>
+        <a href="https://mysignapp.com/">My Sign home</a>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
         <a href="/cookies">Cookies</a>
@@ -578,10 +576,11 @@ footer{padding:40px 0 calc(40px + env(safe-area-inset-bottom));border-top:1px so
       </nav>
       <a class="app-link" href="https://mysignapp.com/">
         <span class="ic">m</span>
-        <span><b style="font-weight:500">Get the mySign app</b><small>Compatibility, read against your real charts · mysignapp.com</small></span>
+        <span><b style="font-weight:500">Get the My Sign app</b><small>Compatibility, read against your real charts · mysignapp.com</small></span>
       </a>
     </div>
-    <p class="fine-print"><b style="font-weight:500">Shipping &amp; returns:</b> each maker ships within their stated window; returns go through the shop.mysignapp.com <a href="https://shop.mysignapp.com/policies/refund-policy">refund</a> and <a href="https://shop.mysignapp.com/policies/shipping-policy">shipping</a> policies. For reflection and entertainment: pair notes and sign copy are not a substitute for professional advice. Product photos and names belong to their makers. Prices and availability are confirmed at checkout. © <span id="yr">2026</span> mySign.</p>
+    <p class="kit-disclaimer">My Sign is for reflection and entertainment. It is not medical, legal, financial or psychological advice, and it is not a crisis service.</p>
+    <p class="fine-print"><b style="font-weight:500">Shipping &amp; returns:</b> each maker ships within their stated window; returns go through the shop.mysignapp.com <a href="https://shop.mysignapp.com/policies/refund-policy">refund</a> and <a href="https://shop.mysignapp.com/policies/shipping-policy">shipping</a> policies. For reflection and entertainment: pair notes and sign copy are not a substitute for professional advice. Product photos and names belong to their makers. Prices and availability are confirmed at checkout. © <span id="yr">2026</span> My Sign.</p>
   </div>
 </footer>
 

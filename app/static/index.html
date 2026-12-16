@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>My Sign</title>
-<link rel="icon" href="data:image/svg%2bxml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='26' fill='%230C1230'/%3E%3Cg transform='translate%286 6%29 scale%28.9%29'%3E%3Ccircle cx='60' cy='60' r='36' fill='none' stroke='%23A9C8F0' stroke-width='5'/%3E%3Cpath d='M60 28C61.1 54.5 65.5 58.9 92 60C65.5 61.1 61.1 65.5 60 92C58.9 65.5 54.5 61.1 28 60C54.5 58.9 58.9 54.5 60 28Z' fill='%23F6E8CC'/%3E%3Ccircle cx='85.5' cy='34.5' r='9' fill='%23F2B27A'/%3E%3Ccircle cx='34.5' cy='85.5' r='6.5' fill='%23A9C8F0'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="/static/brand/favicon.ico" sizes="any"><link rel="icon" href="/static/brand/my-sign-icon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -89,7 +89,7 @@
 })();
 </script>
 <meta name="theme-color" content="#090B17">
-<link rel="stylesheet" href="/fonts/fonts.css?v=2">
+<link rel="stylesheet" href="/fonts/fonts.css?v=3">
 <style>
 /* ==========================================================================
    My Sign — "After Dark"
@@ -333,6 +333,10 @@ button.primary::after{content:"";position:absolute;inset:0;z-index:-1;
 button.primary:not(:disabled):hover::after{transform:translateX(120%)}
 button.primary:not(:disabled):hover{box-shadow:0 18px 38px -14px rgba(142,42,59,.95),inset 0 1px 0 rgba(255,255,255,.3)}
 button.primary:not(:disabled):active{transform:scale(.98)}
+/* A tap answers the moment the finger lands, before anything has loaded:
+   every control dims a little while pressed. (iOS shows :active only when the
+   page listens for touches; it does, for the analytics heartbeat.) */
+:is(button, a, [role=button], summary, label.row):not(:disabled):active{opacity:.72;transition:opacity 0s}
 button.primary:disabled{background:var(--surface-2);color:var(--ink-3);cursor:default;box-shadow:none}
 button.primary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .link{background:none;border:0;font:inherit;font-size:.875rem;font-weight:600;color:var(--accent);
@@ -758,6 +762,14 @@ html.in-app.scrolling .sky *::after{animation-play-state:paused!important}
 .rm-setfoot{flex:none;display:flex;gap:.6rem;align-items:center;margin-top:.8rem}
 .rm-setfoot .done{margin-top:0;flex:1}.rm-setfoot .ghost{flex:none}
 @media (prefers-reduced-motion:reduce){.rm-candle::before,.rm-reader .eye,.rm-orb .fallback{animation:none}}
+/* She speaks and the room answers, from the same --amp as the ball: the flames
+   stretch and brighten, their light spreads on the table, her hands open a little. */
+.rm-candle::before{scale:1 calc(1 + var(--amp) * .45);filter:brightness(calc(1 + var(--amp) * .6))}
+.rm-candle::after{scale:calc(1 + var(--amp) * .35)}
+.rm-table{filter:brightness(calc(1 + var(--amp) * .4))}
+.room.speaking .rm-reader .hand.l{translate:calc(var(--amp) * -4px) calc(var(--amp) * -5px)}
+.room.speaking .rm-reader .hand.r{translate:calc(var(--amp) * 4px) calc(var(--amp) * -5px)}
+@media (prefers-reduced-motion:reduce){.rm-candle::before,.rm-candle::after,.room.speaking .rm-reader .hand{scale:none;translate:none}}
 .rm-say{position:relative;z-index:3;padding:0 1.4rem;text-align:center;min-height:6.5rem;max-height:30vh;overflow-y:auto;
   max-width:32rem;margin:0 auto;width:100%;box-sizing:border-box}
 .rm-you{margin:0 0 .5rem;font-size:.9rem;color:#b4a39b;font-style:italic}
@@ -1215,7 +1227,15 @@ details.receipts[open] > summary::after{content:" −"}
 .navbtn[aria-current=page]{view-transition-name:tabpill}
 ::view-transition-group(tabpill){animation-duration:.38s;animation-timing-function:var(--ease)}
 ::view-transition-old(tabbar),::view-transition-new(tabbar){animation:none}
-:root[data-vt] .view.on > *{animation:none}
+:root[data-vt] .view.on > *,.view.on.glided > *{animation:none}
+.view.filling > *{opacity:0;animation:none !important;pointer-events:none}
+#vReading .rd-birth:empty{min-height:1lh}
+.view.on.filled-now > *{animation:fade .24s var(--ease) both}
+@media (prefers-reduced-motion: reduce){ .view.on.filled-now > *{animation:none} }
+/* .glided: this view came in by the glide, so its own staggered entrance must
+   not play as well. It used to be off only while the glide ran: the moment
+   the glide ended, the stagger started from opacity 0, and every tab change
+   ended with the whole screen blinking out and fading back in. */
 
 /* Living orbits: on a warm day the overlap breathes. */
 .orbits .lens{transition:opacity .6s var(--ease)}
@@ -1575,7 +1595,7 @@ html.kb #tabbar{display:none}
 .mhead2{font-family:var(--display);font-weight:400;font-size:1.5rem;margin:1.8rem 0 .3rem}
 .rdquick{margin:1.2rem 0 1.6rem}
 /* ask about a person, notes for a harder day, the year in colour */
-.askp{margin:.2rem 0 .9rem}
+.askp{margin:.2rem 0 .9rem;white-space:normal;text-align:left;height:auto;line-height:1.3}
 .checked .note{margin:.6rem 0 0;padding:.7rem .85rem;border-left:3px solid var(--accent);background:var(--accent-wash);
   border-radius:0 var(--r-sm) var(--r-sm) 0;font-family:var(--display);font-size:1.0625rem;line-height:1.4}
 .checked .note small{display:block;font-family:var(--sans);font-size:.75rem;color:var(--ink-3);margin-bottom:.25rem}
@@ -1655,8 +1675,8 @@ html.kb #tabbar{display:none}
   --stars:rgba(60,50,20,.18);
   --shadow:none; --shadow-lg:0 20px 40px -24px rgba(40,30,10,.35);
   --glass-line:rgba(110,84,20,.34); --glass-hi:transparent;
-  --head:'Instrument Serif','Newsreader',Georgia,serif;
-  --mono:'Geist Mono',ui-monospace,Menlo,monospace;
+  --head:'Bodoni Moda','Newsreader',Georgia,serif;
+  --mono:'DM Mono',ui-monospace,Menlo,monospace;
   --r:6px; --r-sm:4px;
 }
 @media all{:root{
@@ -1705,8 +1725,8 @@ button.ghost,.pill{background:transparent}
 .navbtn[aria-current=page] svg{stroke:var(--accent);transform:none}
 
 /* --- night atlas, second pass: the mockup's own type, a deeper sky, the wheel on Today --- */
-:root{--head:'Bodoni Moda','Instrument Serif','Newsreader',Georgia,serif;
-  --mono:'DM Mono','Geist Mono',ui-monospace,Menlo,monospace}
+:root{--head:'Bodoni Moda','Newsreader',Georgia,serif;
+  --mono:'DM Mono',ui-monospace,Menlo,monospace}
 .hero,.greet h1,.rd-name,.mhead,.abh,.tagline,.oneline blockquote,.pl-hero,.ask h3{font-weight:500;letter-spacing:-.015em}
 .hero em,.rd-name em,.mhead em,.greet h1 em,.glow-text{font-weight:400}
 .brand{font-weight:500}
@@ -1851,7 +1871,7 @@ button.ghost,.pill{background:transparent}
 /* --- flourishes: the Fell types (Oxford, 1680s), cut the same decade as the
    plates. One old italic for the lines that stand alone, and a gold initial to
    open each chapter. Headlines stay Bodoni; labels and figures stay mono. --- */
-:root{--flair:'IM Fell Double Pica','Bodoni Moda',Georgia,serif}
+:root{--flair:'Bodoni Moda',Georgia,serif}
 .oneline blockquote,.tagline,.chap-body .t.lead{font-family:var(--flair);font-style:italic;font-weight:400;letter-spacing:0;
   font-feature-settings:"liga","dlig","onum";font-synthesis:none}
 .oneline blockquote{font-size:clamp(2.15rem,10.4vw,2.7rem);line-height:1.08}
@@ -1927,7 +1947,7 @@ button.ghost,.pill{background:transparent}
 .me-h em{font-family:var(--flair);font-style:italic}
 .greet-sub{color:var(--ink-2);font-size:.9375rem;line-height:1.45;margin:.5rem 0 0;max-width:24rem}
 </style>
-<link rel="stylesheet" href="/static/tonight.css?v=10">
+<link rel="stylesheet" href="/static/tonight.css?v=11">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1944,10 +1964,7 @@ button.ghost,.pill{background:transparent}
 <div class="app">
   <div id="offline" class="offline" role="status" hidden>You're offline — I'll be here when you're back.</div>
   <header>
-    <span class="lockup">
-      <svg class="mark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="36" fill="none" stroke="#A9C8F0" stroke-width="5"/><path d="M60 28C61.1 54.5 65.5 58.9 92 60C65.5 61.1 61.1 65.5 60 92C58.9 65.5 54.5 61.1 28 60C54.5 58.9 58.9 54.5 60 28Z" fill="#F6E8CC"/><circle cx="85.5" cy="34.5" r="9" fill="#F2B27A"/><circle cx="34.5" cy="85.5" r="6.5" fill="#A9C8F0"/></svg>
-      <span class="brand">My&nbsp;Sign</span>
-    </span>
+    <span class="lockup"><img class="logo" src="/static/brand/my-sign-logo.svg" alt="My Sign" width="133" height="44"></span>
     <div class="navrow">
       <span class="demo" id="demoBadge" hidden>demo</span>
     </div>
@@ -2247,6 +2264,9 @@ button.ghost,.pill{background:transparent}
         <div class="srow" id="shareMoodRow"><span class="l">Share how I’m feeling
           <small id="shareMoodSub">Your linked people see your 1–10 mood for the day, never what you write.</small></span>
           <button class="ghost" id="shareMoodBtn" type="button" role="switch" aria-checked="false" aria-busy="true" disabled>…</button></div>
+        <div class="srow" id="cycleRow"><span class="l">Track my cycle
+          <small id="cycleSub">Adds a “period” tag to check-ins, so you can see how your cycle sits with your moods. Off by default.</small></span>
+          <button class="ghost" id="cycleBtn" type="button" role="switch" aria-checked="false" aria-busy="true" disabled>…</button></div>
         <div class="srow" id="usageRow"><span class="l">Show us where you get stuck
           <small id="usageSub">Shares which screens you open and which buttons you tap, never what you type.</small></span>
           <button class="ghost" id="usageBtn" type="button" role="switch" aria-checked="false" aria-busy="true" disabled>…</button></div>
@@ -2672,7 +2692,11 @@ async function api(url, opts){
   const read = !opts || !opts.method || String(opts.method).toUpperCase() === 'GET';
   if (!read) return apiCall(url, opts);
   const now = performance.now(), hit = API_READS.get(url);
-  if (hit && hit.gen === apiWrites && (!hit.done || now - hit.done < API_FRESH_MS)) return copyOf(await hit.p);
+  if (hit && hit.gen === apiWrites && (!hit.done || now - hit.done < (hit.ttl || API_FRESH_MS))) {
+    // Read ahead a while ago: drawn from now, asked again once the screen is up.
+    if (hit.done && (hit.ttl || now - hit.done >= API_FRESH_MS)) api.stale.add(url);
+    return copyOf(await hit.p);
+  }
   const entry = {p: apiCall(url, opts), gen: apiWrites, done: 0};
   API_READS.set(url, entry);
   entry.p.then(() => { entry.done = performance.now(); },
@@ -2686,21 +2710,26 @@ async function api(url, opts){
 // Anything the batch can't answer, it fails, or an older server without it,
 // is asked for on its own, exactly as before.
 const apiFresh = (u, now) => { const h = API_READS.get(u);
-  return h && h.gen === apiWrites && (!h.done || now - h.done < API_FRESH_MS); };
-api.prefetch = urls => {
+  return h && h.gen === apiWrites && (!h.done || now - h.done < (h.ttl || API_FRESH_MS)); };
+const BATCH_OK = new Set(['/api/today', '/api/people/today', '/api/circles', '/api/memory/today', '/api/sky/events',
+                          '/api/connections', '/api/invites', '/api/connections/compare',
+                          '/api/sky/prefs', '/api/mood', '/api/memory', '/api/memory/people', '/api/memory/unlocks']);
+api.prefetch = (urls, ttl) => {
   if (api.signedOut) return;
   // /api/state stays on its own: the iPhone shell reads that answer itself
   // (native/bridge.js), and a batch would hide it from the shell.
   const fresh = [...new Set(urls)].filter(u => !apiFresh(u, performance.now()));
-  const need = fresh.filter(u => u !== '/api/state');
-  if (fresh.length > need.length) api('/api/state').catch(() => {});
-  if (need.length < 2) { need.forEach(u => api(u).catch(() => {})); return; }
+  // What /api/batch can answer (app/server.py BATCHABLE): anything else is
+  // asked for on its own at once, not after the batch has failed it.
+  const need = fresh.filter(u => BATCH_OK.has(u));
+  fresh.filter(u => !BATCH_OK.has(u)).forEach(u => { api(u).catch(() => {}); if (ttl && API_READS.get(u)) API_READS.get(u).ttl = ttl; });
+  if (need.length < 2) { need.forEach(u => { api(u).catch(() => {}); if (ttl && API_READS.get(u)) API_READS.get(u).ttl = ttl; }); return; }
   const gen = apiWrites;
   const all = fetch('/api/batch?' + need.map(u => 'u=' + encodeURIComponent(u)).join('&'),
                     {headers: {'X-Tz': TZ}})
     .then(r => r.ok ? r.json() : null).catch(() => null);
   need.forEach(u => {
-    const entry = {gen, done: 0};
+    const entry = {gen, done: 0, ttl};
     entry.p = all.then(m => { const x = m && m[u];
       return x && x.status >= 200 && x.status < 300 ? x.body : apiCall(u); });
     API_READS.set(u, entry);
@@ -2710,6 +2739,23 @@ api.prefetch = urls => {
   });
 };
 api.forget = apiForget;
+api.stale = new Set();
+// The screens she is likely to open next, read while she looks at this one
+// and the phone is idle, and kept for WARM_MS (any write still forgets them).
+// Her next tap then glides in a finished screen instead of an empty one.
+const WARM_MS = 30000;
+const whenIdle = f => (window.requestIdleCallback ? requestIdleCallback(f, {timeout: 1500}) : setTimeout(f, 400));
+api.warm = urls => whenIdle(() => { if (!document.hidden) api.prefetch(urls, WARM_MS); });
+// Back from the background (another app, the lock screen), anything read
+// before may be out of date: her people may have checked in. Start over.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) API_READS.clear(); });
+// Resolves once the reads already on their way have landed, or after ms,
+// whichever is first: what a screen waits for before it glides in.
+api.settle = ms => {
+  const pending = [...API_READS.values()].filter(e => !e.done).map(e => e.p.catch(() => {}));
+  if (!pending.length) return Promise.resolve();
+  return Promise.race([Promise.all(pending), new Promise(r => setTimeout(r, ms))]);
+};
 async function apiCall(url, opts){
   opts = opts || {};
   opts.headers = Object.assign({'X-Tz': TZ}, opts.headers || {});
@@ -3043,7 +3089,18 @@ const VIEWS = ['vAuth','vConsent','vOnboard','vAbout','vReading','vPlace','vMain
 const TABBED = ['vMain','vMe','vToday','vPeople','vMemory','vSettings','vReading','vPlace'];
 // `extra` rides in the history entry, so Back and a reload can rebuild the
 // view: which placement is open, which "about you" list is being edited.
-function show(id, extra){
+// A screen glides in drawn, not empty. show(id, extra, fill): the tab lights
+// up at the tap; the reads the tap started (api.prefetch) get up to SETTLE_MS
+// to land, with the page still live; then fill() draws the screen inside the
+// view transition, so what slides in is the finished screen. A slow read (a
+// cold server, the first reading) gets FILL_MS inside the glide and then
+// carries on as before: the screen fills in when it arrives. Kept short: past
+// about 150 ms a tap stops feeling instant, and that is worse than a fill-in. Measured on a
+// throttled phone, the old way slid in empty and the content then pushed the
+// page about (layout shift up to 0.5 on People and 0.4 on the chart).
+const SETTLE_MS = 120, FILL_MS = 60;
+const until = ms => new Promise(r => setTimeout(r, ms));
+function show(id, extra, fill){
   // Captured now: with a view transition, showNow runs later, after the Back
   // handler has already cleared show.restoring — and would push a new history
   // entry instead of going back.
@@ -3064,24 +3121,91 @@ function show(id, extra){
   const glide = document.startViewTransition && from && from !== id
     && TABBED.includes(from) && TABBED.includes(id)
     && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!glide) return showNow(id, restoring);
-  const root = document.documentElement;
-  root.dataset.vt = '1';
-  try {
-    const t = document.startViewTransition(() => showNow(id, restoring));
-    // A skipped transition (a second tap mid-glide, a hidden tab) rejects
-    // ready/finished; the page has still changed, so there is nothing to say.
-    t.ready.catch(() => {});
-    t.finished.catch(() => {}).then(() => delete root.dataset.vt);
-    // Resolves once the view is actually shown, so callers can render into it
-    // (and focus it) without racing the transition.
-    return t.updateCallbackDone.catch(() => {});
-  } catch { delete root.dataset.vt; showNow(id, restoring); }
+  let filled = null;
+  const draw = () => { showNow(id, restoring); if (glide) $('#' + id).classList.add('glided');
+    if (fill) { api.stale.clear(); filled = Promise.resolve().then(fill).catch(() => {});
+      filled.then(() => recheck(id, fill)); if (TABBED.includes(id)) filled.then(warmNext); holdTill(id, filled); }
+    return filled; };
+  // A screen shown without a glide is still the latest tap: a glide still
+  // waiting on its reads must not land on top of it.
+  if (!glide) { show.seq++; draw(); return filled || Promise.resolve(); }
+  if (TABBED.includes(id)) markTab(id);       // the tap answers at once
+  const seq = ++show.seq;
+  const go = () => {
+    // A later tap while this one waited for its reads: that one wins.
+    if (seq !== show.seq) return Promise.resolve();
+    const root = document.documentElement;
+    root.dataset.vt = '1';
+    try {
+      // A tap mid-glide skips this transition, and the browser may run this
+      // callback after the later tap's own: the later tap must still win, or
+      // quick taps ending on Me left her on Oracle. Superseded: draw nothing.
+      const t = document.startViewTransition(() => { if (seq !== show.seq) return;
+        draw(); return filled && Promise.race([filled, until(FILL_MS)]); });
+      // A skipped transition (a second tap mid-glide, a hidden tab) rejects
+      // ready/finished; the page has still changed, so there is nothing to say.
+      t.ready.catch(() => {});
+      // Cleared when the last glide in flight ends: an earlier one finishing
+      // (by being skipped) must not turn the entrance stagger back on mid-glide.
+      show.gliding++;
+      t.finished.catch(() => {}).then(() => { if (--show.gliding <= 0) { show.gliding = 0; delete root.dataset.vt; } });
+      // Resolves once the view is shown and drawn, so callers can focus or
+      // scroll it without racing the transition.
+      return t.updateCallbackDone.catch(() => {}).then(() => filled);
+    } catch { delete root.dataset.vt; draw(); return filled || Promise.resolve(); }
+  };
+  return fill ? api.settle(SETTLE_MS).then(go) : go();
+}
+show.seq = 0; show.gliding = 0; show.refills = 0;
+// A screen drawn from reads made ahead (up to WARM_MS old) asks the server
+// again once it is up, and is drawn again only if the answer changed: a friend
+// who linked up meanwhile shows, and a lapsed session lands on sign-in.
+async function recheck(id, fill){
+  const urls = [...api.stale]; api.stale.clear();
+  if (!urls.length || api.signedOut) return;
+  const body = u => { const h = API_READS.get(u); return h ? h.p.then(b => JSON.stringify(b), () => null) : null; };
+  const before = await Promise.all(urls.map(body));
+  urls.forEach(u => API_READS.delete(u));
+  api.prefetch(urls);                      // as one request, like the first time
+  const after = await Promise.all(urls.map(u => api(u).then(b => JSON.stringify(b), () => null)));
+  if (api.signedOut || !$('#' + id).classList.contains('on')) return;
+  if (after.some((b, i) => b !== before[i])) { show.refills++; await fill(); }
+}
+// The first time a screen opens, it has nothing of its own yet: drawn as its
+// reads arrive, each part pushed the next down while she watched (on a slow
+// connection, the chart's buttons jumped half a screen). Held clear until all
+// of it is in, then shown at once. Within the glide's wait it is never seen;
+// after that it is drawn from what it has, so only the first visit holds.
+function holdTill(id, filled){
+  const v = $('#' + id);
+  if (v.dataset.filled) return;
+  v.classList.add('filling');
+  filled.then(() => { v.dataset.filled = '1'; showHeld(v); });
+}
+function showHeld(v){
+  if (!v.classList.contains('filling')) return;
+  v.classList.remove('filling');
+  // After a glide the view's own entrance is off (.glided), so it fades in
+  // here. Without one, taking the hold off plays that entrance, once.
+  if (!v.classList.contains('glided')) return;
+  v.classList.add('filled-now');
+  setTimeout(() => v.classList.remove('filled-now'), 400);
+}
+// What the three tabs and the rows on Me read: warmed once a screen is drawn.
+// Not while the first reading is still being written (a model call).
+const READS_NEXT = ['/api/reading', '/api/sky/events', '/api/sky/prefs', '/api/connections', '/api/invites',
+                    '/api/connections/compare', '/api/circles', '/api/today', '/api/state', '/api/people/today',
+                    '/api/memory/today', '/api/mood', '/api/memory', '/api/memory/people', '/api/memory/unlocks'];
+const warmNext = () => { if (!readingP && !api.signedOut) api.warm(READS_NEXT); try { Psychic.warm(); } catch (e) {} };
+function markTab(id){
+  const tab = id === 'vMain' ? '#tabChat' : id === 'vPeople' ? '#tabPpl' : '#tabMe';
+  ['#tabMe','#tabPpl','#tabChat'].forEach(x => { $(x).removeAttribute('aria-current'); });
+  $(tab).setAttribute('aria-current', 'page');
 }
 function showNow(id, restoring){
   // Signed out mid-glide: a tab change still landing must not cover sign-in.
   if (api.signedOut && TABBED.includes(id)) id = 'vAuth';
-  VIEWS.forEach(v => $('#'+v).classList.toggle('on', v === id));
+  VIEWS.forEach(v => { const el = $('#'+v); el.classList.toggle('on', v === id); el.classList.remove('glided'); });
   Track.screen(id);
   const chat = id === 'vMain';
   $('#composer').style.display = chat ? 'flex' : 'none';
@@ -3092,9 +3216,7 @@ function showNow(id, restoring){
   // Tapping the tab you're on still takes you home, as before; the label just
   // stops pretending to be a Back button.
   // Three tabs: Me is the path, People is the people, the Oracle is the conversation.
-  const tab = id === 'vMain' ? '#tabChat' : id === 'vPeople' ? '#tabPpl' : '#tabMe';
-  ['#tabMe','#tabPpl','#tabChat'].forEach(x => { $(x).removeAttribute('aria-current'); });
-  if (inApp) $(tab).setAttribute('aria-current', 'page');
+  if (inApp) markTab(id); else ['#tabMe','#tabPpl','#tabChat'].forEach(x => { $(x).removeAttribute('aria-current'); });
   if (inApp && window.meSeen) meSeen(id);
   window.scrollTo(0, 0);
   // Back steps through the app instead of leaving it (history is written in
@@ -3115,9 +3237,9 @@ async function restoreView(st){
     else if (v === 'vToday') await openToday();
     else if (v === 'vPlace' && st.p) await openPlacement(st.p);
     else if (v === 'vAbout' && st.mode) await openAbout(st.mode, st.only);
-    else if (v === 'vPeople') { show('vPeople'); await renderPeople(); }
-    else if (v === 'vMemory') { show('vMemory'); await renderMemory(); }
-    else if (v === 'vSettings') { show('vSettings'); await renderSettings(); }
+    else if (v === 'vPeople') await show('vPeople', null, renderPeople);
+    else if (v === 'vMemory') await show('vMemory', null, renderMemory);
+    else if (v === 'vSettings') await openSettings();
     else return false;
   } finally { show.restoring = false; }
   return true;
@@ -3669,6 +3791,9 @@ $('#go').onclick = async () => {
     if (await askPendingQuestion()) { if (pendingInvite()) maybeAcceptInvite(); return; }
     await showReading();
     if (pendingInvite()) maybeAcceptInvite();
+    // In the iPhone app: her line every morning, asked once her chart is on
+    // screen (a moment to see it first). An invite's sheet goes first.
+    else if (WRAPPED) setTimeout(() => pushNudge('chart').catch(() => {}), 2500);
   } catch (e) {
     $('#obErr').textContent = e.message;
     $('#go').disabled = false; $('#go').textContent = 'Build my chart';
@@ -3956,7 +4081,7 @@ async function abFinish(){
   } else if (AB.mode === 'nudge') {
     await enterChat();
   } else {
-    show('vSettings'); await renderSettings();
+    await openSettings();
   }
 }
 
@@ -4018,6 +4143,7 @@ $('#abGroup').onclick = e => {
 };
 
 /* ---------------- today + check-in ---------------- */
+let lineReactPending = false;
 async function renderToday(){
   const t = await api('/api/today');
   if (!t.onboarded) return;
@@ -4049,7 +4175,7 @@ async function renderToday(){
     // One tap tells My Sign whether the line landed, and opens the chat on it.
     // Free once a day, like the check-in reply; the server writes the words.
     let react = box.querySelector('.lnreact');
-    if (t.line_reacted) { if (react) react.remove(); }
+    if (t.line_reacted || lineReactPending) { if (react) react.remove(); }
     else if (!react) {
       react = document.createElement('div');
       react.className = 'lnreact'; react.setAttribute('role', 'group'); react.setAttribute('aria-label', 'Does this land?');
@@ -4060,14 +4186,18 @@ async function renderToday(){
       box.appendChild(react);
       react.onclick = async e => {
         const b = e.target.closest('button'); if (!b) return;
+        // Until the server has it, Today must not draw the chips again (a
+        // redraw mid-reply brought them back, and a second tap was lost).
+        lineReactPending = true;
         react.remove();
         // Mid-reply, the tap waits its turn rather than doing nothing.
         for (let i = 0; sending && i < 120; i++) await new Promise(r => setTimeout(r, 500));
-        if (sending) return;
+        if (sending) { lineReactPending = false; return; }
         const said = {yes: "yes, that's exactly it", sort: 'sort of', no: 'not really, no'}[b.dataset.r];
         Track.tap('line_react', {value: b.dataset.r,
           ...(t.line.src ? {kind: t.line.src} : {}), ...(t.line.tone ? {tone: t.line.tone} : {})});
-        await run(`About today's line, "${box.dataset.text}": ${said}.`, {line: b.dataset.r});
+        try { await run(`About today's line, "${box.dataset.text}": ${said}.`, {line: b.dataset.r}); }
+        finally { lineReactPending = false; }
       };
     }
     const why = $('#skyWhy');
@@ -4151,7 +4281,7 @@ async function renderCheckin(){
   let yday = null;
   try { yday = (await api('/api/mood')).yesterday; } catch (e) {}
   if (seq !== renderCheckin.seq || $('#checkin #moods')) return;
-  const tags = (voc && voc.tags) || [];
+  const tags = ((voc && voc.tags) || []).filter(t => t !== 'period' || s.cycle_tag);
   $('#checkin').innerHTML = `
     <p class="q">How’s today, honestly?</p>
     ${yday ? `<p class="ci-yday">Yesterday you were ${aN(yday.mood)}${yday.feelings.length ? `, ${esc(yday.feelings.join(', '))}` : ''}.</p>` : ''}
@@ -4260,7 +4390,18 @@ async function paintNote(mood){
         body: 'Today is a good one. Write a line to yourself on a day that isn’t. I’ll hand it back then.',
         input: {placeholder: 'You got through worse than this…', maxLength: 500, label: 'Your note'}, ok: 'Keep it'});
       if (!text) return;
-      try { await post('/api/mood/note', {text}); box.innerHTML = '<p class="toolkit">Kept for a harder day ✦</p>'; }
+      try {
+        const r = await post('/api/mood/note', {text});
+        if (r.red) {
+          // Not kept: words like these are heard now, in the chat, by the
+          // same path as any other message that says she is in danger.
+          box.innerHTML = '';
+          input.value = text; input.dispatchEvent(new Event('input')); send();
+          return;
+        }
+        box.innerHTML = '<p class="toolkit" tabindex="-1">Kept for a harder day ✦</p>';
+        box.firstChild.focus({preventScroll: true});
+      }
       catch (e) { toast(e.message || 'That didn’t save.'); }
     };
   } else if (r.written_today) {
@@ -4377,7 +4518,7 @@ async function renderMood(){
     const cls = (x ? 'on' : '') + (iso(d) === iso(today) ? ' today' : '');
     const moon = (m.moons || {})[iso(d)];
     const ml = moon ? `, ${moon} moon` : '';
-    cells += x ? `<i class="${cls}"${moon ? ` data-moon="${moon}"` : ''} style="--m:${moodHue(x.mood)}" title="${esc(label)}: ${x.mood}/10${x.feelings.length ? ', ' + esc(x.feelings.join(', ')) : ''}${ml}" aria-label="${esc(label)}, ${x.mood} out of 10${ml}">${x.mood}</i>`
+    cells += x ? `<i role="img" class="${cls}"${moon ? ` data-moon="${moon}"` : ''} style="--m:${moodHue(x.mood)}" title="${esc(label)}: ${x.mood}/10${x.feelings.length ? ', ' + esc(x.feelings.join(', ')) : ''}${ml}" aria-label="${esc(label)}, ${x.mood} out of 10${ml}">${x.mood}</i>`
                : `<i class="${cls}"${moon ? ` data-moon="${moon}"` : ''} title="${esc(label)}${ml}" aria-hidden="true"></i>`;
   }
   const diff = (m.this_week != null && m.last_week != null) ? Math.round((m.this_week - m.last_week) * 10) / 10 : null;
@@ -4415,7 +4556,7 @@ async function renderMood(){
     ${m.milestones ? `<div class="mood-ms">${m.milestones.reached.map(x => `<span>✦ ${esc(x.label)}</span>`).join('')}
       ${m.milestones.next ? `<span class="next">${m.milestones.next.to_go} to go · ${esc(m.milestones.next.label)}</span>` : ''}</div>` : ''}
     ${yearGrid(m.year)}${quad}${words}${lifts}${m.helped.length ? `<p class="mlabel" style="margin-top:1.2rem">What’s helped you</p>
-      <ul class="mood-helped">${m.helped.map(h => `<li>“${esc(h.text)}”<small>${esc(niceDate(h.date))}${h.before != null && h.before <= 4 ? ` · from ${aN(h.before)} to ${aN(h.mood)}` : ''}</small></li>`).join('')}</ul>
+      <ul class="mood-helped">${m.helped.map(h => `<li>“${esc(h.text)}”<small>${esc(niceDate(h.date))}${h.before != null && h.before <= 4 && h.mood > h.before ? ` · from ${aN(h.before)} to ${aN(h.mood)}` : ''}</small></li>`).join('')}</ul>
       <p class="mood-note">Your own words, from the day after a hard one. I’ll offer one back next time you’re low.</p>` : ''}`;
   $('#moodBody').onclick = async e => {
     const wk = e.target.closest('[data-share-week]'), yr = e.target.closest('[data-share-year]');
@@ -4505,7 +4646,7 @@ function revealAboveDock(el, smooth){
   syncDock();
   const limit = $('#dock').getBoundingClientRect().top - 12;
   const over = el.getBoundingClientRect().bottom - limit;
-  if (over > 0) window.scrollBy({top: over, behavior: smooth ? 'smooth' : 'auto'});
+  if (over > 0) window.scrollBy({top: over, behavior: smooth ? smoothScroll() : 'auto'});
 }
 function clearChips(){ const c = $('#chips'); if (c) c.remove(); }
 
@@ -4661,7 +4802,7 @@ async function sendInner(text, opts){
       headers:{'Content-Type':'application/json', 'X-Tz': TZ},
       body: JSON.stringify(opts.checkin ? {text: 'checkin', checkin: true}
                          : opts.line ? {text: 'line', line: opts.line}
-                         : opts.voice ? {text, voice: true} : {text})});
+                         : opts.voice ? {text, voice: true, ...(opts.reader ? {reader: opts.reader} : {})} : {text})});
   } catch (e) {
     pending.textContent = "Your message never left your phone. It's back in the box: send it again when you're online.";
     giveBack();
@@ -4910,10 +5051,21 @@ const Psychic = (() => {
     {key: 'orion',   name: 'Orion',       robe: '#2b2b2b', crystal: 'ember',     style: 'radial', voice: 'xi:orion',   rate: 0.95, pitch: 0.85,
      ...LOOK, outfit: 'turban', face: 'mask', scene: 'moon', stand: 'gold', glow: 'bright'},
   ];
-  const DEFAULTS = {reader: 'lune', ...READERS[0], candles: true, auto: true};
+  const DEFAULTS = {reader: 'lune', persona: 'lune', ...READERS[0], candles: true, auto: true};
   delete DEFAULTS.key;
   let cfg = {...DEFAULTS};
   try { cfg = {...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; } catch (e) {}
+  // How she talks (engine/readers.py) follows the reader picked last; changing
+  // her robe or her eyes afterwards makes her look custom, not talk differently.
+  if (!READERS.some(r => r.key === cfg.persona)) cfg.persona = READERS.some(r => r.key === cfg.reader) ? cfg.reader : 'lune';
+  // What the room is used for, counted (docs/analytics.md, "The reading room").
+  // Keys and buckets only: never what she asked or what was said.
+  let openedAt = 0, asks = 0, askTurn = 0, voicedTurn = 0;
+  const ROOM_SECS = [10, 30, 60, 120, 300, 600, 1200];
+  // Which voice answered a question, once per answer (not the greeting, not a preview).
+  const voiced = (me, kind) => { if (me !== askTurn || voicedTurn === me) return;
+    voicedTurn = me; Track.tap('lune_voice', {kind, value: cfg.persona}); };
+  const roomSecs = ms => { const t = ms / 1000; let b = 0; for (const x of ROOM_SECS) if (t >= x) b = x; return String(b); };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
 
   const room = $('#room'), synth = window.speechSynthesis || null;
@@ -5012,6 +5164,7 @@ const Psychic = (() => {
       if (line.g !== gen) return;
       // Her studio voice is out (budget, network): carry on in the device's.
       studioOff = true;
+      voiced(line.me, r && r.status === 429 ? 'rested' : 'failed');
       if (r && r.status === 429) $('#rmHint').textContent = "Her studio voice is resting today, so she's using this device's.";
       lines.length = 0; talking = Math.max(0, talking - 1);
       sayDevice(line.text, line.me);
@@ -5019,6 +5172,7 @@ const Psychic = (() => {
     }
     if (line.g !== gen) return;
     if (line.me === turn) setState('speaking');
+    voiced(line.me, 'studio');
     const src = actx.createBufferSource();
     src.buffer = buf; src.connect(analyser);
     playing = src;
@@ -5035,7 +5189,7 @@ const Psychic = (() => {
     const u = new SpeechSynthesisUtterance(speakable(text));
     const v = pickDevice(); if (v) { u.voice = v; u.lang = v.lang; }
     u.rate = +cfg.rate; u.pitch = +cfg.pitch;
-    u.onstart = () => { if (me === turn) setState('speaking'); };
+    u.onstart = () => { if (me === turn) setState('speaking'); voiced(me, 'device'); };
     u.onboundary = () => { outLevel = .55 + Math.random() * .45; };
     const g = gen;   // a hush() makes every queued line stale; stale ends count for nothing
     u.onend = u.onerror = () => { if (g !== gen) return; talking = Math.max(0, talking - 1); if (me === turn) settle(); };
@@ -5084,16 +5238,18 @@ const Psychic = (() => {
     return c.textContent.trim();
   }
 
-  async function ask(text){
+  async function ask(text, how){
     text = (text || '').trim(); if (!text) return;
     if (sending) { $('#rmHint').textContent = "One moment, I'm still answering in the chat."; return; }
     const me = ++turn;
+    asks++; askTurn = me;
+    Track.tap('lune_ask', {source: how === 'typed' ? 'typed' : 'voice', value: cfg.persona});
     hush(true);
     asked = true; streamDone = false; spokenTo = 0;
     $('#rmYou').textContent = `“${text}”`;
     const reply = $('#rmReply'); reply.textContent = ''; reply.className = 'rm-reply';
     setState('thinking');
-    const opts = {voice: true,
+    const opts = {voice: true, reader: cfg.persona,
       onDelta: full => { if (me !== turn) return; reply.textContent = full; speakNew(full, me, false); },
       onError: () => { spokenTo = 0; }};
     try { await run(text, opts); } catch (e) {}
@@ -5140,7 +5296,7 @@ const Psychic = (() => {
       if (rec !== r) return;
       rec = null;
       if (room.hidden) return;
-      if (heard) ask(heard);
+      if (heard) ask(heard, 'voice');
       else setState('idle', auto ? 'Tap the orb when you want to ask again' : "I didn't catch that. Tap the orb and say it again.");
     };
     try { rec.start(); } catch (e) { rec = null; showTyping(true); }
@@ -5204,15 +5360,13 @@ const Psychic = (() => {
     if (orb && w) orb.set({size: Math.round(Math.min(w, 220))});
   }
 
-  async function open(){
+  async function open(from){
     lastFocus = document.activeElement;
+    openedAt = Date.now(); asks = 0;
+    Track.tap('lune_open', {from: from === 'me' ? 'me' : 'chat', value: cfg.persona});
     // Sound must start inside the tap on iPhone: unlock both voices now, before any await.
     if (synth) { try { synth.cancel(); synth.speak(new SpeechSynthesisUtterance('')); } catch (e) {} }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC && !actx) {
-      try { actx = new AC(); analyser = actx.createAnalyser(); analyser.fftSize = 512;
-            levels = new Uint8Array(analyser.fftSize); analyser.connect(actx.destination); } catch (e) { actx = null; }
-    }
+    audio();
     if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
     room.hidden = false; document.body.style.overflow = 'hidden'; asked = false; studioOff = false;
     apply(); showTyping(!SR); setState('idle');
@@ -5220,7 +5374,9 @@ const Psychic = (() => {
     $('#rmMic').focus({preventScroll: true});
     if (!raf) raf = requestAnimationFrame(tick);
     const ready = loadStudio();
-    loadOrb().then(() => {
+    // The room is drawn first and the ball a frame later: building the ball
+    // (WebGL) took a quarter of a second, and the room appeared only after it.
+    loadOrb().then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))).then(() => {
       if (orb || room.hidden) return;
       const box = $('#rmOrb'); box.innerHTML = '';
       orb = window.PsychicOrb.mount(box);
@@ -5236,6 +5392,7 @@ const Psychic = (() => {
     }
   }
   function close(){
+    if (openedAt) { Track.tap('lune_close', {count: String(asks), secs: roomSecs(Date.now() - openedAt), value: cfg.persona}); openedAt = 0; }
     if (rec) { rec.onend = null; try { rec.abort(); } catch (e) {} rec = null; }
     hush(); shut(); onlySet = false;
     room.hidden = true; document.body.style.overflow = '';
@@ -5271,7 +5428,8 @@ const Psychic = (() => {
       const b = e.target.closest('button'); if (!b) return;
       const r = READERS.find(x => x.key === b.dataset.k);
       const {key, ...look} = r;
-      cfg = {...cfg, ...look, reader: key};
+      cfg = {...cfg, ...look, reader: key, persona: key};
+      Track.tap('lune_reader', {value: key});
       if (!studio) cfg.voice = '';            // no studio here: the device picks by pitch
       save(); apply(); fillSheet(); preview();
     };
@@ -5361,15 +5519,15 @@ const Psychic = (() => {
     if (!SR) { showTyping(true); return; }
     listen();
   }
-  $('#orbOpen').onclick = open;
+  $('#orbOpen').onclick = () => open('chat');
   $('#rmClose').onclick = close;
   $('#rmSetOpen').onclick = openSettings;
   $('#rmMic').onclick = talk;
   $('#rmOrb').onclick = talk;     // the ball itself: tap it and ask
   $('#rmKeys').onclick = () => { if (rec) { rec.onend = null; rec.abort(); rec = null; setState('idle'); }
     showTyping($('#rmType').hidden); };
-  $('#rmHush').onclick = () => hush();
-  $('#rmType').onsubmit = e => { e.preventDefault(); const t = $('#rmText').value; $('#rmText').value = ''; ask(t); };
+  $('#rmHush').onclick = () => { if (state === 'speaking') Track.tap('lune_hush', {value: cfg.persona}); hush(); };
+  $('#rmType').onsubmit = e => { e.preventDefault(); const t = $('#rmText').value; $('#rmText').value = ''; ask(t, 'typed'); };
   room.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     e.stopPropagation();
@@ -5378,7 +5536,19 @@ const Psychic = (() => {
   // The same crystal ball, small, on the Me page: what she taps is what she gets.
   // Drawn over the plain ball, which stays if the script or WebGL is missing.
   let face = null;
+  // Building the audio context took about 165 ms (a slowed phone), inside the
+  // tap that opens the room. Built ahead, while the phone is idle, it waits
+  // suspended; the tap only resumes it, which is what unlocks sound on iPhone.
+  function audio(){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || actx) return;
+    try { actx = new AC(); analyser = actx.createAnalyser(); analyser.fftSize = 512;
+          levels = new Uint8Array(analyser.fftSize); analyser.connect(actx.destination);
+          if (actx.state === 'running') actx.suspend().catch(() => {}); } catch (e) { actx = null; }
+  }
+  const warm = () => { if (!actx) whenIdle(audio); };
   function showOn(el){
+    warm();
     if (!el || face) return;
     loadOrb().then(() => {
       if (face || !el.isConnected) return;
@@ -5391,7 +5561,7 @@ const Psychic = (() => {
       el.style.setProperty('--glowc', glowOf(cfg.crystal));
     }).catch(() => {});
   }
-  return {open, close, showOn, customize, name: who};
+  return {open, close, showOn, warm, customize, name: who};
 })();
 
 /* ---------------- plain words: tap any astrology term ----------------
@@ -5898,30 +6068,39 @@ function fetchReading(){
 const READING_STAGES = ['Placing every planet where it was the moment you were born…',
   'Working out how the planets relate to each other…', 'Writing it in plain words…',
   'Nearly there — the first one takes the longest.'];
-let readingTick = null;
-async function showReading(){
-  show('vReading');
+let readingTick = null, readingSlow = null;
+function showReading(){
+  api.prefetch(['/api/reading', '/api/sky/prefs']);
+  return show('vReading', null, fillReading);
+}
+// A saved reading on a slow or cold connection can take over a second; the
+// first one ever written takes about fifteen. Progress only past this.
+const READING_SLOW_MS = 2000;
+async function fillReading(){
   renderSkyEvents();   // team2/sky
   // The first reading is a model call and takes ten seconds or more; an empty
   // page for that long reads as broken.
+  // Only when it is actually slow, though: a saved reading arrives in well
+  // under a second, and flashing "Reading your chart…" first was a jolt.
   if (!$('#rdOpen').textContent.trim()) {
-    $('#rdName').textContent = 'Reading your chart…';
+    $('#rdName').innerHTML = 'Your <em>chart</em>';
     let i = 0;
-    const paint = () => { $('#rdOpen').innerHTML =
+    const paint = () => { showHeld($('#vReading')); $('#rdName').textContent = 'Reading your chart…'; $('#rdOpen').innerHTML =
       `${esc(READING_STAGES[Math.min(i, READING_STAGES.length - 1)])} <span class="hint" style="display:block">The first time takes about 15 seconds.</span>`; };
-    paint(); clearInterval(readingTick);
-    readingTick = setInterval(() => { i++; paint(); if (i >= READING_STAGES.length - 1) clearInterval(readingTick); }, 4500);
+    clearInterval(readingTick); clearTimeout(readingSlow);
+    readingSlow = setTimeout(() => { paint();
+      readingTick = setInterval(() => { i++; paint(); if (i >= READING_STAGES.length - 1) clearInterval(readingTick); }, 4500); }, READING_SLOW_MS);
   }
   let r;
   try { r = await fetchReading(); }
   catch (e) {
-    clearInterval(readingTick);
+    clearInterval(readingTick); clearTimeout(readingSlow);
     $('#rdName').textContent = 'Not quite yet.';
     $('#rdOpen').innerHTML = `${esc(e.message || "Your chart didn't come through. That's on my end.")} <button class="link" type="button" id="rdRetry">Try again</button>`;
-    $('#rdRetry').onclick = () => { $('#rdOpen').textContent = ''; showReading(); };
+    $('#rdRetry').onclick = () => { $('#rdOpen').textContent = ''; fillReading(); };
     return;
   }
-  clearInterval(readingTick);
+  clearInterval(readingTick); clearTimeout(readingSlow);
   $('#rdName').innerHTML = r.name ? `${esc(r.name)}'s <em>chart</em>` : 'Your <em>chart</em>';
   // "approximate" was a lie — houses are omitted, not estimated.
   $('#rdBirth').textContent = niceBirth(r.birth);
@@ -6045,7 +6224,12 @@ $('#rdQuickList').onclick = e => $('#rdStarters').onclick(e);
 // 134 controls nobody could see.
 function rdOpen(){ const m = $('#rdMore'); m.classList.remove('fold'); m.inert = false;
   $('#rdMoreGo').setAttribute('aria-expanded', 'true'); }
-function rdExpand(){ rdOpen(); try { localStorage.setItem('ms_rd_open', '1'); } catch (e) {} }
+function rdExpand(){
+  rdOpen(); try { localStorage.setItem('ms_rd_open', '1'); } catch (e) {}
+  // The button hides once it has done its job; focus goes to what it opened.
+  const h = $('#rdMore h3, #rdMore h4, #rdMore .rd-lab');
+  if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); }
+}
 try { if (localStorage.getItem('ms_rd_open')) rdOpen(); } catch (e) {}
 $('#rdMoreGo').onclick = () => { rdExpand(); Track.tap('reading_unfold'); };
 
@@ -6094,13 +6278,13 @@ async function enterChat(){
   // Asked for at the tap, so the answers arrive while the glide plays instead
   // of after it, and the second wave (circles, memory) doesn't wait on the first.
   api.prefetch(READS_CHAT);
-  // Wait for Today to be on screen: drawn while still hidden mid-transition,
-  // a focused mood button was dropped and Enter landed on the heading.
-  await show('vMain');
-  // Redrawing the thread mid-reply detached the bubble the reply was still
-  // streaming into: tapping Today wiped her message and the answer until a
-  // reload. While one is in flight, the thread on screen is already current.
-  await Promise.all([renderToday(), renderCheckin(), sending ? null : renderThread(), renderPeopleToday()]);
+  // Drawn once the view is on (show's fill runs after it is shown): drawn
+  // while still hidden, a focused mood button was dropped and Enter landed on
+  // the heading. Redrawing the thread mid-reply detached the bubble the reply
+  // was still streaming into: tapping Today wiped her message and the answer
+  // until a reload. While one is in flight, the thread on screen is current.
+  await show('vMain', null, () =>
+    Promise.all([renderToday(), renderCheckin(), sending ? null : renderThread(), renderPeopleToday()]));
 }
 
 $('#navHome').onclick = () => enterChat();
@@ -6137,9 +6321,10 @@ const niceDate = iso => {
   const d = new Date(iso + 'T12:00:00');
   return isNaN(d) ? iso : d.toLocaleDateString(undefined, {weekday:'short', day:'numeric', month:'short'});
 };
+let lastMemory = null;
 async function renderMemory(){
   renderMood();
-  const m = await api('/api/memory');
+  const m = lastMemory = await api('/api/memory');
   const pct = Math.min(100, Math.round(m.days / 90 * 100));
   $('#mSub').innerHTML = m.days
     ? `${m.days} ${m.days === 1 ? 'day' : 'days'} logged.
@@ -6516,15 +6701,17 @@ function connCard(c, open){
 let lastRows = [];   // the list as last drawn, so a card can open in place
 
 async function renderPeople(){
-  const m = await api('/api/connections');
+  // The list and the open card's full row, together: one after the other was
+  // two round trips every time she came back to People with a card open.
+  const opened = openConn;
+  const [m, full] = await Promise.all([api('/api/connections'),
+    opened ? api('/api/connections/' + opened).catch(() => null) : null]);
   $('#pSub').textContent = m.count
     ? `${m.count} ${m.count===1?'person':'people'} checked. 50 is an ordinary pair; anyone above it pulls on you harder than most. Tap to see why.`
     : `Nobody yet. Add a crush, an ex, a best friend: I'll show you what's really going on between you, and keep each one so you can compare.`;
   let rows = m.connections;
-  if (openConn) {
-    const full = await api('/api/connections/' + openConn).catch(() => null);
-    if (full) rows = rows.map(r => r.id === openConn ? {...full, today: r.today, linked: r.linked, their_day: r.their_day} : r);
-  }
+  if (opened && full && opened === openConn)
+    rows = rows.map(r => r.id === opened ? {...full, today: r.today, linked: r.linked, their_day: r.their_day} : r);
   lastRows = rows;
   renderPeopleMap(m);
   $('#pBody').innerHTML = rows.length ? rows.map(c => connCard(c, c.id === openConn)).join('')
@@ -6655,12 +6842,24 @@ function loggedHTML(n, name){
     <span class="lmeter" style="--p:${Math.min(1, n / LOG_GOAL).toFixed(3)}" aria-hidden="true"></span>`;
 }
 
+// An open card's panels as last drawn. People is redrawn whole (coming back
+// to it, a recheck), which put the open card's panels back to loading and
+// read them again: now they come back at once and are only redrawn if their
+// answer changed. Forgotten on any write, like every read.
+const PANELS = new Map();
+const panelMemo = (k, box) => { const m = PANELS.get(k);
+  if (!m || m.gen !== apiWrites) return null;
+  box.innerHTML = m.html; box.classList.remove('loading'); return m; };
 async function loadToday(cid){
   const box = document.getElementById('today-' + cid);
   if (!box) return;
-  try { box.innerHTML = todayHTML(await api(`/api/connections/${cid}/today`)); }
-  catch (e) { box.innerHTML = '<p class="ol">Today\'s sky didn\'t load. Open this again in a moment.</p>'; }
+  const k = 'today:' + cid, memo = panelMemo(k, box);
+  let html;
+  try { html = todayHTML(await api(`/api/connections/${cid}/today`)); }
+  catch (e) { if (memo) return; html = '<p class="ol">Today\'s sky didn\'t load. Open this again in a moment.</p>'; }
+  if (!memo || memo.html !== html) box.innerHTML = html;
   box.classList.remove('loading');
+  PANELS.set(k, {gen: apiWrites, html});
 }
 
 /* ---------------- deep compatibility ---------------- */
@@ -6750,20 +6949,33 @@ function funHTML(f){
       ${list('g', 'Green flags', f.green_flags)}${list('r', 'Watch out for', f.watch_outs)}</div>` : ''}`;
 }
 
+// The written reading is asked for once per person while the app is open: it
+// is a write, so asking on every visit also threw away every read made ahead.
+const FUN_ASKED = new Set();
 async function loadDeep(cid){
   const box = document.getElementById('deep-' + cid);
   if (!box) return;
+  const k = 'deep:' + cid, memo = panelMemo(k, box);
   let d;
   try { d = await api(`/api/connections/${cid}/deep`); }
-  catch (e) { box.innerHTML = '<p class="reading wait">The full reading didn\'t load. Open it again in a moment.</p>'; return; }
+  catch (e) { if (!memo) box.innerHTML = '<p class="reading wait">The full reading didn\'t load. Open it again in a moment.</p>'; return; }
+  const same = JSON.stringify(d);
+  if (memo && memo.same === same) return;
   box.innerHTML = deepHTML(d);
   if (!d.fun) {
-    const r = await post(`/api/connections/${cid}/reading`).catch(() => null);
     const el = box.querySelector('[data-fun]');
-    if (!el) return;
-    if (r && r.fun) el.innerHTML = (r.capped && r.message ? `<p class="reading wait">${esc(r.message)}</p>` : '') + funHTML(r.fun);
-    else el.innerHTML = '<p class="reading wait">The written reading isn\'t available right now, but the full breakdown below has everything.</p>';
+    if (FUN_ASKED.has(cid)) {
+      if (el) el.innerHTML = '<p class="reading wait">The written reading isn\'t available right now, but the full breakdown below has everything.</p>';
+    } else {
+      FUN_ASKED.add(cid);
+      const r = await post(`/api/connections/${cid}/reading`).catch(() => null);
+      if (!el || !el.isConnected) return;
+      if (r && r.fun) el.innerHTML = (r.capped && r.message ? `<p class="reading wait">${esc(r.message)}</p>` : '') + funHTML(r.fun);
+      else el.innerHTML = '<p class="reading wait">The written reading isn\'t available right now, but the full breakdown below has everything.</p>';
+      return;          // after a write: nothing to keep until it is read again
+    }
   }
+  PANELS.set(k, {gen: apiWrites, html: box.innerHTML, same});
 }
 
 $('#pBody').addEventListener('change', async e => {
@@ -6898,8 +7110,8 @@ $('#pBody').onclick = async e => {
 // /api/people/today, which quotes daily.py's own reasons.
 function openPerson(cid){
   openConn = cid;
-  show('vPeople');
-  return renderPeople().then(() => {
+  api.prefetch(['/api/connections', '/api/connections/' + cid, '/api/invites', '/api/connections/compare']);
+  return show('vPeople', null, renderPeople).then(() => {
     const card = document.querySelector(`#pBody .conn[data-id="${CSS.escape(cid)}"]`);
     if (card) card.scrollIntoView({block:'start', behavior: smoothScroll()});
   });
@@ -6954,8 +7166,7 @@ $('#pplToday').onclick = e => {
   if (p) return openPerson(p.dataset.person);
   if (e.target.closest('[data-people-all]')) return $('#navPpl').onclick();
   if (e.target.closest('[data-people-add]')) {
-    show('vPeople');
-    return renderPeople().then(() => { const b = $('#cOpen'); if (b) { b.click(); b.scrollIntoView({block:'center'}); } });
+    return show('vPeople', null, renderPeople).then(() => { const b = $('#cOpen'); if (b) { b.click(); b.scrollIntoView({block:'center'}); } });
   }
 };
 
@@ -7387,6 +7598,7 @@ async function renderSettings(){
       `<option value="${esc(k)}" ${k === t.houses ? 'selected' : ''}>${esc(k.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()))}</option>`).join('');
   }).catch(() => { $('#hSys').closest('.srow').hidden = true; });
   paintShareMood(s.share_mood !== false);
+  paintCycle(s.cycle_tag === true);
   paintUsage(!s.analytics_off);
   if (s.push_people != null) paintPushPeople(s.push_people);
   $('#sEmail').textContent = s.email || '';
@@ -7529,7 +7741,13 @@ function leaveSignedOut(why){
   try { show('vAuth'); } catch (e) {}
   location.replace('/app');
 }
-$('#signOut').onclick = async () => { await post('/api/auth/signout'); leaveSignedOut(); };
+$('#signOut').onclick = async () => {
+  // Only the server can end the session (the cookie is HttpOnly), so offline
+  // she is told, rather than the tap doing nothing at all.
+  try { await post('/api/auth/signout'); }
+  catch (e) { toast('Couldn’t reach My Sign to sign you out. Try again when you’re online.'); return; }
+  leaveSignedOut();
+};
 // Rasterised before sharing: Instagram, Messages and most share targets take
 // a PNG and do nothing useful with an SVG file.
 async function svgToPng(svg, width){
@@ -7581,6 +7799,23 @@ $('#shareToday').onclick = () => shareCard('/api/card/today.svg', 'my-sign-today
 
 // A switch stays "…" and disabled until its saved value is known.
 const switchReady = b => { b.disabled = false; b.removeAttribute('aria-busy'); };
+function paintCycle(on){
+  switchReady($('#cycleBtn'));
+  $('#cycleBtn').textContent = on ? 'On' : 'Off';
+  $('#cycleBtn').setAttribute('aria-checked', on ? 'true' : 'false');
+  $('#cycleSub').textContent = on
+    ? 'The “period” tag is on your check-ins. Turning this off removes it from every check-in you have.'
+    : 'Adds a “period” tag to check-ins, so you can see how your cycle sits with your moods. Off by default.';
+}
+$('#cycleBtn').onclick = async () => {
+  const on = $('#cycleBtn').getAttribute('aria-checked') !== 'true';
+  try {
+    paintCycle((await post('/api/profile/cycle-tag', {on})).cycle_tag);
+    // An unfinished check-in form keeps its tags; draw it again with the change.
+    if ($('#checkin #moods')) $('#checkin').innerHTML = '';
+  }
+  catch (e) { toast(e.message); }
+};
 function paintShareMood(on){
   switchReady($('#shareMoodBtn'));
   $('#shareMoodBtn').textContent = on ? 'On' : 'Off';
@@ -7777,7 +8012,7 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferr
 window.addEventListener('appinstalled', () => Track.tap('pwa_installed'));
 async function installNudge(){
   try {
-    if (WRAPPED) return await pushNudge();
+    if (WRAPPED) return await pushNudge('checkin');
     if (installed || localStorage.getItem('ms_install_seen')) return;
     const android = /Android/.test(navigator.userAgent);
     if (!isIOS && !android) return;
@@ -7793,23 +8028,62 @@ async function installNudge(){
     else if (deferredInstall) { deferredInstall.prompt(); await deferredInstall.userChoice.catch(() => {}); }
   } catch (e) {}
 }
-// The iPhone app's turn of that offer. Only for someone the iPhone has never
-// asked: once she has answered it either way, Settings is the way in (it shows
-// Blocked, or the switch), and asking here again would be nagging. Nothing is
-// recorded while the server can't send, so the offer waits for the feature.
-async function pushNudge(){
-  if (!PUSH || !PUSH.available() || localStorage.getItem('ms_install_seen')) return;
+// The iPhone app's turn of that offer: the line of the day, every morning, as a
+// notification. Asked at most twice, ever:
+//   1. as soon as her first chart is on screen (or, for anyone who missed that,
+//      after her first check-in reply), and
+//   2. if that was "Not now" or iOS's "Don't Allow", once more a week later,
+//      when she next opens the app. After a Don't Allow iOS will not ask again,
+//      so the second time offers its Settings page instead.
+// Never when it is already on, never over another sheet, and never to someone
+// who allowed them and then turned them off herself. Nothing is recorded while
+// the server can't send, so the offer waits for the feature.
+const PUSH_ASK = 'ms_push_ask', PUSH_REASK_MS = 7 * 864e5;
+function pushAsked(){
+  try {
+    const a = JSON.parse(localStorage.getItem(PUSH_ASK) || 'null');
+    if (a && a.n) return a;
+  } catch (e) {}
+  return null;
+}
+// `moment`: 'chart' or 'checkin' may make the first ask; 'open' only the second.
+// Resolves true if a sheet was shown.
+async function pushNudge(moment = 'checkin'){
+  if (!PUSH || !PUSH.available() || !$('#sheet').hidden) return false;
+  let asked = pushAsked();
+  // Seen before asks were counted (the old one-time offer): that was the first.
+  // Its week starts now, so nobody meets a second sheet the moment they update.
+  if (!asked && localStorage.getItem('ms_install_seen')) {
+    asked = {n: 1, at: Date.now()};
+    localStorage.setItem(PUSH_ASK, JSON.stringify(asked));
+  }
+  if (asked && (asked.n >= 2 || Date.now() - asked.at < PUSH_REASK_MS)) return false;
+  if (!asked && moment === 'open') return false;
   const st = await PUSH.state();
-  if (st.on || st.permission !== 'prompt') return;
+  if (st.on) return false;
+  // Allowed, then switched off in Settings: her choice, not a missed ask.
+  if (st.permission === 'granted') return false;
+  // Told no before we ever asked (a reinstall, say): Settings is the way in.
+  if (!asked && st.permission !== 'prompt') return false;
+  localStorage.setItem(PUSH_ASK, JSON.stringify({n: (asked ? asked.n : 0) + 1, at: Date.now()}));
   localStorage.setItem('ms_install_seen', '1');
-  Track.tap('push_prompt_shown');
+  Track.tap(asked ? 'push_prompt_again' : 'push_prompt_shown');
   notify = await api('/api/notify').catch(() => notify);
-  const go = await sheet({title: 'Get your morning note as a notification.',
-    body: `One note each morning at ${timeLabel(notify.time)}, your time. You can change the time or turn it off in Settings.`,
+  const when = `${timeLabel(notify.time)}, your time`;
+  if (st.permission === 'denied') {
+    const go = await sheet({title: 'Your line, every morning?',
+      body: `Notifications for My Sign are off in the iPhone’s Settings. Allow them there and your line arrives each morning at ${when}.`,
+      ok: 'Open Settings', cancel: 'Not now'});
+    if (go) await PUSH.openSettings().catch(() => {});
+    return true;
+  }
+  const go = await sheet({title: 'Get your line every morning.',
+    body: `The line of the day from your real sky, as a notification at ${when}. You can change the time or turn it off in Settings.`,
     ok: 'Turn on', cancel: 'Not now'});
-  if (!go) return;
+  if (!go) return true;
   await nativePushOn();
   if ($('#vSettings').classList.contains('on')) renderPush().catch(() => {});
+  return true;
 }
 // The iPhone app's Home Screen widget, suggested once, from her second day on:
 // the first day is for the app itself, and a widget is worth having once she
@@ -7846,15 +8120,15 @@ async function btNotice(){
 /* ---------------- nav ---------------- */
 $('#nav').onclick = async () => {
   if ($('#vMemory').classList.contains('on')) return enterChat();
-  show('vMemory'); await renderMemory();
+  await show('vMemory', null, renderMemory);
 };
 $('#navPpl').onclick = async () => {
   if ($('#vPeople').classList.contains('on')) return enterChat();
-  show('vPeople'); await renderPeople();
+  await show('vPeople', null, renderPeople);
 };
 $('#navSet').onclick = async () => {
   if ($('#vSettings').classList.contains('on')) return enterChat();
-  show('vSettings'); await renderSettings();
+  await openSettings();
 };
 
 
@@ -7864,13 +8138,19 @@ $('#navSet').onclick = async () => {
 const ME_STEPS = [
   {v:'vReading', k:'chart', n:'i',   t:'Your chart',    d:'How you love, fight and fall for people, chapter by chapter.', go: () => showReading()},
   {v:'vToday', k:'today',   n:'ii',  t:'Today',         d:'What today’s sky is doing to you and your people.', go: () => openToday()},
-  {v:'vMemory', k:'patterns',  n:'iii', t:'Your patterns', d:'What your own days say about you, and what I remember.', go: async () => { show('vMemory'); await renderMemory(); }},
+  {v:'vMemory', k:'patterns',  n:'iii', t:'Your patterns', d:'What your own days say about you, and what I remember.', go: () => { api.prefetch(['/api/mood', '/api/memory', '/api/memory/people', '/api/memory/unlocks']); return show('vMemory', null, renderMemory); }},
 ];
 const meStore = {
   get(){ try { return JSON.parse(localStorage.getItem('ms2.seen') || '[]'); } catch { return []; } },
   add(v){ try { const a = this.get(); if (!a.includes(v)) { a.push(v); localStorage.setItem('ms2.seen', JSON.stringify(a)); } } catch {} },
 };
 window.meSeen = id => { const v = id === 'vPlace' ? 'vReading' : id; if (ME_STEPS.some(s => s.v === v)) meStore.add(v); };
+// Settings reads a lot (measured: 8 requests); asked for at the tap, as one batch.
+function openSettings(){
+  api.prefetch(['/api/state', '/api/tradition', '/api/account/identifiers', '/api/countries', '/api/about',
+                '/api/notify', '/api/profile/push-people', '/api/birthtime/request']);
+  return show('vSettings', null, renderSettings);
+}
 function renderMe(){
   const seen = meStore.get(), next = ME_STEPS.find(s => !seen.includes(s.v));
   const ol = $('#mePath'); ol.textContent = '';
@@ -7882,7 +8162,7 @@ function renderMe(){
     b.dataset.go = s.k; b.onclick = () => s.go(); li.append(b); ol.append(li);
   };
   ME_STEPS.forEach(s => row(s, s === next ? 'next' : seen.includes(s.v) ? 'seen' : '', s === next ? (seen.length ? 'next' : 'start here') : seen.includes(s.v) ? 'read' : ''));
-  row({k:'settings', n:'', t:'Settings', d:'', go: async () => { show('vSettings'); await renderSettings(); }}, 'quiet', '');
+  row({k:'settings', n:'', t:'Settings', d:'', go: () => openSettings()}, 'quiet', '');
 }
 // The front page: who is on her mind, and three questions worth asking about them.
 async function renderMeAsks(){
@@ -7899,17 +8179,17 @@ async function renderMeAsks(){
     b.onclick = async () => { await enterChat(); input.value = q; input.dispatchEvent(new Event('input')); send(); };
     box.append(b); });
 }
-function openMe(){ renderMe(); renderMeAsks(); const r = show('vMe'); Psychic.showOn($('#meOrb .ball')); return r; }
-$('#meOrb').onclick = () => $('#orbOpen').click();
-$('#meCheck').onclick = async () => { await show('vPeople'); await renderPeople(); $('#cOpen').click(); };
+function openMe(){ renderMe(); renderMeAsks(); const r = show('vMe'); Psychic.showOn($('#meOrb .ball')); warmNext(); return r; }
+$('#meOrb').onclick = () => Psychic.open('me');
+$('#meCheck').onclick = async () => { await show('vPeople', null, renderPeople); $('#cOpen').click(); };
 async function openToday(){
   api.prefetch(['/api/today', '/api/people/today', '/api/circles', '/api/memory/today', '/api/sky/events']);
-  await show('vToday'); await Promise.all([renderToday(), renderPeopleToday()]);
+  await show('vToday', null, () => Promise.all([renderToday(), renderPeopleToday()]));
 }
 $('#tabMe').onclick = () => openMe();
 $('#tabPpl').onclick = async () => {
   api.prefetch(['/api/connections', '/api/invites', '/api/connections/compare', '/api/circles']);
-  show('vPeople'); await renderPeople();
+  await show('vPeople', null, renderPeople);
 };
 $('#tabChat').onclick = () => enterChat();
 $('#meAsk').onclick = () => enterChat();
@@ -8013,7 +8293,7 @@ async function boot(force){
   if (s.onboarded) { try { sessionStorage.removeItem('ms_free_read'); } catch (e) {} }
   if (!s.onboarded) { paintHome(s.country_guess || localeCountry()); return show('vOnboard'); }
   if (pendingInvite()) { await enterChat(); return maybeAcceptInvite(); }
-  if (checkedPerson()) { await enterChat(); await addCheckedPerson(); show('vPeople'); return renderPeople(); }
+  if (checkedPerson()) { await enterChat(); await addCheckedPerson(); return show('vPeople', null, renderPeople); }
   // team2/sky: the event heads-up push opens straight onto the events list.
   if (new URLSearchParams(location.search).get('sky')) {
     history.replaceState(null, '', location.pathname);
@@ -8023,7 +8303,7 @@ async function boot(force){
   // Back from Stripe's billing page, or the trial reminder's link: Settings.
   if (new URLSearchParams(location.search).get('settings')) {
     history.replaceState(null, '', location.pathname);
-    show('vSettings'); return renderSettings();
+    return openSettings();
   }
   const cid = new URLSearchParams(location.search).get('p');
   if (cid) {
@@ -8040,7 +8320,7 @@ async function boot(force){
   }
   btNotice();   // team2/habit: "your rising sign is in", once
   if (Track.landing() === 'morning') landOnLine();
-  else widgetNudge();
+  else if (!(WRAPPED && await pushNudge('open').catch(() => false))) widgetNudge();
 }
 // Opened from the morning push: the line it quoted, with "does this land?"
 // ready under it, so the notification's next step is one tap.
@@ -8286,7 +8566,7 @@ async function tmPeopleMemory(){
 renderMemory = (orig => async function(){
   await orig.apply(this, arguments);
   try {
-    const m = await api('/api/memory');
+    const m = lastMemory || await api('/api/memory');
     const pr = m.progress;
     // Honest waiting: a count of what is being tested, never what it is.
     if (pr && !m.patterns.length && pr.days_logged >= 10) {
@@ -8655,8 +8935,7 @@ $('#bydOut').onclick = async e => {
 };
 
 $('#bydHomeGo').onclick = () => {
-  show('vPeople');
-  renderPeople().then(bydOpen);
+  show('vPeople', null, renderPeople).then(bydOpen);
 };
 
 {

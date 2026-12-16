@@ -144,6 +144,44 @@ test('choosing a reader changes her look and voice, and is remembered', async ({
   await expect(page.locator('#rmName')).toHaveText('Old Silas');
 });
 
+test('her reader decides how she talks, even after a new robe, and the room is counted', async ({ page }) => {
+  await page.addInitScript(FAKE_SPEECH);
+  const asked = [], events = [];
+  page.on('request', r => {
+    const path = new URL(r.url()).pathname;
+    if (path === '/api/message' && r.method() === 'POST') asked.push(r.postDataJSON());
+    if (path === '/api/activity' || path === '/e') events.push(...((r.postDataJSON() || {}).events || []));
+  });
+  await signedIn(page, 'orbmanner');
+  await page.goto('/app');
+  await page.click('#meOrb');
+  await page.click('#rmSetOpen');
+  await page.click('#psReaders [data-k=silas]');
+  await page.click('#psTabs [data-t=outfit]');
+  await page.click('#psRobe button >> nth=0');                      // a new robe: she looks custom now
+  await expect(page.locator('#psReaders [aria-pressed=true]')).toHaveCount(0);
+  await page.click('#psDone');
+
+  await page.click('#rmMic');
+  await expect(page.locator('#rmReply')).toHaveText(/^(?!Come in\.).{20,}/s, { timeout: 20000 });
+  expect(asked.at(-1)).toMatchObject({voice: true, reader: 'silas'});   // still Old Silas's manner
+  expect(JSON.stringify(asked.at(-1))).not.toContain('Old Silas');       // a key, never words
+  await page.keyboard.press('Escape');
+
+  // @ts-ignore: the page's own Track
+  await page.evaluate(() => Track.flush());
+  await expect.poll(() => events.map(e => e.name).filter(n => n.startsWith('lune_')).sort().join(' '))
+    .toBe('lune_ask lune_close lune_open lune_reader lune_voice');
+  const by = n => events.find(e => e.name === n).props;
+  expect(by('lune_open')).toMatchObject({from: 'me', value: 'lune'});
+  expect(by('lune_reader')).toMatchObject({value: 'silas'});
+  expect(by('lune_ask')).toMatchObject({source: 'voice', value: 'silas'});
+  expect(by('lune_voice')).toMatchObject({kind: 'device', value: 'silas'});
+  expect(by('lune_close')).toMatchObject({count: '1', value: 'silas'});
+  // Nothing she said or heard rides along.
+  expect(JSON.stringify(events)).not.toMatch(/restless/);
+});
+
 test('without speech recognition she can type to the orb', async ({ page }) => {
   await page.addInitScript(FAKE_SPEECH);
   await page.addInitScript(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; });

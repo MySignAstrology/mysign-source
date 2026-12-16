@@ -268,9 +268,12 @@ def test_every_font_face_has_its_file_and_its_licence():
     assert files and all((SITE / "fonts" / f).is_file() for f in files)
     for family in set(re.findall(r"font-family:'([^']+)'", css)):
         assert f"=== {family} ===" in licences, family
-    assert "IM Fell Double Pica" in css      # the flourish face (--flair)
+    # The brand kit (2026-12-15): Bodoni Moda, Geist and DM Mono, plus Newsreader
+    # in the pinned charts. The flourish (--flair) is Bodoni Moda's italic.
+    assert {"Bodoni Moda", "Geist", "DM Mono"} <= set(re.findall(r"font-family:'([^']+)'", css))
+    assert "IM Fell Double Pica" not in css
     for text in ((SITE / "brand.css").read_text(), (ROOT / "app" / "static" / "index.html").read_text()):
-        assert "--flair:'IM Fell Double Pica'" in text
+        assert "--flair:'Bodoni Moda'" in text
 
 
 # ------------------------------------------------------------------ robots

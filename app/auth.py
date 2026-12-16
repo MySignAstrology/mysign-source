@@ -38,6 +38,10 @@ CODES_KEPT = 2               # a new code doesn't kill the one already in her in
 # remembered device keeps its own code and isn't held to the address-wide caps.
 TRUSTED_KEPT = 5
 TRUSTED_DAYS = 180
+# A remembered device skips the address-wide send caps, but not all caps: an
+# old phone in the wrong hands could otherwise mail-bomb her by rotating
+# networks.
+TRUSTED_SENDS_PER_DAY = 60
 
 # Sign-in limits (security audit M1, M6, L1). Every number is a ceiling a real
 # person never meets; each is an atomic counter in the store, so parallel
@@ -284,7 +288,7 @@ def forget_identities(uid, acct):
             continue
         if load("_auth", _id_kind(kind, k), None) == uid:
             store.delete("_auth", _id_kind(kind, k))
-        for c in (_code_kind(kind, k), _code_kind(kind, k) + "#ctr"):
+        for c in (_code_kind(kind, k), _code_kind(kind, k) + "#ctr", f"trust-{k}"):
             store.delete("_auth", c)
 
 
@@ -351,6 +355,15 @@ def ip_hash(ip):
     billion IPv4 addresses. Short-lived: it only ever backs an hourly count."""
     if not ip:
         return None
+    # An IPv6 /64 is one household or phone; counting each address in it
+    # separately made every per-network limit free to bypass.
+    try:
+        import ipaddress
+        a = ipaddress.ip_address(ip)
+        if a.version == 6:
+            ip = str(ipaddress.ip_network(f"{ip}/64", strict=False).network_address) + "/64"
+    except ValueError:
+        pass
     return hmac.new(secret(), f"ip:{ip}".encode(), hashlib.sha256).hexdigest()[:24]
 
 
@@ -666,6 +679,10 @@ def _send_limits(k, ip, trusted=False):
                         ttl=int(now) + 2 * 3600) is None:
         _limited("send_id_ip", ip_hash=h[:8])
         return "Too many codes requested. Try again in an hour.", 429
+    if trusted and store.incr("_auth", f"sndt-{k}-{day}", "n", limit=TRUSTED_SENDS_PER_DAY,
+                              ttl=int(now) + 2 * 86400) is None:
+        _limited("send_trusted_day")
+        return "Too many codes requested today. Try again tomorrow.", 429
     if not trusted and store.incr("_auth", f"snd-{k}-{day}", "n", limit=SENDS_PER_ID_DAY,
                                   ttl=int(now) + 2 * 86400) is None:
         _limited("send_id_day")
@@ -737,10 +754,14 @@ def _id_verify_limits(k, own, dh=None):
     guesses from elsewhere can't use up the day for her."""
     now = time.time()
     _, day, week = _windows(now)
-    if own and _is_trusted(k, dh):
-        if store.incr("_auth", f"vt-{k}-{dh}-{day}", "n", limit=VERIFY_PER_ID_DAY,
+    if own and dh:
+        # Guesses at a code this device asked for spend this device's budget.
+        # One shared per address let a stranger, guessing at codes they had
+        # asked for themselves, spend the day for her. Brute force stays
+        # bounded by the codes an address can be sent and five tries each.
+        if store.incr("_auth", f"vo-{k}-{dh}-{day}", "n", limit=VERIFY_PER_ID_DAY,
                       ttl=int(now) + 2 * 86400) is None:
-            _limited("verify_trusted_day")
+            _limited("verify_device_day")
             return "Too many tries for this address today. Try again tomorrow."
         return None
     foreign_spent = not own and (
