@@ -1,8 +1,7 @@
 // Viewer-request router for the S3 default behaviour (cloudfront-js-2.0).
 //
-// `/` is the website for strangers and the app for everyone else: a session
-// cookie, or a link carrying app state (an invite, a person, a sky), goes
-// straight to /app. Until the website exists the build puts the app's own
+// `/` is the website for everyone, signed in or not (Dec 2026); only a link
+// carrying app state (an invite, a person, a sky) goes straight to /app. Until the website exists the build puts the app's own
 // index.html at the root, so a stranger sees exactly what they always did.
 //
 // /api, /bt, /q, /ops and /e never reach this — they are Lambda's behaviours.
@@ -44,9 +43,12 @@ function handler(event) {
 
   if (uri === '/') {
     var qs = req.querystring || {};
-    var signedIn = req.cookies && req.cookies.ms_session;
-    var appLink = APP_PARAMS.some(function (p) { return p in qs; });
-    if (signedIn || appLink) {
+    // Signed in or not, everyone sees the homepage (Dec 2026); only app links jump to /app.
+    // A notification opened (from=push, app/push.py mark()) is an app link too:
+    // with the signed-in jump gone, it would otherwise land on the homepage.
+    var fromPush = qs.from && qs.from.value === 'push';
+    var appLink = fromPush || APP_PARAMS.some(function (p) { return p in qs; });
+    if (appLink) {
       return redirect('/app' + query(qs));
     }
     req.uri = '/index.html';

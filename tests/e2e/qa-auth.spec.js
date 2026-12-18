@@ -4,7 +4,7 @@ const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { newEmail } = require('./helpers');
+const { newEmail, continueOnWeb } = require('./helpers');
 
 const SHOTS = process.env.QA_SHOTS || path.resolve('test-results/qa-shots');
 const DATA = process.env.QA_DATA || path.resolve('tests/e2e/.data');
@@ -61,6 +61,7 @@ for (const size of SIZES) {
       await shot(page, `04-signin-wrong-code-${size.tag}`);
       await page.fill('#fCode', code);
       await page.click('#authGo');
+      await continueOnWeb(page);
       await expect(page.locator('#vConsent')).toHaveClass(/on/);
       await shot(page, `05-consent-${size.tag}`);
     });
@@ -184,6 +185,7 @@ test.describe('sign-in edge cases', () => {
     await expect(page.locator('#sentTo')).toContainText(`•••-${last4}`);
     await page.fill('#fCode', code);
     await page.click('#authGo');
+    await continueOnWeb(page);
     await expect(page.locator('#vConsent')).toHaveClass(/on/);
   });
 

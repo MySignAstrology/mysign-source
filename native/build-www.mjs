@@ -19,8 +19,9 @@ cpSync(join(repo, 'app/static/brand'), join(www, 'static/brand'), {recursive: tr
 // The constellation figures behind a sign. The page asks for them by sign name
 // from script, so the check below cannot see a missing one.
 cpSync(join(repo, 'app/static/plates'), join(www, 'static/plates'), {recursive: true});
-// The psychic room's crystal ball (orb-ui), loaded from script when the room opens.
-cpSync(join(repo, 'app/static/orb.js'), join(www, 'static/orb.js'));
+// The brand kit v2: its stylesheet, logo and symbol, the element planets (from CSS
+// and script) and the zodiac glyphs (asked for by sign name from script).
+cpSync(join(repo, 'app/static/v2'), join(www, 'static/v2'), {recursive: true});
 // Tonight: the stylesheet over the page, the live sky band and the sparkles on headlines.
 for (const f of ['tonight.css', 'skyband.js', 'sparkle.js']) cpSync(join(repo, 'app/static', f), join(www, 'static', f));
 if (existsSync(join(repo, 'site/fonts'))) cpSync(join(repo, 'site/fonts'), join(www, 'fonts'), {recursive: true});

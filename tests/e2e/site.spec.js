@@ -421,18 +421,19 @@ test('the homepage sends iPhones to the App Store, and fits a phone', async ({ p
   await expectNoHorizontalOverflow(page);
   const store = page.locator('a.store.primary');
   await expect(store).toBeInViewport();
-  await expect(store).toHaveAttribute('href', 'https://apps.apple.com/us/app/my-sign-birth-chart-people/id6838563033');
+  // The listing, with Apple's campaign token added from the ad's utm tags (landing when none).
+  await expect(store).toHaveAttribute('href', 'https://apps.apple.com/us/app/my-sign-birth-chart-people/id6838563033?ct=landing&mt=8');
   // Google Play is shown as coming soon, and is not a link.
   await expect(page.locator('.store.soon')).toContainText('Coming soon');
   await expect(page.locator('a[href*="play.google.com"]')).toHaveCount(0);
   await expect(page.locator('a[href="/app"][data-track="webapp_click"]')).toBeVisible();
   for (const gone of ['#free', 'dialog#start']) await expect(page.locator(gone)).toHaveCount(0);
   await expect(page.locator('footer nav a[href="/privacy"]')).toBeVisible();
-  // Real app screenshots, loaded (phones show only the front one; the back one is lazy and hidden).
-  const shown = page.locator('.phone img:visible');
-  expect(await shown.count()).toBeGreaterThan(0);
-  for (const img of await shown.all()) {
-    await expect.poll(() => img.evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
-  }
+  // The phone plays the "You up?" video: muted, looping, inline, with a poster.
+  const video = page.locator('.phone video#demo');
+  await expect(video).toBeVisible();
+  for (const a of ['muted', 'loop', 'playsinline', 'autoplay']) await expect(video).toHaveAttribute(a, '');
+  await expect(video).toHaveAttribute('src', '/assets/v2/you-up.mp4');
+  await expect.poll(() => video.evaluate(v => v.readyState)).toBeGreaterThan(0);
 });
 

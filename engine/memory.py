@@ -811,7 +811,7 @@ def fires_today(user_id, sky_state, ep_stub):
 QUESTION_RE = re.compile(r"\b(should|why|what|how|when|will|is it|do you think|am i|can i)\b", re.I)
 
 
-def remember_question(user_id, text, sky_state=None):
+def remember_question(user_id, text, sky_state=None, chat=None):
     """
     Every question, tagged and dated.
 
@@ -830,12 +830,22 @@ def remember_question(user_id, text, sky_state=None):
         "people": known,
         "is_question": bool(QUESTION_RE.search(text) or text.rstrip().endswith("?")),
         "moon_sign": (sky_state or {}).get("moon_sign"),
+        **({"chat": chat} if chat else {}),
     }
     qs = load(user_id, "questions", [])
     qs.append(rec)
     save(user_id, "questions", _cap_bytes(qs[-500:], QUESTIONS_BYTES))
     return rec
 
+
+
+def forget_chat_questions(user_id, chat):
+    """Drop what she asked in one chat: deleting a chat erases every word of it."""
+    qs = load(user_id, "questions", []) or []
+    keep = [q for q in qs if q.get("chat") != chat]
+    if len(keep) != len(qs):
+        save(user_id, "questions", keep)
+    return len(qs) - len(keep)
 
 def recurring_themes(user_id, min_count=3, days=120):
     """

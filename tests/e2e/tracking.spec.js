@@ -6,6 +6,7 @@
 // MYSIGN_COLLECTOR set so the sign-in screen counts. /e is intercepted —
 // there is no collector here.  npx playwright test -c tests/e2e/tracking.config.js
 const { test, expect } = require('@playwright/test');
+const { continueOnWeb } = require('./helpers');
 const { spawn } = require('child_process');
 const net = require('net');
 const path = require('path');
@@ -91,6 +92,7 @@ test('the sign-in screen counts anonymously and the device id joins the sign-up'
   const code = (await page.locator('#devCode').textContent()).match(/\d{6}/)[0];
   await page.fill('#fCode', code);
   await page.click('#authGo');
+  await continueOnWeb(page);
   await expect(page.locator('#vConsent')).toHaveClass(/on/);
 
   // What she did signed out went to the collector, as the app, with the id.

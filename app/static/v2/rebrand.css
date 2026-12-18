@@ -1,0 +1,772 @@
+/* ==========================================================================
+   My Sign rebrand (Dec 2026), from "My Sign Rebrand + Brand Guide" by
+   Hustle Digital Agency. The same tokens as the homepage (site/assets/v2).
+
+   Loaded last, after tonight.css. Like the layers before it, it only
+   re-dresses the app: every screen shows the same things and does the same
+   things. The rules it follows:
+     Night #05060F ground · Dusk #15183A cards with a #2A2F66 outline ·
+     Starlight #F8F5FF text · Mist #C6C5D8 for smaller text · Gold #EFC97E
+     for the one main button, the selected tab and the emphasised word ·
+     Figtree only, no italics, nothing under 12px · section colours for
+     icons (love, mood, today, ask, people) · element colours on planets.
+   ========================================================================== */
+
+:root{
+  --ms-night:#05060F; --ms-dusk:#15183A; --ms-dusk-line:#2A2F66;
+  --ms-starlight:#F8F5FF; --ms-mist:#C6C5D8; --ms-gold:#EFC97E; --ms-cream:#FFF3D6;
+  --ms-spark:#FF4D6D; --ms-spark-2:#FFA25C; --ms-ease:#2FA8FF; --ms-ease-2:#6BE7F2;
+  --ms-staying:#A07BFF; --ms-staying-2:#C9A6FF;
+  --ms-love:#FF5FA8; --ms-mood:#8F8BFF; --ms-today:#FFC15C; --ms-ask:#4FD6E0; --ms-people:#3CCB8F;
+  --ms-fire:#E8432A; --ms-earth:#14805A; --ms-air:#7A4CF5; --ms-water:#1B6BEA;
+  --ms-font:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --ms-card:linear-gradient(180deg,rgba(42,47,102,.55),rgba(21,24,58,.85));
+  --ms-ease-out:cubic-bezier(.22,1,.36,1);
+
+  /* the app's own tokens, every layer's, pointed at the brand */
+  --ground:var(--ms-night); --ground-2:#0A0C1E;
+  --surface:rgba(21,24,58,.78); --surface-solid:var(--ms-dusk); --surface-2:rgba(255,255,255,.07);
+  --ink:var(--ms-starlight); --ink-2:var(--ms-mist); --ink-3:#A9A8C4;
+  --rule:rgba(255,255,255,.08); --rule-2:var(--ms-dusk-line);
+  --accent:var(--ms-gold); --accent-2:var(--ms-gold); --accent-ink:var(--ms-night);
+  --accent-wash:rgba(239,201,126,.12);
+  --sky:var(--ms-mist); --sky-2:var(--ms-mist); --sky-ink:var(--ms-night);
+  --sky-wash:rgba(255,255,255,.06); --sky-line:var(--ms-dusk-line);
+  --glow:linear-gradient(var(--ms-gold),var(--ms-gold)); --glow-deep:linear-gradient(var(--ms-gold),var(--ms-gold));
+  --text-glow:linear-gradient(var(--ms-gold),var(--ms-gold));
+  --rose-a:var(--ms-gold); --rose-b:var(--ms-gold); --rose-c:var(--ms-love);
+  --aura-1:rgba(122,76,245,.16); --aura-2:rgba(232,67,42,.08); --aura-3:transparent;
+  --stars:rgba(255,255,255,.7);
+  --glass-line:var(--ms-dusk-line); --glass-hi:transparent;
+  --shadow:none; --shadow-lg:0 30px 60px -30px rgba(0,0,0,.9);
+  --good:var(--ms-people); --crit:#FF8A9C; --warn:var(--ms-today);
+  --warn-wash:rgba(255,193,92,.12); --crit-wash:rgba(255,138,156,.1);
+  --fire:var(--ms-fire); --earth:#3CCB8F; --air:#A07BFF; --water:#2FA8FF;
+  --el-fire:#FF7A5C; --el-earth:#3CCB8F; --el-air:#A07BFF; --el-water:#2FA8FF;
+  --kit-gold:var(--ms-gold); --kit-gold-l:var(--ms-gold); --kit-coral:var(--ms-gold);
+  --kit-navy:var(--ms-night); --kit-card:var(--ms-dusk); --kit-mono:var(--ms-font);
+  --tn-display:var(--ms-font); --tn-text:var(--ms-font);
+  --display:var(--ms-font); --head:var(--ms-font); --flair:var(--ms-font); --sans:var(--ms-font); --mono:var(--ms-font);
+  --r:20px; --r-sm:14px;
+  --s0:var(--ms-night); --s1:var(--ms-night); --s2:var(--ms-night); --s3:var(--ms-night);
+}
+html{background:var(--ms-night)}
+body{font-family:var(--ms-font);background-color:var(--ms-night);color:var(--ms-starlight);letter-spacing:0;font-variant-numeric:tabular-nums}
+
+/* No italics anywhere in the app: emphasis is gold, not slant. */
+.app *,.scrim *,.room *{font-style:normal!important}
+
+/* ---------- Space: deep, with texture and light ---------- */
+.sky{background:
+    radial-gradient(120% 70% at 78% 12%,rgba(122,76,245,.18),transparent 60%),
+    radial-gradient(90% 60% at 12% 92%,rgba(232,67,42,.11),transparent 60%),
+    var(--ms-night);
+  box-shadow:inset 0 0 160px 30px rgba(2,3,9,.7)}
+.sky::before,.sky .haze,.sky .orb,.plate.season{display:none}
+.sky .milky{opacity:.35;filter:hue-rotate(40deg)}
+body::before,body::after{display:none}
+.grain{opacity:.06}
+
+/* ---------- Type: Figtree, bold headlines, sentence-case labels ---------- */
+.hero,.greet h1,.oneline blockquote,.rd-name,.mhead,.abh,.pl-hero h2,.tagline,.me-head,.me-h,.ask h3,.sheet h3,
+.today .moonline,.b3 .v,.abcard h3,.soc h3,.gp-card h3,.rm-set h3,.famous h3,.conn .nm,.ppltoday .nm,.soc .nm,
+.pday .now b,.deep .score b,.famous .sc,.byd .tier,.invitebar b,.checkin .q,.msg.paywall b,.me-orb b,.chap-body h2,
+.path .t,.path .n,.chap-go span,.chap-count,.cmp .verdict,.tier .tn,#cOpen,.rm-top h2,.ul-n small,.item h4,.pl-story h3,.pl-card h4{
+  font-family:var(--ms-font);font-weight:700;letter-spacing:-.015em;font-synthesis:none}
+.hero,.greet h1,.mhead,.me-head,.rd-name,.pl-hero h2,.abh{font-size:clamp(2.1rem,9.6vw,2.6rem);line-height:1.1;letter-spacing:-.025em;text-wrap:balance}
+.oneline blockquote{font-size:clamp(1.65rem,7.4vw,2.05rem);line-height:1.18;font-weight:700;letter-spacing:-.02em}
+.tagline{font-size:1.25rem;line-height:1.35;font-weight:600}
+.me-h,.ask h3,.sheet h3{font-size:1.5rem;line-height:1.2}
+.chap-body h2{font-size:2rem}
+.b3 .v{font-size:1.5rem}
+/* Headline: starlight, rising in; the emphasised word in gold */
+.hero,.greet h1,.mhead,.rd-name,.pl-hero h2,.oneline blockquote,.me-head{
+  background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--ms-starlight);
+  animation:msrise .7s var(--ms-ease-out) both}
+.view.on :is(.hero,.mhead,.rd-name,.pl-hero h2,.oneline blockquote,.greet h1,.me-head){animation-name:msrise}
+@keyframes msrise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero em,.rd-name em,.mhead em,.greet h1 em,.pl-hero h2 em,.me-head em,.abh em,.me-h em,.glow-text,em.sparkly{
+  font-family:var(--ms-font);font-weight:700;color:var(--ms-gold);background:none;
+  -webkit-background-clip:border-box;background-clip:border-box;animation:none}
+.spk{color:var(--ms-gold)!important;filter:drop-shadow(0 0 6px rgba(239,201,126,.7))}
+/* labels: small, Mist, sentence case: never shouted */
+.oneline .k,.greet .when,.me-kick,.msub.k,.kick,.eyebrow,.skyband .cap b,.rd-lab,.mlabel,.cmp .lbl,.rd-birth,.chap-body .role,.chap-body .lab,.dim .k,.cmp .dim .n,.me-next small,.chap-go small{
+  font-family:var(--ms-font);font-weight:600;font-size:.8125rem;letter-spacing:.01em;text-transform:none;color:var(--ms-mist)}
+.oneline .k::before{background:var(--ms-today);box-shadow:0 0 10px 2px rgba(255,193,92,.55);width:.5rem;height:.5rem;border-radius:50%}
+.greet .when{color:var(--ms-gold)}
+label{font-family:var(--ms-font);font-size:.8125rem;font-weight:500;color:var(--ms-mist);letter-spacing:0}
+.lede,.msub,.me-sub,.greet-sub,.hint{color:var(--ms-mist)}
+.lede,.me-sub{font-size:1.0625rem;line-height:1.5}
+.rd-open::first-letter,.chap-body .t:not(.lead):not(.more)::first-letter{font-family:var(--ms-font);color:inherit;font-size:inherit;float:none;margin:0;line-height:inherit}
+a{color:var(--ms-starlight);text-decoration-color:rgba(239,201,126,.55)}
+a:hover{color:var(--ms-gold)}
+
+/* ---------- Header: the logo on the left, her planet on the right ---------- */
+header{padding:calc(.7rem + env(safe-area-inset-top)) 1.5rem .6rem}
+header.scrolled{background:rgba(5,6,15,.86);border-bottom-color:rgba(255,255,255,.06)}
+header .lockup .logo{height:32px;width:auto}
+.demo{font-family:var(--ms-font);color:var(--ms-today);background:rgba(255,193,92,.12);letter-spacing:.02em}
+.ms-me{--c:var(--ms-water);margin-left:.35rem;width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;
+  padding:0;cursor:pointer;color:#fff;font:700 15px/1 var(--ms-font);border:1.5px solid rgba(255,255,255,.25);
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 70%,white),var(--c) 55%,color-mix(in srgb,var(--c) 40%,black));
+  box-shadow:0 0 18px -4px var(--c);transition:transform .18s var(--ms-ease-out)}
+.ms-me[hidden]{display:none}
+.ms-me:active{transform:scale(.94)}
+.ms-me:focus-visible{outline:2px solid var(--ms-gold);outline-offset:3px}
+.ms-me[data-el=fire]{--c:var(--ms-fire)} .ms-me[data-el=earth]{--c:var(--ms-earth)}
+.ms-me[data-el=air]{--c:var(--ms-air)} .ms-me[data-el=water]{--c:var(--ms-water)}
+
+/* ---------- The sky band: gold ticks, Mist glyphs ---------- */
+.skyband{padding-inline:1.5rem}
+.skyband .ecl{stroke:rgba(239,201,126,.45)} .skyband .tk{stroke:rgba(198,197,216,.32)} .skyband .tk.big{stroke:rgba(239,201,126,.55)}
+.skyband .sg{fill:rgba(198,197,216,.75)} .skyband .sg.sun,.skyband .pg.sun,.skyband .pt.sun{fill:var(--ms-today)}
+.skyband .sg.moon,.skyband .pg.moon,.skyband .pt.moon{fill:var(--ms-starlight)} .skyband .pt{fill:var(--ms-mist)}
+.skyband .pg{fill:var(--ms-starlight)} .skyband .pg.rx,.skyband .cap i{fill:var(--ms-love);color:var(--ms-love)}
+.skyband .halo{fill:rgba(255,193,92,.25)}
+.skyband .cap{font-family:var(--ms-font);font-size:.8125rem;letter-spacing:0;color:var(--ms-mist)}
+.skyband .cap b{color:var(--ms-gold);font-size:.8125rem;letter-spacing:0}
+
+/* ---------- Views: the regular 24px gutter ---------- */
+main{padding-inline:1.5rem}
+@media (max-width:22.5rem){main{padding-inline:1.1rem}}
+
+/* ---------- Surfaces: a Dusk card with a thin outline ---------- */
+.card,.today,.checkin,.b3,.item,.ask,.consent,.conn,.cmp,.addbox,.ep,.sgroup,.invitebar,.soc,.famous,.ppltoday,.skyev,.pl-card,.abcard{
+  background:var(--ms-card);border:1px solid var(--ms-dusk-line);border-radius:20px;box-shadow:none;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.b3::before{display:none}
+.b3::after{color:var(--ms-cream);opacity:.9;background:none}
+.today::before{opacity:.2}
+
+/* ---------- Buttons: ONE gold button; the rest are quiet ---------- */
+button.primary,.btn.primary,a.primary{background:var(--ms-gold);color:var(--ms-night);border:0;border-radius:14px;min-height:3.25rem;
+  font-family:var(--ms-font);font-size:1.0625rem;font-weight:600;letter-spacing:0;
+  box-shadow:0 8px 28px -10px rgba(239,201,126,.55);transition:transform .18s var(--ms-ease-out),box-shadow .32s var(--ms-ease-out),opacity .2s}
+button.primary:not(:disabled):hover{box-shadow:0 12px 34px -10px rgba(239,201,126,.7);filter:none;transform:translateY(-1px)}
+button.primary:not(:disabled):active{transform:translateY(1px) scale(.99)}
+button.primary:disabled{background:rgba(239,201,126,.28);color:rgba(5,6,15,.7);box-shadow:none}
+button.ghost,.pill{background:var(--ms-dusk);border:1px solid var(--ms-dusk-line);color:var(--ms-starlight);border-radius:14px;
+  font-family:var(--ms-font);font-weight:600}
+button.ghost:hover,.pill:hover{background:#1C2050;border-color:#3A4090}
+.starters button,.lnreact button,.me-asks button,.chips button,.chip{background:var(--ms-dusk);border:1px solid var(--ms-dusk-line);
+  color:var(--ms-starlight);border-radius:999px;font-family:var(--ms-font);font-weight:500}
+.starters button:hover,.lnreact button:hover,.me-asks button:hover{background:#1C2050;border-color:var(--ms-gold)}
+.starters button::after,.starters button .arr{color:var(--ms-gold)}
+button.link,.me-type,.me-psy{color:var(--ms-starlight);font-family:var(--ms-font);font-weight:600;text-decoration:none}
+button.link:hover,.me-type:hover,.me-psy:hover{color:var(--ms-gold)}
+.me-type i{color:var(--ms-gold)}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,.navbtn:focus-visible{outline:2px solid var(--ms-gold);outline-offset:3px}
+
+/* ---------- Forms: a Dusk field, gold when focused ---------- */
+input[type=text],input[type=email],input[type=tel],input[type=date],input[type=time],input[type=search],select,textarea{
+  background:var(--ms-dusk)!important;border:1px solid var(--ms-dusk-line)!important;border-radius:14px!important;color:var(--ms-starlight)!important;
+  font-family:var(--ms-font)!important;font-size:1.0625rem}
+input::placeholder,textarea::placeholder{color:var(--ms-mist);opacity:.65}
+input:focus,select:focus,textarea:focus{border-color:var(--ms-gold)!important;box-shadow:0 0 0 3px rgba(239,201,126,.16)!important;outline:none}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--ms-gold)}
+.ac{background:var(--ms-dusk);border:1px solid var(--ms-dusk-line);border-radius:14px}
+.ac button:hover,.ac button[aria-selected=true]{background:rgba(239,201,126,.12)}
+.chap-ask input{background:none!important;border:0!important;border-bottom:1px solid var(--ms-dusk-line)!important;border-radius:0!important;box-shadow:none!important}
+.chap-ask input:focus{border-bottom-color:var(--ms-gold)!important}
+.chap-ask button{border-color:var(--ms-gold);color:var(--ms-gold)}
+
+/* ---------- Tab bar: Me · People · Oracle, gold when selected ---------- */
+.dock:has(.tabbar:not([hidden])){background:rgba(5,6,15,.92);border-top:1px solid rgba(255,255,255,.08);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);padding-bottom:calc(.5rem + env(safe-area-inset-bottom))}
+.dock::before{background:linear-gradient(to top,rgba(5,6,15,.92),transparent)}
+.tabbar{background:none;border:0;box-shadow:none;padding:.45rem 0 .1rem;max-width:24rem}
+.navbtn{font-family:var(--ms-font);font-size:.8125rem;font-weight:500;letter-spacing:0;color:var(--ms-mist);gap:.3rem}
+.navbtn svg{width:1.4rem;height:1.4rem;stroke-width:1.8}
+.navbtn[aria-current=page]{color:var(--ms-gold);background:none}
+.navbtn[aria-current=page] svg{stroke:var(--ms-gold);filter:drop-shadow(0 0 6px rgba(239,201,126,.45));transform:none}
+
+/* ---------- The composer and the conversation ---------- */
+.composer{background:var(--ms-dusk);border:1px solid var(--ms-dusk-line);border-radius:26px}
+.composer:focus-within{border-color:var(--ms-gold);box-shadow:0 0 0 3px rgba(239,201,126,.14)}
+.composer textarea,.composer input{background:none!important;border:0!important;box-shadow:none!important}
+.composer button:not(.orbbtn){background:var(--ms-gold);color:var(--ms-night)}
+.orbbtn,.composer button.orbbtn,.rm-mic{background:rgba(255,255,255,.08)!important;box-shadow:0 0 0 1px var(--ms-dusk-line)!important;color:var(--ms-starlight)}
+.composer button.orbbtn svg,.rm-mic svg{stroke:var(--ms-starlight)}
+.msg.bot{font-family:var(--ms-font);font-size:1.0625rem;line-height:1.55}
+.msg.user{background:#2A2370;color:var(--ms-starlight);border:1px solid #4B38B8;border-radius:18px 18px 6px 18px;box-shadow:none}
+.msg.user a{color:var(--ms-starlight)}
+.msg.paywall .plans .annual{background:var(--ms-gold);color:var(--ms-night);border:0}
+
+/* ---------- Check-in: Moon phases in Starlight on Dusk ---------- */
+.moods button{--lit:#F8F5FF;--dark:#1A1E48;font-family:var(--ms-font);border-color:var(--ms-dusk-line)}
+.moods button[aria-checked=true]{color:var(--ms-night);box-shadow:0 0 0 3px var(--ms-night),0 0 0 4.5px var(--ms-gold),0 0 18px 3px rgba(239,201,126,.45)}
+.moods button[data-m="1"][aria-checked=true],.moods button[data-m="2"][aria-checked=true],.moods button[data-m="3"][aria-checked=true],
+.moods button[data-m="4"][aria-checked=true],.moods button[data-m="5"][aria-checked=true]{color:var(--ms-starlight)}
+
+/* ---------- Sheets and pop-ups ---------- */
+.scrim{background:rgba(2,3,9,.66)}
+.sheet{background:linear-gradient(180deg,#1B1F4A,var(--ms-dusk) 60%);border:1px solid var(--ms-dusk-line);border-bottom:0;border-radius:28px 28px 0 0;
+  font-family:var(--ms-font)}
+.sheet p{color:var(--ms-mist)}
+.sheet-actions{gap:.6rem}
+.sheet-actions .ghost{background:none;border-color:transparent}
+
+/* ---------- Me: shortcut rows with a section icon each ---------- */
+.me-kick{display:none}
+.me-head{margin-top:.6rem}
+.ms-pair{display:flex;justify-content:center;align-items:flex-start;margin:1.6rem auto .4rem;width:100%;max-width:21rem}
+.ms-pair[hidden]{display:none}
+.ms-pair figure{margin:0;display:grid;justify-items:center;gap:.7rem;width:52%;position:relative}
+.ms-pair figure + figure{margin-left:-4%}
+.ms-pair figure:first-child{z-index:1;animation:pairL 1.1s var(--ms-ease-out) both}
+.ms-pair figure:last-child{animation:pairR 1.1s var(--ms-ease-out) both;mix-blend-mode:screen}
+.ms-pair figcaption{font:600 1rem/1.2 var(--ms-font);color:var(--ms-starlight)}
+@keyframes pairL{from{opacity:0;transform:translateX(-18%) scale(.92)}}
+@keyframes pairR{from{opacity:0;transform:translateX(18%) scale(.92)}}
+.ms-planet{--size:100%;position:relative;display:block;width:var(--size);aspect-ratio:1;border-radius:50%;
+  background:center/cover no-repeat var(--img,url(/static/v2/planets/fire.webp));
+  box-shadow:0 0 40px -8px var(--glow,rgba(232,67,42,.55));animation:planetfloat 7s ease-in-out infinite}
+.ms-planet[data-el=fire]{--img:url(/static/v2/planets/fire.webp);--glow:rgba(232,67,42,.6)}
+.ms-planet[data-el=earth]{--img:url(/static/v2/planets/earth.webp);--glow:rgba(20,128,90,.6)}
+.ms-planet[data-el=air]{--img:url(/static/v2/planets/air.webp);--glow:rgba(122,76,245,.6)}
+.ms-planet[data-el=water]{--img:url(/static/v2/planets/water.webp);--glow:rgba(27,107,234,.6)}
+.ms-planet i{position:absolute;inset:24%;background:var(--ms-cream);
+  -webkit-mask:var(--glyph) center/contain no-repeat;mask:var(--glyph) center/contain no-repeat;
+  filter:drop-shadow(0 0 6px rgba(255,243,214,.5))}
+.ms-planet:not([style*="--glyph"]) i{display:none}
+@keyframes planetfloat{50%{transform:translateY(-4px)}}
+.ms-pair figure:last-child .ms-planet{animation-delay:-3.5s}
+@media (prefers-reduced-motion:reduce){.ms-planet,.ms-pair figure{animation:none!important}
+  .hero,.greet h1,.mhead,.rd-name,.pl-hero h2,.oneline blockquote,.me-head{animation:none}}
+.me-sub{text-align:center;margin-inline:auto;max-width:22rem}
+.me-cta{margin-top:1.2rem}
+.me-asks{margin-top:.9rem}
+/* Madame Lune sits in a card of her own under the buttons */
+.me-orb{flex-direction:row;align-items:center;gap:1rem;text-align:left;margin:1.6rem 0 .3rem;padding:1rem 1.1rem;
+  background:var(--ms-card);border:1px solid var(--ms-dusk-line);border-radius:20px}
+.me-orb .ball{width:4.5rem;height:4.5rem;margin:0;flex:none}
+.me-orb .ball::before{inset:-20%}
+.me-orb b{display:block;font-size:1.125rem;letter-spacing:-.01em}
+.me-orb small{display:block;text-align:left;max-width:none;margin-top:.25rem;color:var(--ms-mist);font-size:.875rem}
+.me-orb > :not(.ball){flex:1}
+.me-orb .txt{display:grid;gap:.15rem}
+.me-psy{margin:.2rem auto .4rem;font-size:.875rem;color:var(--ms-mist)}
+.me-h{margin:2rem 0 .2rem}
+.path{gap:.65rem;border:0;margin-top:.9rem}
+.path li{border:0}
+.path button{grid-template-columns:2.75rem 1fr auto;gap:.15rem .9rem;padding:.9rem 1rem;border-radius:20px;
+  background:var(--ms-card);border:1px solid var(--ms-dusk-line);transition:border-color .2s,transform .18s var(--ms-ease-out)}
+.path button:hover{border-color:#3A4090}
+.path button:active{transform:scale(.985)}
+.path .n{--c:var(--ms-gold);grid-row:1/span 2;width:2.75rem;height:2.75rem;border-radius:50%;font-size:0;color:transparent;opacity:1!important;
+  border:1.5px solid var(--c);position:relative;
+  background:radial-gradient(circle,color-mix(in srgb,var(--c) 28%,transparent),color-mix(in srgb,var(--c) 6%,transparent) 70%);
+  box-shadow:0 0 16px -3px color-mix(in srgb,var(--c) 70%,transparent)}
+.path .n::after{content:"";position:absolute;inset:26%;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.path .t{font-size:1.0625rem;font-weight:700;line-height:1.25}
+.path .d{font-size:.875rem;color:var(--ms-mist)}
+.path .s{font:600 .75rem/1 var(--ms-font);letter-spacing:0;color:var(--ms-mist)}
+.path li.next .s{color:var(--ms-night);background:var(--ms-gold);padding:.35rem .6rem;border-radius:999px}
+.path li.quiet button{padding-block:.8rem}
+.path li.quiet .t{font-size:1rem;color:var(--ms-starlight)}
+.path [data-go=chart] .n{--c:var(--ms-love);--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E")}
+.path [data-go=today] .n{--c:var(--ms-today);--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4'/%3E%3C/svg%3E")}
+.path [data-go=patterns] .n{--c:var(--ms-mood);--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z'/%3E%3C/svg%3E")}
+.path [data-go=settings] .n{--c:var(--ms-mist);--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M12 2v3m0 14v3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1M2 12h3m14 0h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1'/%3E%3C/svg%3E")}
+.path-end,.me-next{font-family:var(--ms-font);font-weight:700;border:1px solid var(--ms-dusk-line);background:var(--ms-card);border-radius:20px}
+.path-end i,.me-next i{color:var(--ms-gold)}
+.me-back{font-family:var(--ms-font);font-weight:600;font-size:.9375rem;color:var(--ms-starlight);border:0;padding:.4rem 0;display:inline-flex;align-items:center;gap:.35rem}
+
+/* ---------- People: a planet for each person, the score on the right ---------- */
+.conn{padding:1rem 1.1rem}
+.conn .top{gap:.9rem}
+.conn .ms-planet{--size:3rem;flex:none;animation:none}
+.conn .nm{font-size:1.125rem;letter-spacing:-.01em}
+.conn .meta,.conn .dyn{color:var(--ms-mist)}
+.conn .rel,.conn .linked{color:var(--ms-mist);font-family:var(--ms-font)}
+.conn .rel.sg{color:var(--ms-gold)}
+.conn .tier .tn{font-size:.875rem;font-weight:600;color:var(--ms-mist);letter-spacing:0}
+.conn .tier .sc{font:700 1.375rem/1 var(--ms-font);color:var(--ms-starlight);letter-spacing:-.01em}
+.dims{gap:.9rem}
+.dim .k span:last-child{font-family:var(--ms-font);color:var(--ms-starlight);letter-spacing:0}
+.dim .bar{height:4px;background:rgba(255,255,255,.12)}
+.dim:nth-child(1) .bar i,.dim.spark .bar i{background:linear-gradient(90deg,var(--ms-spark),var(--ms-spark-2))}
+.dim:nth-child(2) .bar i,.dim.ease .bar i{background:linear-gradient(90deg,var(--ms-ease),var(--ms-ease-2))}
+.dim:nth-child(3) .bar i,.dim.staying .bar i{background:linear-gradient(90deg,var(--ms-staying),var(--ms-staying-2))}
+#cOpen{background:var(--ms-card);border:1px solid var(--ms-dusk-line);border-radius:20px;font-size:1.25rem;font-weight:700;color:var(--ms-starlight)}
+#cOpen::after{color:var(--ms-gold);font-family:var(--ms-font)}
+#cOpen:not(:disabled):hover{background:var(--ms-card);border-color:var(--ms-gold)}
+.pminor .invitebtn{font-family:var(--ms-font);font-weight:600;color:var(--ms-starlight);text-decoration-color:rgba(239,201,126,.55)}
+.band.rare,.band.strong{background:rgba(239,201,126,.14);color:var(--ms-gold)}
+.emptyart p{font-family:var(--ms-font);color:var(--ms-mist);font-size:1rem}
+
+/* ---------- Charts: the wheel in gold and Mist on night ---------- */
+.wheel,.mood-dash{
+  --accent:#EFC97E; --accent-2:#C6C5D8; --accent-ink:#05060F;
+  --ink:#F8F5FF; --ink-2:#C6C5D8; --ink-3:#A9A8C4;
+  --rule:rgba(160,123,255,.22); --rule-2:rgba(160,123,255,.42);
+  --head:var(--ms-font); --display:var(--ms-font); --mono:var(--ms-font); --sans:var(--ms-font);
+}
+.wheel figcaption{color:var(--ms-mist);font-family:var(--ms-font)}
+.wheel .wh-hit{stroke:var(--ms-love)}
+.wheel .wh-dot{fill:var(--ms-love)}
+.eph .g,.chap-body .li .g{color:var(--ms-gold)}
+.eph .r{color:var(--ms-love)}
+.chap-nav button[aria-current] span{color:var(--ms-gold);border-color:var(--ms-gold)}
+.tb{border-bottom-color:var(--ms-gold);font-family:var(--ms-font)}
+.chap-go{border-color:var(--ms-dusk-line);background:var(--ms-card);border-radius:20px}
+.chap-go i{color:var(--ms-gold)}
+
+/* ---------- Madame Lune's room: gold where it was candle ---------- */
+.room{--glowc:#A07BFF;color:var(--ms-starlight);
+  background:radial-gradient(ellipse 70% 45% at 50% 58%,rgba(122,76,245,.2),transparent 70%),
+    radial-gradient(ellipse 120% 80% at 50% 0%,#15183A 0%,#0A0C1E 55%,#05060F 100%)}
+.me-orb .ball .live,.rm-orb .orb-ui{filter:none}
+.me-orb .ball.is-live{--glowc:#A07BFF;box-shadow:0 0 40px 4px rgba(122,76,245,.4)}
+.me-orb .ball:not(.is-live){background:radial-gradient(circle at 34% 28%,#fff 0%,#E6DAFF 10%,#A07BFF 42%,#3A1A78 74%,#120626 100%);
+  box-shadow:0 0 0 1px rgba(201,166,255,.4),0 0 40px 4px rgba(122,76,245,.45)}
+.rm-type button,.rm-tabs button[aria-pressed=true],.rm-set .done{background:var(--ms-gold);border-color:var(--ms-gold);color:var(--ms-night)}
+.rm-seg button[aria-pressed=true]{background:var(--ms-gold);border-color:var(--ms-gold);color:var(--ms-night)}
+.rm-readers button[aria-pressed=true],.rm-sw button[aria-pressed=true]{border-color:var(--ms-gold);box-shadow:0 0 0 2px rgba(239,201,126,.3)}
+
+/* ---------- Sign in: the symbol, not the old orbit ---------- */
+#vAuth .orbit use{fill:var(--ms-gold)}
+#vAuth .orbit .ring:not([stroke-dasharray]){stroke:rgba(160,123,255,.6)}
+#vAuth .orbit .ring[stroke-dasharray]{stroke:rgba(198,197,216,.35)}
+#vAuth .orbit .spin:not(.rev) circle{fill:var(--ms-gold)}
+#vAuth .orbit .spin.rev circle{fill:var(--ms-air)}
+.devcode{font-family:var(--ms-font)}
+.consent li::before{color:var(--ms-gold);background:none}
+.aiconsent{background:var(--ms-dusk);border:1px solid var(--ms-dusk-line);border-radius:16px}
+.ms-planet.ghost{background:radial-gradient(circle at 35% 30%,rgba(160,123,255,.16),rgba(21,24,58,.4) 70%);
+  border:1.5px dashed rgba(198,197,216,.4);box-shadow:none}
+.ms-planet.ghost::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:700 2.4rem/1 var(--ms-font);color:rgba(198,197,216,.6)}
+.conn .ms-planet.ghost::after{font-size:1.2rem}
+
+/* ---------- Your chart: the big three, each with its sign's planet ---------- */
+.plate{display:none!important}
+.b3{padding-right:6.2rem}
+.b3 .b3-planet{position:absolute!important;right:1rem;top:1rem;width:4.25rem}
+.b3 .b3-planet .ms-planet{animation:none}
+.b3:has(.b3-planet)::after{display:none}
+.b3 .k .pg{color:var(--ms-gold)}
+.b3 .v small{font-family:var(--ms-font);font-weight:500;color:var(--ms-mist);font-size:.8125rem}
+.b3 .more{color:var(--ms-gold);font-weight:600}
+.b3 > p,.b3 .note{max-width:none}
+
+/* ---------- Sign in: you and them, as two planets ---------- */
+#vAuth .orbit{display:none}
+.ms-pair.auth{margin:1.2rem auto 2rem;max-width:19rem}
+#vAuth .hero em{color:var(--ms-starlight)}
+
+/* ---------- People: list, then side by side, then add someone ---------- */
+#pBody{margin-top:.4rem}
+#pCompare{margin:.2rem 0 1.2rem}
+#cOpen{margin-top:.4rem}
+
+/* ==========================================================================
+   Consistency pass (2026-12-17)
+   ========================================================================== */
+/* The header is part of the page, as in the new screens: it scrolls away with
+   the content instead of turning into a filled bar over it. Only the phone's
+   status-bar strip (zero in a desktop browser) keeps a Night backing, so text
+   never runs under the clock in the App Store shell or a Home Screen app. */
+header,header.scrolled,html.in-app header.scrolled{position:relative;background:transparent;border-bottom-color:transparent;
+  -webkit-backdrop-filter:none;backdrop-filter:none}
+.app::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);z-index:40;pointer-events:none;
+  background:var(--ms-night)}
+
+/* A disabled main button is quiet Dusk, not a muddy gold */
+button.primary:disabled,button.primary[disabled]{background:var(--ms-dusk);color:rgba(198,197,216,.55);
+  border:1px solid var(--ms-dusk-line);box-shadow:none;opacity:1}
+
+/* Glow belongs on icons, never on text: no sparkles on the headlines */
+.spk,.spk-box{display:none!important}
+
+/* Back links: one style, top left, on every pushed screen */
+.me-back,#vPlace .back{align-self:flex-start;display:inline-flex;align-items:center;gap:.35rem;margin:0 0 .4rem;padding:.4rem 0;
+  background:none;border:0;cursor:pointer;font:600 .9375rem/1.2 var(--ms-font);color:var(--ms-starlight);text-decoration:none;text-align:left}
+#vPlace .back{display:flex;width:auto;margin-right:auto}
+.me-back:hover,#vPlace .back:hover{color:var(--ms-gold)}
+
+/* A placement: the sign's planet, not the old outline glyph */
+.pl-hero{padding-right:6rem}
+.pl-hero .pl-planet{position:absolute;right:0;top:1.2rem;width:5rem}
+.pl-hero .pl-planet .ms-planet{animation:none}
+.pl-hero:has(.pl-planet) .glyph{display:none}
+.pl-hero .k{font:600 .8125rem/1.2 var(--ms-font);color:var(--ms-mist);letter-spacing:0}
+.pl-hero h2{font-size:clamp(2.2rem,10vw,2.8rem);line-height:1.05;font-weight:700}
+.pl-hero .meta{font-family:var(--ms-font);letter-spacing:0;color:var(--ms-mist)}
+.pl-hero .pl-tagline{font-family:var(--ms-font);font-weight:600}
+
+/* The placement's section tabs stick to the top now the header scrolls away,
+   on a Night backing so the reading never runs through them */
+.pl-toc{top:env(safe-area-inset-top,0px);margin-inline:-1.5rem;padding-inline:1.5rem;
+  background:linear-gradient(var(--ms-night) 78%,rgba(5,6,15,0))}
+.pl-toc a{font:600 .8125rem/1.2 var(--ms-font);background:var(--ms-dusk);border-color:var(--ms-dusk-line);color:var(--ms-starlight)}
+.pl-toc a:hover,.pl-toc a[aria-current]{border-color:var(--ms-gold)}
+.pl-sec{scroll-margin-top:4rem}
+/* one gold word at most: a one-word title stays Starlight */
+#vSettings .mhead em{color:var(--ms-starlight)}
+
+/* ---------- Planets, sharper (2026-12-17) ----------
+   640px renders for the big planets (sharp at 3x), 192px for the small ones
+   in lists. A thin atmosphere on the lit edge and a soft night side give them
+   depth; the glyph sits a little smaller, like the brand screens. */
+.ms-planet{background-size:cover;background-position:center;isolation:isolate}
+.ms-planet[data-el=fire]{--img-sm:url(/static/v2/planets/fire-sm.webp)}
+.ms-planet[data-el=earth]{--img-sm:url(/static/v2/planets/earth-sm.webp)}
+.ms-planet[data-el=air]{--img-sm:url(/static/v2/planets/air-sm.webp)}
+.ms-planet[data-el=water]{--img-sm:url(/static/v2/planets/water-sm.webp)}
+.conn .ms-planet,.b3 .ms-planet,.pl-hero .ms-planet{background-image:var(--img-sm)}
+.ms-planet::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:1;
+  background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.22),transparent 38%),
+             radial-gradient(circle at 72% 78%,rgba(2,3,9,.55),transparent 60%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 6px 8px 18px -10px rgba(255,255,255,.45)}
+.ms-planet i{inset:27%;z-index:2}
+.ms-planet:not(.ghost){box-shadow:0 0 50px -10px var(--glow),0 0 0 1px rgba(255,255,255,.04)}
+.ms-planet.ghost::before{display:none}
+
+/* ==========================================================================
+   Chats (Dec 2026): the list, the strip on the Oracle, a chat's own header
+   ========================================================================== */
+/* a stack of planets: you first, then everyone in the chat */
+.ms-stack{display:inline-flex;flex:none;align-items:center}
+.ms-stack .ms-planet{--size:2.1rem;width:var(--size);animation:none;box-shadow:0 0 0 2px var(--ms-dusk),0 0 14px -4px var(--glow)}
+.ms-stack .ms-planet + .ms-planet{margin-left:-.75rem}
+.ms-stack .ms-planet.ghost{background:var(--ms-dusk);border:1.5px dashed rgba(198,197,216,.45)}
+.ms-stack .ms-planet.ghost::after{font-size:.8rem}
+.ms-stack .ms-planet i{inset:26%}
+
+.chatstrip{display:flex;align-items:center;gap:.9rem;width:100%;margin:1rem 0 .4rem;padding:.85rem 1rem;text-align:left;cursor:pointer;
+  background:var(--ms-card);border:1px solid var(--ms-dusk-line);border-radius:20px;color:var(--ms-starlight);font:inherit;
+  transition:border-color .2s,transform .18s var(--ms-ease-out)}
+.chatstrip:hover{border-color:#3A4090}
+.chatstrip:active{transform:scale(.985)}
+.chatstrip .t,.chatrow .t,.chathead-row .t{flex:1;min-width:0;display:grid;gap:.15rem}
+.chatstrip b,.chatrow b,.chathead-row b{font:700 1.0625rem/1.25 var(--ms-font)}
+.chatstrip small,.chatrow small,.chathead-row small{font:500 .8125rem/1.3 var(--ms-font);color:var(--ms-mist)}
+.chatstrip i{color:var(--ms-gold);font-size:1.2rem}
+
+.chatlist{list-style:none;margin:1.2rem 0 0;padding:0;display:grid;gap:.65rem}
+.chatrow{display:flex;align-items:center;gap:.9rem;width:100%;padding:.9rem 1rem;text-align:left;cursor:pointer;
+  background:var(--ms-card);border:1px solid var(--ms-dusk-line);border-radius:20px;color:var(--ms-starlight);font:inherit;
+  transition:border-color .2s,transform .18s var(--ms-ease-out)}
+.chatrow:hover{border-color:#3A4090}
+.chatrow:active{transform:scale(.985)}
+.chatrow .pv{font:400 .875rem/1.35 var(--ms-font);color:var(--ms-mist);opacity:.85;
+  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.chatrow time{align-self:flex-start;font:500 .75rem/1.4 var(--ms-font);color:var(--ms-mist);white-space:nowrap}
+
+.newchat{margin-top:1rem;padding:1.1rem}
+.newchat[hidden]{display:none}
+.newchat h3{margin:0 0 .2rem;font:700 1.25rem/1.2 var(--ms-font)}
+.newchat .hint{margin:0 0 .9rem}
+.newchat .primary{width:100%;margin-top:1rem}
+.newchat .link{display:block;margin:.4rem auto 0}
+.ms-chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.ms-chip{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:.35rem 1rem .35rem .4rem;border-radius:999px;cursor:pointer;
+  background:var(--ms-dusk);border:1px solid var(--ms-dusk-line);color:var(--ms-starlight);font:600 .9375rem/1.2 var(--ms-font);
+  transition:border-color .18s,background .18s,transform .18s var(--ms-ease-spring,ease)}
+.ms-chip .ms-planet{--size:1.9rem;width:var(--size);animation:none;box-shadow:none}
+.ms-chip .ms-planet i{inset:26%}
+.ms-chip:active{transform:scale(.96)}
+.ms-chip[aria-pressed=true]{border-color:var(--ms-gold);background:color-mix(in srgb,var(--ms-gold) 14%,var(--ms-dusk));
+  box-shadow:0 0 0 1px var(--ms-gold) inset}
+
+/* a chat: its header, then the conversation, nothing of the daily page */
+.chathead[hidden]{display:none}
+.chathead{padding-top:.4rem}
+.chathead-row{display:flex;align-items:center;gap:.9rem;margin:.4rem 0 .6rem;padding:.9rem 1rem;
+  background:var(--ms-card);border:1px solid var(--ms-dusk-line);border-radius:20px}
+.chathead-row .ms-stack .ms-planet{--size:2.6rem}
+.chatdel{min-height:2.5rem;padding:0 .9rem;font-size:.875rem}
+#vMain.chatmode > :not(#chatHead):not(#thread){display:none!important}
+#vMain:not(.chatmode) > #chatHead{display:none}
+
+/* ==========================================================================
+   Brand rules, checked screen by screen (2026-12-17)
+   ========================================================================== */
+/* Rule 3, logo: the full logo only at 110px wide or more */
+header .lockup .logo{height:36px;width:auto;min-width:111px}
+
+/* Rule 5, type: nothing under 13px on a phone. These were all 12px captions. */
+#demoBadge,.path .s,#foot,.conn .rel,.conn .td,.band,.cmp .note,.k > span,.k > small,.nm > small,.pday > h4,.now .dl,.now > small,
+.axis > span,.share > label,li > small,.mech,.season,.t2box > h4,.t2plus,li > .d,.t2meta,.score > .chip,.score > small,.because,
+.g > h5,.r > h5,.caveat,.receipts > summary,.receipts > h4,.th > .chip,.th > .means,.ct > .orb,.ct > .chip,.deep > h4,.conf,
+.b3 .k,.plain,.path .n > small,.kick,.because-sky,.shadowkey > span,.when,.elkey > span,.bal > span,.wire > .gl,.wire > .o,
+.src,.pl-hero .meta,.fit > button,.pl-q > small,.lab,.pl-asp > .o,.why,.intensity,.moonline small,li > .orb,.pl-card small,
+.chatrow time,.fit > button,.now > small,.now > .dl,.th > .means,.why{font-size:.8125rem!important}
+button,input,select,textarea{font-family:var(--ms-font)}
+/* Rule 5, type: regular 18 for reading text */
+.lede,.msg.bot,.rd-open,.chap-body .t:not(.more),.pl-story p,.me-sub{font-size:1.125rem;line-height:1.5}
+
+/* Rule 6, glow: on icons, scores, planets and cards, never on text */
+.app :not(.moods > button){text-shadow:none!important}
+.greet h1,.greet-sub,.greet .when{filter:none!important}
+
+/* Rule 7, motion: objects move, text doesn't. Screens and headlines fade in
+   where they used to slide up; planets, cards and the crystal ball keep moving. */
+@keyframes enter{from{opacity:0}to{opacity:1}}
+@keyframes msrise{from{opacity:0}to{opacity:1}}
+
+/* Rule 2, one gold button: the send button is gold only once there is
+   something to send, so it never sits beside a second gold button */
+.composer button#send:disabled{background:rgba(255,255,255,.08);color:var(--ms-mist);box-shadow:none}
+
+/* her own words and the replies fade in; they don't jump */
+@keyframes msfade{from{opacity:0}to{opacity:1}}
+.msg{animation-name:msfade!important}
+.wire .p,.eph .n small{font-size:.8125rem!important}
+
+/* ---------- Chats, simpler to start (2026-12-17) ----------
+   One tap: a row of planets, you first, then each of your people. */
+.chatquick{margin:1.1rem 0 .6rem}
+.cq-top{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:.6rem}
+.cq-top h3{margin:0;font:700 1.125rem/1.2 var(--ms-font)}
+.cq-top .link{font:600 .9375rem/1.2 var(--ms-font);color:var(--ms-starlight);padding:.4rem 0}
+.cq-top .link i{color:var(--ms-gold)}
+.cq-row{display:flex;gap:.5rem;overflow-x:auto;scrollbar-width:none;margin:0 -1.5rem;padding:.4rem 1.5rem .6rem;scroll-snap-type:x proximity}
+.cq-row::-webkit-scrollbar{display:none}
+.qchat{flex:none;display:grid;justify-items:center;gap:.45rem;width:4.6rem;padding:0;background:none;border:0;cursor:pointer;
+  color:var(--ms-starlight);scroll-snap-align:start;-webkit-tap-highlight-color:transparent}
+.qchat .qp{position:relative;display:grid;place-items:center;width:3.6rem;height:3.6rem;border-radius:50%;
+  transition:transform .2s var(--ms-ease-spring,ease)}
+.qchat .ms-planet{--size:3.6rem;width:var(--size);animation:none}
+.qchat .ms-planet i{inset:26%}
+.qchat .ms-planet.ghost::after{font-size:1rem}
+.qchat .ql{font:600 .8125rem/1.15 var(--ms-font);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qchat .dot{position:absolute;right:.1rem;top:.1rem;width:.75rem;height:.75rem;border-radius:50%;background:var(--ms-gold);
+  box-shadow:0 0 0 2px var(--ms-night),0 0 10px rgba(239,201,126,.7)}
+.qchat .qplus{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;border:1.5px dashed rgba(239,201,126,.6);
+  color:var(--ms-gold);font:500 1.6rem/1 var(--ms-font);background:rgba(239,201,126,.06)}
+.qchat:hover .qp{transform:translateY(-2px)}
+.qchat:active .qp{transform:scale(.93)}
+.qchat:focus-visible{outline:none}
+.qchat:focus-visible .qp{outline:2px solid var(--ms-gold);outline-offset:3px}
+.cq-row.big{margin-top:1rem}
+.cq-row.big .qchat{width:5.2rem}
+.cq-row.big .qchat .qp,.cq-row.big .qchat .ms-planet{width:4.3rem;height:4.3rem;--size:4.3rem}
+.cq-group{width:100%;margin-top:.4rem}
+.cq-group[hidden]{display:none}
+.cl-h{margin:1.6rem 0 0;font:700 1.125rem/1.2 var(--ms-font)}
+#chatStripN{color:var(--ms-mist);font-weight:500}
+
+/* An empty chat: the planets big, who it's about, then questions to tap */
+.chathero{display:grid;justify-items:center;text-align:center;gap:.5rem;padding:1.2rem 0 .4rem}
+.chathero .ch-planets .ms-stack .ms-planet{--size:5.2rem;box-shadow:0 0 0 3px var(--ms-night),0 0 40px -8px var(--glow)}
+.chathero .ch-planets .ms-stack .ms-planet + .ms-planet{margin-left:-1.6rem}
+.chathero .ch-planets .ms-planet{animation:planetfloat 7s ease-in-out infinite}
+.chathero .ch-planets .ms-planet:nth-child(2){animation-delay:-2.3s}
+.chathero .ch-planets .ms-planet:nth-child(3){animation-delay:-4.6s}
+.chathero h3{margin:.6rem 0 0;font:700 1.5rem/1.2 var(--ms-font);letter-spacing:-.01em}
+.chathero p{margin:0;max-width:21rem;color:var(--ms-mist);font-size:1rem;line-height:1.45}
+.ch-asks{display:grid;gap:.55rem;width:100%;margin-top:1rem}
+.ch-asks button{display:flex;align-items:center;justify-content:space-between;gap:.8rem;width:100%;min-height:3.25rem;padding:.75rem 1rem;
+  text-align:left;cursor:pointer;background:var(--ms-card);border:1px solid var(--ms-dusk-line);border-radius:16px;
+  color:var(--ms-starlight);font:600 1rem/1.3 var(--ms-font);transition:border-color .2s,transform .18s var(--ms-ease-out)}
+.ch-asks button i{color:var(--ms-gold)}
+.ch-asks button:hover{border-color:var(--ms-gold)}
+.ch-asks button:active{transform:scale(.985)}
+/* the chat's header: compact, the conversation is the point */
+.chathead-row{padding:.6rem .8rem;gap:.7rem}
+.chathead-row .ms-stack .ms-planet{--size:2.2rem}
+.chathead-row b{font-size:1rem}
+/* the row starts on the page's own edge (no bleed), so "Just me" is never clipped;
+   a fade on the right says there are more */
+.cq-row{margin:0;padding:.4rem 0 .6rem;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+.cq-row.big{margin-top:1rem}
+.cq-row{padding:1rem 0 .8rem;margin-top:-.6rem}.qchat .ms-planet{box-shadow:0 0 24px -8px var(--glow)}
+
+/* ==========================================================================
+   The conversation and the composer (2026-12-17), in the manner of the best
+   AI chats: the reply as plain reading text across the column, her words in
+   a bubble on the right, generous space between turns; a single rounded
+   composer floating a fixed gap above the tab bar, with no band behind it,
+   the mic as a quiet icon and Send that lights up only with something to send.
+   ========================================================================== */
+/* the dock: no filled band, the page fades out under it */
+.dock,.dock:has(.tabbar:not([hidden])){background:none;border-top:0;gap:.6rem;
+  padding:0 max(1rem,calc(50% - 15rem + 1rem)) calc(.4rem + env(safe-area-inset-bottom))}
+.dock::before,.dock:has(.tabbar:not([hidden]))::before{display:block;top:-2.5rem;bottom:0;height:auto;
+  background:linear-gradient(to bottom,rgba(5,6,15,0),rgba(5,6,15,.9) 2.5rem,var(--ms-night) 4.5rem)}
+.dock > *{position:relative}
+.tabbar{border-top:1px solid rgba(255,255,255,.06);margin:0 calc(-1 * max(1rem,calc(50% - 15rem + 1rem)));padding:.5rem max(1rem,calc(50% - 15rem + 1rem)) 0;max-width:none;width:auto}
+.tabbar > *{max-width:8rem}
+.tabbar{justify-content:space-around}
+
+/* the composer: one rounded field, text left, mic and Send on the right */
+#composer.composer{align-items:flex-end;gap:.25rem;padding:.4rem .4rem .4rem 1.1rem;min-height:3.25rem;
+  background:rgba(21,24,58,.92);border:1px solid var(--ms-dusk-line);border-radius:1.6rem;
+  box-shadow:0 10px 30px -12px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.04);
+  -webkit-backdrop-filter:blur(20px) saturate(1.2);backdrop-filter:blur(20px) saturate(1.2)}
+#composer.composer:focus-within{border-color:rgba(239,201,126,.6);box-shadow:0 10px 30px -12px rgba(0,0,0,.9),0 0 0 3px rgba(239,201,126,.12)}
+#composer textarea{align-self:center;padding:.5rem 0;min-height:2.5rem;max-height:9.5rem;font:400 1.0625rem/1.45 var(--ms-font)!important;
+  color:var(--ms-starlight)!important}
+#composer textarea::placeholder{color:var(--ms-mist);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#composer button{width:2.5rem;height:2.5rem;margin:0;box-shadow:none!important;animation:none!important;transform:none}
+#composer button svg{width:1.2rem;height:1.2rem;stroke-width:2.1}
+/* the mic: an icon, not a second button competing with Send */
+#composer button.orbbtn{background:none!important;color:var(--ms-mist)}
+#composer button.orbbtn svg{stroke:currentColor}
+#composer button.orbbtn:hover{color:var(--ms-starlight);background:rgba(255,255,255,.06)!important}
+/* Send: quiet until there is something to send, then the one gold thing */
+#composer button#send{background:var(--ms-gold);color:var(--ms-night)}
+#composer button#send:disabled{background:rgba(255,255,255,.08);color:rgba(198,197,216,.6)}
+#composer button#send:not(:disabled):hover{filter:brightness(1.06)}
+
+/* the conversation */
+.thread{gap:1.4rem}
+.msg{font-family:var(--ms-font)}
+.msg.bot{max-width:100%;padding:0;font-size:1.0625rem;line-height:1.6;color:var(--ms-starlight)}
+.msg.bot::before{display:none}
+.msg.user{max-width:82%;padding:.7rem 1rem;font-size:1.0625rem;line-height:1.45;border-radius:1.25rem 1.25rem .4rem 1.25rem}
+.msg.bot .tools,.msg .tools{border-top:0;padding-top:0;margin-top:.6rem;color:var(--ms-mist);font-size:.8125rem}
+.chips{gap:.5rem;margin-top:-.4rem}
+.chips button{min-height:2.5rem;padding:.5rem .95rem;font:500 .9375rem/1.2 var(--ms-font)}
+/* the last turn always clears the composer */
+#vMain{padding-bottom:1.5rem}
+
+/* ---------- Loader: the brand symbol at work (Dec 2026) ----------
+   The crescents rock against each other, the centre star twinkles and a
+   spark circles them. Objects move; the words stay still. One rhythm for
+   every wait: the reading, a placement, a person, a group, a chat reply. */
+.ml-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+.msmark{display:block;width:64px;height:64px;overflow:visible;flex:none}
+.msmark.sm{width:28px;height:28px;margin-bottom:.2rem}
+.msmark.xs{width:26px;height:26px}
+.msmark *{transform-box:view-box;transform-origin:60px 61px}
+.msmark .mm-gold{animation:mmRock 3.2s ease-in-out infinite alternate}
+.msmark .mm-lilac{animation:mmRock 3.2s ease-in-out infinite alternate-reverse}
+.msmark .mm-star{animation:mmTwinkle 1.6s ease-in-out infinite}
+.msmark .mm-glow{animation:mmGlow 1.6s ease-in-out infinite}
+.msmark .mm-orbit{animation:mmOrbit 2.8s linear infinite}
+.msmark .mm-orbit circle{filter:drop-shadow(0 0 3px #EFC97E)}
+@keyframes mmRock{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@keyframes mmTwinkle{0%,100%{transform:scale(.7) rotate(0);opacity:.75}50%{transform:scale(1.2) rotate(45deg);opacity:1}}
+@keyframes mmGlow{0%,100%{transform:scale(.85);opacity:.55}50%{transform:scale(1.3);opacity:1}}
+@keyframes mmOrbit{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.msload{display:flex;flex-direction:column;align-items:center;gap:.55rem;text-align:center;padding:2.2rem 1rem;
+  animation:msfade .4s ease both}
+.msload .msmark{margin-bottom:.4rem;filter:drop-shadow(0 0 14px rgba(239,201,126,.35))}
+.msload .ml-t{margin:0;color:var(--ink,#F8F5FF);font-size:1.05rem;font-weight:600;font-style:normal}
+.msload .ml-h{margin:0;color:var(--ink-3,#C6C5D8);font-size:.875rem}
+.rd-open .msload{display:flex;padding:1.4rem 0}
+.rd-open .msload > span{display:block}
+.msdots{display:inline-flex;height:auto;padding:.2rem 0}
+.sk .msmark.sm{justify-self:start}
+@media (prefers-reduced-motion: reduce){
+  .msmark *{animation:none!important}
+  .msmark .mm-glow{animation:mmGlow 2.4s ease-in-out infinite!important}
+  .msmark .mm-orbit{display:none}
+}
+
+/* ---------- Lune, her planet (Dec 2026) ----------
+   Drawn in CSS from her Sun sign's element, then her choices: a surface that
+   turns, light from the upper left, rings tilted through the ball (the back
+   half behind it, the front half over it) and moons that pass behind and in
+   front. --h is the hue; --amp (0..1, set by the room every frame) is how
+   loud she or Lune is right now. Sizes: sm in lists, md/lg in the chat, xl
+   in the room. */
+.lp-box{display:inline-grid;place-items:center;flex:none}
+.lp{--ps:6rem;--rw:2.1em;--spin:46s;position:relative;display:block;width:1em;height:1em;font-size:var(--ps);
+  --c1:hsl(var(--h) 72% 74%);--c2:hsl(var(--h) 52% 50%);--c3:hsl(var(--h) 58% 22%);--c4:hsl(calc(var(--h) + 28) 58% 58%);
+  --rc:var(--ring,hsl(var(--h) 72% 76%))}
+.lp.sm{--ps:1.8rem;--rw:1.85em}
+.lp.md{--ps:4.6rem}
+.lp.lg{--ps:7.4rem}
+.lp.xl{--ps:min(44vw,12.5rem)}
+.lp-ball{position:absolute;inset:0;z-index:2;border-radius:50%;overflow:hidden;background:var(--c3);
+  box-shadow:0 0 calc(.16em * var(--glowk,1)) hsl(var(--h) 85% 65% / .55),0 0 calc(.55em * var(--glowk,1)) hsl(var(--h) 85% 60% / .22);
+  transform:scale(calc(1 + var(--amp,0) * .05));transition:transform .12s linear}
+.lp-ball::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 33% 28%,rgba(255,255,255,.42) 0,rgba(255,255,255,0) 30%),
+    radial-gradient(circle at 38% 34%,transparent 40%,rgba(5,6,15,.5) 70%,rgba(5,6,15,.86) 100%);
+  box-shadow:inset .025em .02em .05em hsl(var(--h) 90% 86% / .45),inset -.05em -.04em .1em rgba(5,6,15,.55)}
+.lp-tex{position:absolute;inset:0;background-size:2em 100%;background-repeat:repeat-x;animation:lpTurn var(--spin) linear infinite}
+@keyframes lpTurn{from{background-position-x:0}to{background-position-x:-2em}}
+.lp[data-surface=gas] .lp-tex{filter:blur(.008em);background-image:
+  radial-gradient(ellipse .17em .075em at 30% 64%,hsl(calc(var(--h) + 30) 80% 78%) 0 45%,transparent 75%),
+  radial-gradient(ellipse .1em .045em at 76% 34%,hsl(var(--h) 40% 90% / .7) 0 45%,transparent 75%),
+  linear-gradient(180deg,var(--c3) 0 7%,var(--c2) 12% 17%,var(--c1) 21% 24%,var(--c2) 28% 33%,var(--c4) 37% 40%,
+    var(--c1) 44% 47%,var(--c2) 51% 57%,var(--c3) 60% 62%,var(--c2) 66% 73%,var(--c1) 77% 80%,var(--c2) 84% 91%,var(--c3) 96%)}
+.lp[data-surface=ocean] .lp-tex{background-image:
+  radial-gradient(ellipse .3em .05em at 20% 28%,rgba(255,255,255,.6) 0 35%,transparent 72%),
+  radial-gradient(ellipse .24em .045em at 72% 64%,rgba(255,255,255,.5) 0 35%,transparent 72%),
+  radial-gradient(ellipse .2em .04em at 48% 82%,rgba(255,255,255,.4) 0 35%,transparent 72%),
+  radial-gradient(ellipse .26em .19em at 56% 44%,hsl(calc(var(--h) - 70) 42% 44%) 0 42%,transparent 62%),
+  radial-gradient(ellipse .14em .1em at 88% 22%,hsl(calc(var(--h) - 60) 40% 48%) 0 40%,transparent 64%),
+  radial-gradient(ellipse .45em .32em at 14% 66%,var(--c1) 0 12%,transparent 60%),
+  linear-gradient(180deg,var(--c3),var(--c2) 50%,var(--c3))}
+.lp[data-surface=rocky] .lp-tex{background-image:
+  radial-gradient(circle at 20% 30%,var(--c3) 0 .055em,hsl(var(--h) 40% 66%) .06em .075em,transparent .085em),
+  radial-gradient(circle at 62% 70%,var(--c3) 0 .085em,hsl(var(--h) 40% 66%) .09em .105em,transparent .115em),
+  radial-gradient(circle at 82% 24%,var(--c3) 0 .035em,transparent .045em),
+  radial-gradient(circle at 40% 86%,var(--c3) 0 .03em,transparent .04em),
+  radial-gradient(ellipse .34em .24em at 40% 46%,var(--c1) 0 30%,transparent 70%),
+  radial-gradient(ellipse .3em .2em at 86% 62%,var(--c4) 0 34%,transparent 70%),
+  linear-gradient(180deg,var(--c2),hsl(var(--h) 45% 36%))}
+.lp[data-surface=molten] .lp-tex{background-image:
+  radial-gradient(ellipse .3em .045em at 24% 34%,hsl(calc(var(--h) + 22) 100% 72%) 0 30%,transparent 72%),
+  radial-gradient(ellipse .22em .04em at 70% 58%,hsl(calc(var(--h) + 28) 100% 76%) 0 30%,transparent 72%),
+  radial-gradient(ellipse .15em .035em at 46% 80%,hsl(calc(var(--h) + 14) 100% 66%) 0 30%,transparent 72%),
+  radial-gradient(ellipse .12em .03em at 88% 18%,hsl(calc(var(--h) + 30) 100% 80%) 0 30%,transparent 72%),
+  radial-gradient(ellipse .4em .24em at 60% 30%,hsl(var(--h) 72% 32%) 0 40%,transparent 70%),
+  linear-gradient(180deg,hsl(var(--h) 50% 13%),hsl(var(--h) 62% 27%) 50%,hsl(var(--h) 50% 11%))}
+.lp[data-surface=molten] .lp-ball{box-shadow:0 0 calc(.2em * var(--glowk,1)) hsl(calc(var(--h) + 20) 95% 60% / .6),0 0 calc(.6em * var(--glowk,1)) hsl(var(--h) 95% 55% / .25)}
+.lp-glyph{position:absolute;inset:31%;z-index:1;background:#FFF6E2;opacity:.26;
+  -webkit-mask:var(--glyph) center/contain no-repeat;mask:var(--glyph) center/contain no-repeat}
+.lp:not([style*="--glyph"]) .lp-glyph,.lp.sm .lp-glyph{display:none}
+.lp-ring{position:absolute;left:50%;top:50%;width:var(--rw);height:var(--rw);margin:calc(var(--rw) / -2) 0 0 calc(var(--rw) / -2);
+  border-radius:50%;pointer-events:none;transform:rotate(var(--tilt,-16deg)) scaleY(.24);
+  filter:drop-shadow(0 0 .03em color-mix(in srgb,var(--rc) 70%,transparent)) brightness(calc(1 + var(--amp,0) * .7))}
+.lp-ring.back{z-index:1;clip-path:inset(0 0 50% 0);opacity:.7}
+.lp-ring.front{z-index:3;clip-path:inset(50% 0 0 0)}
+.lp[data-rings=none] .lp-ring{display:none}
+.lp[data-rings=thin] .lp-ring{background:radial-gradient(circle closest-side,transparent 0 78%,color-mix(in srgb,var(--rc) 92%,transparent) 79% 84%,transparent 85%)}
+.lp[data-rings=wide] .lp-ring{background:radial-gradient(circle closest-side,transparent 0 58%,color-mix(in srgb,var(--rc) 30%,transparent) 59% 64%,
+  color-mix(in srgb,var(--rc) 85%,transparent) 64% 77%,transparent 77% 80%,color-mix(in srgb,var(--rc) 55%,transparent) 80% 92%,transparent 93%)}
+.lp[data-rings=double] .lp-ring{background:radial-gradient(circle closest-side,transparent 0 62%,color-mix(in srgb,var(--rc) 82%,transparent) 63% 70%,
+  transparent 71% 80%,color-mix(in srgb,var(--rc) 62%,transparent) 81% 87%,transparent 88%)}
+/* Moons: an orbit tilted like the rings; behind the ball for the far half. */
+.lp-moon{--mo:9s;--md:0s;--mi:-.45em;--msz:.13em;position:absolute;inset:var(--mi);z-index:4;pointer-events:none;
+  transform:rotate(var(--tilt,-16deg)) scaleY(.3);animation:lpMoonZ var(--mo) linear infinite var(--md)}
+.lp-moon.m2{--mo:6s;--md:-2s;--mi:-.22em;--msz:.085em}
+.lp-moon > b{position:absolute;inset:0;animation:lpOrbit var(--mo) linear infinite var(--md)}
+.lp-moon i{position:absolute;left:50%;top:100%;width:var(--msz);height:calc(var(--msz) / .3);margin:calc(var(--msz) / -.6) 0 0 calc(var(--msz) / -2);
+  border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#C6C5D8 45%,#5a5872);animation:lpOrbit var(--mo) linear infinite reverse var(--md)}
+.lp[data-moons="0"] .lp-moon,.lp[data-moons="1"] .lp-moon.m2,.lp.sm .lp-moon.m2{display:none}
+@keyframes lpOrbit{to{transform:rotate(360deg)}}
+@keyframes lpMoonZ{0%,24.9%{z-index:4}25%,74.9%{z-index:0}75%,100%{z-index:4}}
+.room.thinking .lp{--spin:9s}
+@media (prefers-reduced-motion: reduce){.lp-tex,.lp-moon,.lp-moon *{animation:none!important}}
+
+/* The room: only the planet, big, with what was said under it. */
+.planetroom .rm-stage{display:flex;align-items:center;justify-content:center}
+.planetroom .rm-orb{position:relative;left:auto;top:auto;transform:none;width:auto;aspect-ratio:auto;padding:3rem 4rem;
+  background:none;border:0;border-radius:50%;filter:none;color:inherit}
+.planetroom .rm-orb::after{inset:8%}
+.planetroom .rm-orb:focus-visible{outline:2px solid var(--ms-gold);outline-offset:-1rem}
+.planetroom .rm-top h2{font:700 1.25rem/1.2 var(--ms-font);letter-spacing:-.01em}
+.room.setting .rm-stage{height:30vh}
+.room.setting .lp.xl{--ps:min(26vw,7rem)}
+.room.setting .rm-orb{padding:1rem 2.4rem}
+.rm-readers b{font-size:.9375rem}
+
+/* In Chats: pinned first, and first in the one-tap row. */
+.lunerow .lp-box{width:3.4rem;height:2.8rem}
+.lunerow{border-color:rgba(239,201,126,.35)}
+.qchat .qp .lp-box{width:100%;height:100%}
+.chathead-row #chatHeadStack .lp-box{width:3.2rem;height:2.6rem}
+.chathead-row .chattune{margin-left:auto;min-height:2.5rem;padding:0 .9rem;font-size:.875rem}
+.chathead-row .chattune:not([hidden]) + .chatdel{margin-left:0}
+.lunehero{gap:.7rem}
+.lunehero .lh-planet{background:none;border:0;padding:1.8rem 3rem;border-radius:50%;cursor:pointer;color:inherit}
+.lunehero .lh-planet:focus-visible{outline:2px solid var(--ms-gold);outline-offset:-.6rem}
+.lunehero.small{padding:.2rem 0 .8rem;border-bottom:1px solid var(--ms-dusk-line);margin-bottom:.4rem}
+.lunehero.small .lh-planet{padding:1.2rem 2.4rem}
+.lh-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem}
+.lh-acts button{display:inline-flex;align-items:center;gap:.45rem;min-height:2.75rem;padding:0 1.1rem;font-size:.9375rem}
+.lh-acts svg{width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.planetroom::before,.planetroom::after{display:none}
+.qchat .qp .lp.sm{--ps:2.3rem;--rw:1.6em}
+.lunerow .lp.sm{--ps:2.1rem;--rw:1.7em}
+.lunerow .lp-box{width:3.6rem}
+/* The message box: no scrollbar, ever. It grows; past its tallest it scrolls without a bar. */
+#composer textarea{box-sizing:border-box;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none}
+#composer textarea::-webkit-scrollbar{display:none;width:0;height:0}

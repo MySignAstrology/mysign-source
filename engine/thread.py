@@ -123,6 +123,39 @@ def recent(uid, limit=100):
     return out[-limit:] if limit else out
 
 
+def recent_in(uid, chat=None, limit=100, max_shards=24):
+    """
+    The most recent `limit` messages of one conversation, oldest first:
+    `chat=None` is the daily conversation (messages with no chat id), anything
+    else one chat (engine/chats.py). Walks back at most `max_shards` shards, so
+    a quiet chat in a busy account still costs a bounded read.
+    """
+    migrate(uid)
+    out = []
+    for i, key in enumerate(reversed(_shards(uid))):
+        if i >= max_shards:
+            break
+        out = [m for m in (load(uid, key, []) or []) if m.get("chat") == chat] + out
+        if limit and len(out) >= limit:
+            break
+    return out[-limit:] if limit else out
+
+
+def remove(uid, chat):
+    """Delete every message of one chat, in place. Returns how many went."""
+    if not chat:
+        raise ValueError("the daily conversation is deleted with the account")
+    migrate(uid)
+    n = 0
+    for key in _shards(uid):
+        msgs = load(uid, key, []) or []
+        keep = [m for m in msgs if m.get("chat") != chat]
+        if len(keep) != len(msgs):
+            n += len(msgs) - len(keep)
+            save(uid, key, keep)
+    return n
+
+
 def for_date(uid, iso_date):
     """Every message on one day. Used by the nightly write-up."""
     migrate(uid)

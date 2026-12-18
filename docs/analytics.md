@@ -111,11 +111,12 @@ are the ones with fixed names. Server events are `type = 'server'`,
 | `funnel.<step>` | `server` | server | — | never | existing `funnel.hit()` |
 | `read` | `heartbeat` | app | `surface`, `section`, `secs` (2/5/10/20/40/60/120: the largest bucket reached) | yes | a part of a reading was at least half on screen, with the app in front, for that long. Sent when it grows past a bucket, on hide and every minute. Lake only. See docs/copy-experiment.md |
 | `line_react` | `tap` | app | `value`: `yes`\|`sort`\|`no`; v3 also `kind`: `gen`\|`lib`, `tone` | yes | the one-tap "Does this land?" under the line of the day |
-| `lune_open` | `tap` | app | `from`: `me`\|`chat`, `value`: reader | yes | the reading room (Madame Lune) opened, from the Me orb or the chat's Speak button |
+| `lune_chat` | `tap` | app | — | yes | Lune's chat (her planet, pinned in Chats) was opened |
+| `lune_open` | `tap` | app | `from`: `chat` (`me` before Dec 2026), `value`: personality | yes | Lune's planet opened full screen to talk out loud, from her chat or a composer's Speak button |
 | `lune_ask` | `tap` | app | `source`: `voice`\|`typed`, `value`: reader | yes | a question asked in the room. Never the words |
 | `lune_voice` | `tap` | app | `kind`: `studio`\|`device`\|`rested`\|`failed`, `value`: reader | yes | which voice spoke an answer, once per answer: ElevenLabs, the phone's own, or the studio voice was over budget / failed |
 | `lune_hush` | `tap` | app | `value`: reader | yes | she was cut off mid-answer |
-| `lune_reader` | `tap` | app | `value`: reader | yes | a reader was picked in the room's settings (`engine/readers.py` keys) |
+| `lune_reader` | `tap` | app | `value`: personality | yes | a personality was picked in the planet's settings (`engine/readers.py` keys) |
 | `lune_close` | `tap` | app | `count`: questions asked, `secs`: 0/10/30/60/120/300/600/1200 (largest reached), `value`: reader | yes | the room was closed |
 
 Every event with a uid also carries `variant` (`v2`\|`v3`), the copy arm from

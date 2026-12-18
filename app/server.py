@@ -105,6 +105,7 @@ from engine import (  # noqa: E402
     voice,
     yearahead,
 )
+from engine import chats as chats_mod  # noqa: E402
 from engine import check as checker  # noqa: E402
 from engine import chips as chips_mod  # noqa: E402
 from engine import memory as M  # noqa: E402
@@ -594,17 +595,18 @@ APP_PARAMS = ("invite", "p", "sky")
 
 @app.get("/")
 def index(request: Request):
-    """The website for strangers; the app for anyone signed in or arriving on
-    an app link (an invite, a person, a sky). The same decision
-    deploy/edge/router.js makes at the edge, so local dev and CloudFront with
-    staticFromS3 off behave the same as with it on."""
-    if auth.COOKIE in request.cookies or any(k in request.query_params for k in APP_PARAMS):
+    """The website for everyone, signed in or not (Dec 2026: no jump past the
+    homepage); the app only for an app link (an invite, a person, a sky). The
+    same decision deploy/edge/router.js makes at the edge, so local dev and
+    CloudFront with staticFromS3 off behave the same as with it on."""
+    # A notification opened (from=push, app/push.py mark()) is an app link too.
+    if request.query_params.get("from") == "push" or any(k in request.query_params for k in APP_PARAMS):
         q = request.url.query
         return RedirectResponse("/app" + (f"?{q}" if q else ""), status_code=302,
                                 headers={"Cache-Control": "no-store"})
     page = SITE / "index.html"
-    # The answer depends on the cookie; a heuristically cached website would
-    # keep a signed-in visitor from ever being sent on to /app.
+    # The answer depends on the query; a heuristically cached website would
+    # keep an app link from ever being sent on to /app.
     return FileResponse(page if page.is_file() else STATIC / "index.html",
                         headers={"Cache-Control": "no-cache"})
 
@@ -891,18 +893,20 @@ def auth_verify(b: Code, response: Response, request: Request):
     except Exception as e:
         log.error("activity.track_auth_failed", exc=e, uid=uid)
     proto = request.headers.get("x-forwarded-proto", request.url.scheme)
-    token = auth.sign(uid, auth.session_version(uid))
     acct = load(uid, "account", {})
     if request.headers.get("x-client") == "ios-app":
+        token = auth.sign(uid, auth.session_version(uid))
         # The native shell keeps this in the Keychain and sends it as a bearer
         # token: WKWebView drops cross-origin cookies. Never returned to the
         # web client, where the httpOnly cookie keeps it out of reach of script.
         return {"uid": uid, "consented": bool(acct.get("consented_at")
                                               and acct.get("consent_version") == CONSENT_VERSION),
                 "token": token}
+    # The website: one browser session. No max_age, so the cookie goes when the
+    # browser closes; the token inside also expires after WEB_SESSION_HOURS.
+    token = auth.sign(uid, auth.session_version(uid), ttl=auth.WEB_SESSION_SECONDS)
     response.set_cookie(auth.COOKIE, token, httponly=True,
-                        secure=_secure_cookie(proto), samesite="lax",
-                        max_age=auth.SESSION_DAYS * 86400)
+                        secure=_secure_cookie(proto), samesite="lax")
     return {"uid": uid, "consented": bool(acct.get("consented_at")
                                           and acct.get("consent_version") == CONSENT_VERSION)}
 
@@ -1659,7 +1663,7 @@ def state(request: Request):
             "checkin": load(uid, f"checkin-{today}", None),
             # The client renders a chat, not an archive. Returning every message
             # ever sent grows without bound and is read on every state poll.
-            "thread": thread.recent(uid, RECENT_MESSAGES)}
+            "thread": thread.recent_in(uid, None, RECENT_MESSAGES)}
 
 
 class Onboard(BaseModel):
@@ -3061,6 +3065,8 @@ class Msg(BaseModel):
     # Which reader is in the room (engine/readers.py): only a key, checked there.
     # It changes her manner on room turns, never the facts or the safety rules.
     reader: Optional[str] = Field(default=None, max_length=12)
+    # One of her chats (engine/chats.py); absent is the daily conversation.
+    chat: Optional[str] = Field(default=None, max_length=16)
 
 
 def _sse(event, data):
@@ -3075,7 +3081,7 @@ RED_MODEL_PER_HOUR = 30
 RED_MODEL_PER_DAY = 100
 
 
-def _crisis_response(uid, text, d, tier=None, history=None, ep_before=None):
+def _crisis_response(uid, text, d, tier=None, history=None, ep_before=None, chat=None):
     """
     The red path. No astrology, no quota, no plan gate — and first, before
     anything that can refuse. A person in crisis is the likeliest to be sending
@@ -3106,7 +3112,10 @@ def _crisis_response(uid, text, d, tier=None, history=None, ep_before=None):
     last_bot = next((x for x in reversed(history) if x.get("role") == "assistant"), None)
     repeat = bool(last_bot and last_bot.get("red_source") == "fallback")
     now = _now(uid).isoformat(timespec="seconds")
-    thread.append(uid, {"id": uuid.uuid4().hex[:8], "role": "user", "text": text, "at": now})
+    tag = {"chat": chat} if chat else {}
+    thread.append(uid, {"id": uuid.uuid4().hex[:8], "role": "user", "text": text, "at": now, **tag})
+    if chat:
+        chats_mod.touch(uid, chat, _now(uid))
 
     def finish(reply, source):
         # She may have deleted her account while this streamed.
@@ -3116,7 +3125,7 @@ def _crisis_response(uid, text, d, tier=None, history=None, ep_before=None):
         at = _now(uid).isoformat(timespec="seconds")
         thread.append(uid, {"id": mid, "role": "assistant", "text": reply, "band": None,
                             "tier": "red", "red_kind": kind, "red_source": source,
-                            "tools": [], "at": at})
+                            "tools": [], "at": at, **tag})
         opsindex.flag(uid, at, "red", mid)
         save(uid, "last_outbound", mid)
         metrics.tag_outbound(uid, mid, reply, "", {"band": "n/a", "score": 0}, "red")
@@ -3311,6 +3320,18 @@ async def message(m: Msg, uid: str = Depends(consented)):
         text = mood_mod.line_text(shown, m.line)
     if not text:
         raise HTTPException(400, "Say something first.")
+    chat = None
+    if m.chat:
+        if m.checkin or m.line:
+            raise HTTPException(400, "Check-ins and the line of the day live in the daily conversation.")
+        chat = chats_mod.get(uid, m.chat)
+        if not chat:
+            raise HTTPException(404, "That chat has been deleted.")
+    cid = chat["id"] if chat else None
+    tag = {"chat": cid} if cid else {}
+    # Lune's own chat answers in the manner she picked for Lune, typed or not.
+    lune = bool(chat and chat.get("kind") == "lune")
+    reader = m.reader if (m.voice or lune) and readers.manner(m.reader) else None
 
     # Her language, from her own words, before anything that answers in it
     # (the cap message below). Never worth failing a message over.
@@ -3361,7 +3382,7 @@ async def message(m: Msg, uid: str = Depends(consented)):
         tier = safety.Tier(tier="red", kind=safety.prefilter_kind(text) or "self_harm",
                            reason="check-in was red when saved")
     if safety.is_hard_stop(tier.tier):
-        return _crisis_response(uid, text, d, tier, history, told)
+        return _crisis_response(uid, text, d, tier, history, told, chat=cid)
     if floor == "red" and not refused:
         # A red pattern skipped the ceilings above so a crisis is never told to
         # slow down. The model read it as something else (a joke about someone
@@ -3402,18 +3423,20 @@ async def message(m: Msg, uid: str = Depends(consented)):
     activity.track(uid, "message_sent", screen="chat", tier=tier.tier,
                    source="checkin" if reflect else "line" if react_key
                    else "voice" if m.voice else "typed",
-                   **({"kind": m.reader} if m.voice and readers.manner(m.reader) else {}))
+                   **({"kind": reader} if reader else {}))
 
     session = _session(uid, _now(uid))
     thread.append(uid, {"id": uuid.uuid4().hex[:8], "role": "user", "text": text,
-                        "at": _now(uid).isoformat(timespec="seconds")})
+                        "at": _now(uid).isoformat(timespec="seconds"), **tag})
+    if cid:
+        chats_mod.touch(uid, cid, _now(uid), preview=text)
     last = load(uid, "last_outbound", None)
     if last:
         metrics.tag_reply(uid, last, text)
     # What she goes looking for, separately from what happened to her. Never
     # worth failing a message over: the quota slot is already spent.
     try:
-        M.remember_question(uid, text, _sky_state(_sky(uid, d)))
+        M.remember_question(uid, text, _sky_state(_sky(uid, d)), chat=cid)
     except Exception as e:
         log.error("questions.failed", exc=e, uid=uid)
 
@@ -3427,7 +3450,7 @@ async def message(m: Msg, uid: str = Depends(consented)):
                                    message=text, session=session,
                                    news=_news(uid), episode=told,
                                    channel="voice" if m.voice else "text",
-                                   reader=m.reader if m.voice else None)
+                                   reader=reader)
     # Plus talks to the stronger model until her month's AI cost reaches the
     # premium budget, then carries on, unlimited, on the lighter one.
     my_tier = plan.get(uid)["tier"]
@@ -3439,9 +3462,18 @@ async def message(m: Msg, uid: str = Depends(consented)):
     # day, the pair's contacts and her own dated words about them — as the
     # result of a get_person_day lookup, not as more system context, so every
     # aspect the reply cites can be checked against a tool result.
-    person_facts, their_day = _person_context(uid, text, d)
-    preload = ([{"name": "get_person_day", "input": {"name": person_facts["person"]["name"]},
-                 "out": person_facts}] if person_facts else None)
+    if chat and chat.get("people"):
+        # A chat about her and named people: each one's day, every turn.
+        people = _chat_people(uid, chat, d)
+        person_facts, their_day = (people[0] if people else (None, None))
+        preload = [{"name": "get_person_day", "input": {"name": f["person"]["name"]}, "out": f}
+                   for f, _ in people] or None
+    else:
+        person_facts, their_day = _person_context(uid, text, d)
+        preload = ([{"name": "get_person_day", "input": {"name": person_facts["person"]["name"]},
+                     "out": person_facts}] if person_facts else None)
+    if chat:
+        block = block + _chat_note(uid, chat)
 
     def persist(full, band, t, used=None, chips=None):
         # She may have deleted her account while this reply was streaming;
@@ -3455,7 +3487,9 @@ async def message(m: Msg, uid: str = Depends(consented)):
                             # Kept so reopening the thread still shows the work.
                             "tools": [x["name"] for x in (used or []) if not x.get("quiet")],
                             **({"chips": chips} if chips else {}),
-                            "at": at})
+                            "at": at, **tag})
+        if cid:
+            chats_mod.touch(uid, cid, _now(uid), preview=full)
         save(uid, "last_outbound", mid)
         if t in ("red", "amber"):
             opsindex.flag(uid, at, t, mid)
@@ -3505,7 +3539,7 @@ async def message(m: Msg, uid: str = Depends(consented)):
                 # out — the API rejects them, and one would break every turn
                 # after it until it left the window.
                 history = [{"role": x["role"], "content": x["text"]}
-                           for x in thread.recent(uid, voice.history_window())[:-1]
+                           for x in thread.recent_in(uid, cid, voice.history_window())[:-1]
                            if x["role"] in ("user", "assistant") and (x.get("text") or "").strip()]
                 # LENGTH held in code (audit MEDIUM-4): past the ceiling the
                 # middle is dropped and the closing question kept.
@@ -4309,6 +4343,7 @@ def drop_connection(cid: str, uid: str = Depends(consented)):
     if len(kept) == len(rows):
         raise HTTPException(404, "No such connection.")
     save(uid, "connections", kept)
+    chats_mod.forget_person(uid, cid)
     row = next(r for r in rows if r["id"] == cid)
     # Forgetting someone forgets everything built from them, including their
     # name in the chat's context unless she saved another person by that name.
@@ -5925,6 +5960,96 @@ def _reveal_forget(uid, other_uid):
 # Pattern unlock moments and relationship-aware memory. Every number on these
 # routes comes from memory.verify() or engine/daily; every quote is her own,
 # from her own store. See engine/unlocks.py and engine/personmem.py.
+
+def _chat_people(uid, chat, d):
+    """[(facts, their_day)] for the people in a chat who are still saved."""
+    out = []
+    rows = {r["id"]: r for r in _connections(uid)}
+    for pid in chat.get("people") or []:
+        row = rows.get(pid)
+        if not row:
+            continue
+        try:
+            facts = tools.person_day(uid, row, d)
+            their = _their_day(row)
+            if their and isinstance(their.get("mood"), int):
+                facts["their_shared_mood_today"] = their["mood"]
+            out.append((facts, their))
+        except Exception as e:
+            log.error("chats.person_failed", exc=e, uid=uid)
+    return out
+
+
+def _chat_note(uid, chat):
+    """One line of context saying who this chat is about."""
+    rows = {r["id"]: r for r in _connections(uid)}
+    names = [rows[p]["name"] for p in chat.get("people") or [] if p in rows]
+    if not names:
+        return ("\n[chat] This is a separate chat about her alone: her own chart, "
+                "her days and her life. Bring in other people only if she does.")
+    return ("\n[chat] This is a separate chat about her and " + ", ".join(names) +
+            ". Answer about them together, from both charts; each person's day is "
+            "in the get_person_day results.")
+
+
+def _chat_row(uid, c, rows):
+    people = [{"id": p, "name": rows[p]["name"],
+               "sun_lon": _sun_lon(rows[p].get("birth_ut")) if rows[p].get("birth_ut") else None}
+              for p in c.get("people") or [] if p in rows]
+    return {"id": c["id"], "people": people, "created": c.get("created"),
+            "updated": c.get("updated"), "preview": c.get("preview") or "",
+            **({"kind": c["kind"]} if c.get("kind") else {})}
+
+
+class NewChat(BaseModel):
+    people: list[str] = Field(default_factory=list, max_length=chats_mod.MAX_PEOPLE)
+
+
+@app.get("/api/chats")
+def list_chats(uid: str = Depends(consented)):
+    rows = {r["id"]: r for r in _connections(uid)}
+    return {"chats": [_chat_row(uid, c, rows) for c in chats_mod.list_(uid)],
+            "max_people": chats_mod.MAX_PEOPLE}
+
+
+@app.post("/api/chats")
+def new_chat(b: NewChat, uid: str = Depends(consented)):
+    rows = {r["id"]: r for r in _connections(uid)}
+    if any(p not in rows for p in b.people):
+        raise HTTPException(404, "One of those people isn't in your People any more.")
+    try:
+        c = chats_mod.create(uid, b.people, _now(uid))
+    except ValueError:
+        raise HTTPException(409, "That's a lot of chats. Delete an old one to start another.") from None
+    activity.track(uid, "chat_created", screen="chats", people=len(c["people"]))
+    return _chat_row(uid, c, rows)
+
+
+@app.post("/api/chats/lune")
+def lune_chat(uid: str = Depends(consented)):
+    """Her chat with Lune, her planet: the same one every time."""
+    return _chat_row(uid, chats_mod.lune(uid, _now(uid)), {})
+
+
+@app.get("/api/chats/{cid}")
+def get_chat(cid: str, uid: str = Depends(consented)):
+    c = chats_mod.get(uid, cid)
+    if not c:
+        raise HTTPException(404, "That chat has been deleted.")
+    rows = {r["id"]: r for r in _connections(uid)}
+    return {**_chat_row(uid, c, rows), "thread": thread.recent_in(uid, cid, RECENT_MESSAGES)}
+
+
+@app.delete("/api/chats/{cid}")
+def delete_chat(cid: str, uid: str = Depends(consented)):
+    if not chats_mod.get(uid, cid):
+        raise HTTPException(404, "That chat has been deleted.")
+    n = thread.remove(uid, cid)
+    M.forget_chat_questions(uid, cid)
+    chats_mod.delete(uid, cid)
+    log.emit("chat.deleted", uid=uid, messages=n)
+    return {"deleted": True}
+
 
 def _person_context(uid, text, d):
     """(facts, their_day) for the first saved person named in `text`, or

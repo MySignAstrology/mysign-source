@@ -3,13 +3,14 @@ const { test, expect } = require('@playwright/test');
 const { go, newEmail, expectNoHorizontalOverflow } = require('./helpers');
 
 /**
- * The psychic's room, end to end, with the browser's microphone and voice
- * stood in for: she taps the orb button, asks out loud, the question goes
- * through the same /api/message as the chat, the reply is shown and spoken in
- * its speakable form, and the turn is in the chat thread after.
+ * Lune, her planet (Dec 2026), end to end, with the browser's microphone and
+ * voice stood in for. Lune has her own chat, pinned first in Chats: she can
+ * text it, or tap the planet and talk. Out loud, the question goes through the
+ * same /api/message as the chat, into the chat that is open, and the reply is
+ * shown and spoken in its speakable form.
  *
- * Two ways in: the big orb on Me (the first screen she sees) and the Speak
- * button beside the Oracle tab's composer. Both open the same room.
+ * Two ways to talk: the planet in Lune's chat, and the Speak button beside
+ * the composer of any chat. Both open the same room.
  */
 
 // Speech recognition hears one sentence; speech synthesis records what it says.
@@ -20,6 +21,9 @@ const FAKE_SPEECH = () => {
     start(){
       setTimeout(() => {
         this.onstart && this.onstart();
+        // A test can have her speak once only, so hands-free's next listen hears silence.
+        if (window.__heardOnce && window.__heardUsed) { this.onend && this.onend(); return; }
+        window.__heardUsed = true;
         const r = [{0: {transcript: window.__heard}, isFinal: true, length: 1}];
         this.onresult && this.onresult({results: r});
         this.onend && this.onend();
@@ -45,6 +49,16 @@ const FAKE_SPEECH = () => {
   window.SpeechSynthesisUtterance = function(text){ this.text = text; };
 };
 
+// Chats → Lune → tap the planet.
+async function talkToLune(page){
+  await go(page, 'chat');
+  await page.click('#chatStrip');
+  await page.click('#chatList .lunerow');
+  await expect(page.locator('#chatHeadTitle')).toHaveText(/./);
+  await page.click('.lunehero [data-talk]');
+  await expect(page.locator('#room')).toBeVisible();
+}
+
 async function signedIn(page, name){
   const email = newEmail(name);
   const code = (await (await page.request.post('/api/auth/request', { data: { email } })).json()).dev_code;
@@ -55,24 +69,24 @@ async function signedIn(page, name){
     { data: { name: 'Ava', date: '1994-03-12', time: '08:30', city } })).ok()).toBeTruthy();
 }
 
-test('ask the orb out loud: the chat answers, she hears it, the thread keeps it', async ({ page }) => {
+test('talk to Lune out loud: her chat answers, she hears it, and keeps it', async ({ page }) => {
   await page.addInitScript(FAKE_SPEECH);
   await signedIn(page, 'orb');
   await page.goto('/app');
 
-  await page.click('#meOrb');                                      // the orb on Me
+  await talkToLune(page);
   const room = page.locator('#room');
-  await expect(room).toBeVisible();
-  await expect(page.locator('#rmName')).toHaveText('Madame Lune');
-  await expect(page.locator('#rmReply')).toContainText("I'm Madame Lune");
+  await expect(page.locator('#rmName')).toHaveText('Lune');
+  await expect(page.locator('#rmReply')).toContainText("I'm Lune, your planet");
   await expect(page.locator('#rmAi')).toContainText('AI');
-  await expect(page.locator('#rmOrb .orb-ui')).toBeVisible();      // orb-ui loaded and mounted
+  // Her planet, from her Pisces Sun: an ocean world with the sign on it.
+  await expect(page.locator('#rmOrb .lp')).toHaveAttribute('data-surface', 'ocean');
+  await expect(page.locator('#rmOrb .lp')).toHaveAttribute('style', /pisces\.svg/);
   await expectNoHorizontalOverflow(page);
 
   await page.click('#rmMic');
   await expect(page.locator('#rmYou')).toContainText('why do i feel so restless this week');
-  // The greeting is cleared the moment she asks; wait for the answer itself.
-  await expect(page.locator('#rmReply')).toHaveText(/^(?!Come in\.).{20,}/s, { timeout: 20000 });
+  await expect(page.locator('#rmReply')).toHaveText(/^(?!Hi, I'm).{20,}/s, { timeout: 20000 });
 
   // What she heard is the reply, made speakable.
   await expect.poll(() => page.evaluate(() => window.__said.length)).toBeGreaterThan(1);
@@ -81,9 +95,11 @@ test('ask the orb out loud: the chat answers, she hears it, the thread keeps it'
 
   await page.keyboard.press('Escape');
   await expect(room).toBeHidden();
-  await go(page, 'chat');                                          // the thread is on Oracle
+  // Lune's chat keeps it; the daily conversation does not.
   await expect(page.locator('#thread .msg.user').last()).toHaveText('why do i feel so restless this week');
   await expect(page.locator('#thread .msg.bot').last()).not.toBeEmpty();
+  await page.click('#chatBack'); await page.click('#chatsBack');
+  await expect(page.locator('#thread')).not.toContainText('why do i feel so restless this week');
 });
 
 test('iOS speech results: what she said shows once, even when they repeat and arrive after the end', async ({ page }) => {
@@ -114,38 +130,43 @@ test('iOS speech results: what she said shows once, even when they repeat and ar
   const sent = [];
   page.on('request', r => { if (r.url().endsWith('/api/message') && r.method() === 'POST') sent.push(r.postDataJSON().text); });
   await page.goto('/app');
-  await page.click('#meOrb');
+  await talkToLune(page);
   await page.click('#rmMic');
-  await expect(page.locator('#rmReply')).toHaveText(/^(?!Come in\.).{20,}/s, { timeout: 20000 });
+  await expect(page.locator('#rmReply')).toHaveText(/^(?!Hi, I'm).{20,}/s, { timeout: 20000 });
   await page.waitForTimeout(500);                                  // past every late result
   await expect(page.locator('#rmYou')).toHaveText('“why do i feel so restless this week”');
-  // The room listens again after each answer, so the fake may be heard more
-  // than once; every question sent is still the sentence once, never repeated.
   expect(sent.length).toBeGreaterThan(0);
   for (const t of sent) expect(t).toBe('why do i feel so restless this week');
 });
 
-test('choosing a reader changes her look and voice, and is remembered', async ({ page }) => {
+test('a personality changes how Lune talks and sounds, and is remembered', async ({ page }) => {
   await page.addInitScript(FAKE_SPEECH);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
   await signedIn(page, 'orbreader');
   await page.goto('/app');
-  await page.click('#meOrb');
+  await talkToLune(page);
   await page.click('#rmSetOpen');
   await expect(page.locator('#psReaders button')).toHaveCount(5);
   await page.click('#psReaders [data-k=silas]');
-  await expect(page.locator('#rmName')).toHaveText('Old Silas');
-  await expect(page.locator('#psName')).toHaveValue('Old Silas');
+  await expect(page.locator('#psReaders [data-k=silas]')).toHaveAttribute('aria-pressed', 'true');
+  // Picking one plays her a sample in the new voice.
+  await expect.poll(() => page.evaluate(() => window.__said.join(' '))).toContain("your planet. I'm listening");
+  expect(errors).toEqual([]);
+  await expect(page.locator('#rmName')).toHaveText('Lune');          // a personality, not a new name
   await page.click('#psDone');
   await page.keyboard.press('Escape');
 
   await page.reload();
   await go(page, 'chat');
   await page.click('#orbOpen');                                    // the composer's Speak button
-  await expect(page.locator('#rmName')).toHaveText('Old Silas');
+  await page.click('#rmSetOpen');
+  await expect(page.locator('#psReaders [data-k=silas]')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('her reader decides how she talks, even after a new robe, and the room is counted', async ({ page }) => {
+test('her personality decides how Lune talks, typed or out loud, and Lune is counted', async ({ page }) => {
   await page.addInitScript(FAKE_SPEECH);
+  await page.addInitScript(() => { window.__heardOnce = true; });
   const asked = [], events = [];
   page.on('request', r => {
     const path = new URL(r.url()).pathname;
@@ -154,35 +175,42 @@ test('her reader decides how she talks, even after a new robe, and the room is c
   });
   await signedIn(page, 'orbmanner');
   await page.goto('/app');
-  await page.click('#meOrb');
+  await talkToLune(page);
   await page.click('#rmSetOpen');
   await page.click('#psReaders [data-k=silas]');
-  await page.click('#psTabs [data-t=outfit]');
-  await page.click('#psRobe button >> nth=0');                      // a new robe: she looks custom now
-  await expect(page.locator('#psReaders [aria-pressed=true]')).toHaveCount(0);
+  await page.click('#psTabs [data-t=color]');
+  await page.click('#psColor button >> nth=0');                    // a new colour: still Wise
+  await expect(page.locator('#psReaders [data-k=silas]')).toHaveAttribute('aria-pressed', 'true');
   await page.click('#psDone');
 
   await page.click('#rmMic');
-  await expect(page.locator('#rmReply')).toHaveText(/^(?!Come in\.).{20,}/s, { timeout: 20000 });
-  expect(asked.at(-1)).toMatchObject({voice: true, reader: 'silas'});   // still Old Silas's manner
-  expect(JSON.stringify(asked.at(-1))).not.toContain('Old Silas');       // a key, never words
+  await expect(page.locator('#rmReply')).toHaveText(/^(?!Hi, I'm).{20,}/s, { timeout: 20000 });
+  expect(asked.at(-1)).toMatchObject({voice: true, reader: 'silas'});
+  expect(asked.at(-1).chat).toBeTruthy();                           // into Lune's chat
+  expect(JSON.stringify(asked.at(-1))).not.toContain('Wise');       // a key, never words
   await page.keyboard.press('Escape');
+
+  // Typed in Lune's chat: the same manner.
+  await page.fill('#input', 'and what about tomorrow');
+  await page.click('#send');
+  await expect.poll(() => asked.length).toBe(2);
+  expect(asked[1]).toMatchObject({text: 'and what about tomorrow', reader: 'silas', chat: asked[0].chat});
+  expect(asked[1].voice).toBeUndefined();
 
   // @ts-ignore: the page's own Track
   await page.evaluate(() => Track.flush());
   await expect.poll(() => events.map(e => e.name).filter(n => n.startsWith('lune_')).sort().join(' '))
-    .toBe('lune_ask lune_close lune_open lune_reader lune_voice');
+    .toBe('lune_ask lune_chat lune_close lune_open lune_reader lune_voice');
   const by = n => events.find(e => e.name === n).props;
-  expect(by('lune_open')).toMatchObject({from: 'me', value: 'lune'});
+  expect(by('lune_open')).toMatchObject({from: 'chat', value: 'lune'});
   expect(by('lune_reader')).toMatchObject({value: 'silas'});
   expect(by('lune_ask')).toMatchObject({source: 'voice', value: 'silas'});
   expect(by('lune_voice')).toMatchObject({kind: 'device', value: 'silas'});
   expect(by('lune_close')).toMatchObject({count: '1', value: 'silas'});
-  // Nothing she said or heard rides along.
-  expect(JSON.stringify(events)).not.toMatch(/restless/);
+  expect(JSON.stringify(events)).not.toMatch(/restless|tomorrow/);
 });
 
-test('without speech recognition she can type to the orb', async ({ page }) => {
+test('without speech recognition she can type to Lune', async ({ page }) => {
   await page.addInitScript(FAKE_SPEECH);
   await page.addInitScript(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; });
   await signedIn(page, 'orbtype');
@@ -193,106 +221,94 @@ test('without speech recognition she can type to the orb', async ({ page }) => {
   await page.fill('#rmText', 'what should i focus on today');
   await page.click('#rmType button[type=submit]');
   await expect(page.locator('#rmYou')).toContainText('what should i focus on today');
-  await expect(page.locator('#rmReply')).toHaveText(/^(?!Come in\.).{20,}/s, { timeout: 20000 });
+  await expect(page.locator('#rmReply')).toHaveText(/^(?!Hi, I'm).{20,}/s, { timeout: 20000 });
 });
 
-test('her name, outfit, look, room and ball can be changed from Me and Settings, and the app uses her name', async ({ page }) => {
+test('her planet: name, surface, colour, rings and moons, from Chats and Settings', async ({ page }) => {
   await page.addInitScript(FAKE_SPEECH);
   await signedIn(page, 'orbname');
   await page.goto('/app');
-  await expect(page.locator('#meOrb b')).toHaveText('Ask Madame Lune');
+  await go(page, 'chat');
+  await expect(page.locator('#chatQuickRow .qchat').first()).toContainText('Lune');   // first in the one-tap row
 
-  // From Me: straight to the sheet, with no greeting spoken over it.
-  await page.click('#meOrbSet');
+  // From the Lune chat's Customize: straight to the sheet, no greeting over it.
+  await page.click('#chatQuickRow [data-lune]');
+  await page.click('#chatTune');
   await expect(page.locator('#rmSet')).toBeVisible();
-  expect(await page.evaluate(() => window.__said.filter(t => /Come in/.test(t)).length)).toBe(0);
+  expect(await page.evaluate(() => window.__said.filter(t => /your planet/.test(t)).length)).toBe(0);
   await page.fill('#psName', 'Selene');
   await expect(page.locator('#rmName')).toHaveText('Selene');
-  // She stays in view above the sheet while she is changed.
-  await expect(page.locator('.rm-reader')).toBeInViewport();
+  // The planet stays in view above the sheet while it is changed.
+  await expect(page.locator('#rmOrb .lp')).toBeInViewport();
+  const lp = page.locator('#rmOrb .lp');
+  await expect(lp).toHaveAttribute('data-surface', 'ocean');        // Pisces: water
+  await expect(lp).toHaveAttribute('data-rings', 'none');
+  await page.click('#psSurface [data-v=gas]');
+  await expect(lp).toHaveAttribute('data-surface', 'gas');
   const tab = t => page.click(`#psTabs [data-t=${t}]`);
-  await tab('outfit');
-  await page.click('#psOutfit [data-v=turban]');
-  await page.click('#psRobe button >> nth=2');
-  await page.click('#psTrim button >> nth=1');
-  await expect(page.locator('#room')).toHaveAttribute('data-outfit', 'turban');
-  await expect(page.locator('.rm-reader .of-turban')).toBeVisible();
-  await expect(page.locator('.rm-reader .of-hood')).toBeHidden();
-  await tab('look');
-  await page.click('#psFace [data-v=mask]');
-  await page.click('#psEyes [data-v=sly]');
-  await page.click('#psMark [data-v=moon]');
-  await page.click('#psHand button >> nth=2');
-  await expect(page.locator('.rm-reader path.mask')).toBeVisible();
-  expect((await page.locator('.rm-reader .mk-moon').boundingBox()).width).toBeGreaterThan(2);   // a crescent, not a hairline
-  await expect(page.locator('#rmEyeL')).toHaveAttribute('transform', 'rotate(14 181 152)');
-  await tab('scene');
-  await page.click('#psScene [data-v=moon]');
-  await expect(page.locator('.rm-moon')).toBeVisible();
-  await tab('ball');
-  await page.click('#psCrystal [data-v=rose]');
-  await page.click('#psSize [data-v=large]');
-  await page.click('#psStand [data-v=gold]');
-  await page.click('#psGlow [data-v=bright]');
-  await expect(page.locator('#room')).toHaveAttribute('data-stand', 'gold');
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('#room')).getPropertyValue('--orbw').trim())).toBe('50%');
+  await tab('rings');
+  await expect(page.locator('#psRing')).toBeHidden();                  // no rings, no ring colour
+  await page.click('#psRings [data-v=double]');
+  await page.click('#psMoons [data-v="2"]');
+  await expect(lp).toHaveAttribute('data-rings', 'double');
+  await expect(lp).toHaveAttribute('data-moons', '2');
+  await expect(page.locator('#rmOrb .lp-moon.m2')).toBeVisible();
+  await page.click('#psRing [data-v="#C9A6FF"]');
+  await page.fill('#psTilt', '20');
+  await expect(lp).toHaveAttribute('style', /--tilt:20deg/);
+  await expect(lp).toHaveAttribute('style', /--ring:#C9A6FF/);
+  await tab('color');
+  // A hue slider, not the system colour picker: that one never opens inside the iPhone app.
+  await expect(page.locator('#psColorOwn')).toHaveAttribute('type', 'range');
+  await page.fill('#psColorOwn', '170');
+  await expect(lp).toHaveAttribute('style', /--h:170;/);
+  await page.click('#psColor [data-v="40"]');
+  await expect(lp).toHaveAttribute('style', /--h:40;/);
+  // All four tabs are on screen at once.
+  const tabs = await page.locator('#psTabs button').evaluateAll(bs => bs.map(b => b.getBoundingClientRect().right));
+  expect(tabs).toHaveLength(4);
+  expect(Math.max(...tabs)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
   await expectNoHorizontalOverflow(page);
-  await page.click('#psDone');                                     // back where she was, not left in the room
+  await page.click('#psDone');                                     // back in her chat, not left in the room
   await expect(page.locator('#room')).toBeHidden();
-  await expect(page.locator('#meOrb b')).toHaveText('Ask Selene');
+  await expect(page.locator('#chatHeadTitle')).toHaveText('Selene');
+  await expect(page.locator('#chatHeadStack .lp')).toHaveAttribute('data-rings', 'double');
 
-  // It is remembered, the chat names her, and Settings has the same way in.
+  // Remembered; the composer names her; Settings has the same way in.
   await page.reload();
-  await expect(page.locator('#meOrb b')).toHaveText('Ask Selene');
   await go(page, 'chat');
-  await expect(page.locator('#orbOpen')).toHaveAttribute('aria-label', 'Speak to Selene');
+  await expect(page.locator('#orbOpen')).toHaveAttribute('aria-label', 'Talk to Selene out loud');
+  await expect(page.locator('#chatQuickRow [data-lune]')).toContainText('Selene');
   await go(page, 'settings');
   await expect(page.locator('#psSum')).toContainText('Selene');
-  await expect(page.locator('#psSum')).toContainText('Rose ball');
   await page.click('#psCustom');
   await expect(page.locator('#psName')).toHaveValue('Selene');
-  await expect(page.locator('#room')).toHaveAttribute('data-outfit', 'turban');   // the look came back with her
-  await expect(page.locator('#room')).toHaveAttribute('data-scene', 'moon');
+  await expect(page.locator('#rmOrb .lp')).toHaveAttribute('data-surface', 'gas');
 
-  // Her own colours, for the robe and for the ball.
-  await page.click('#psTabs [data-t=ball]');
-  // A hue slider, not the system colour picker: that one never opens inside the iPhone app.
-  const cssVar = name => page.evaluate(n => getComputedStyle(document.querySelector('#room')).getPropertyValue(n).trim(), name);
-  await expect(page.locator('#psCrystalOwn')).toHaveAttribute('type', 'range');
-  await page.fill('#psCrystalOwn', '170');
-  const ball = await cssVar('--glowc');
-  expect(ball).toMatch(/^#[0-9a-f]{6}$/);
-  expect(await page.evaluate(() => document.querySelector('#psCrystalOwn').style.getPropertyValue('--own'))).toBe(ball);
-  await page.fill('#psCrystalOwn', '20');
-  expect(await cssVar('--glowc')).not.toBe(ball);                              // another hue, another ball
-  await page.click('#psTabs [data-t=outfit]');
-  await page.fill('#psRobeOwn', '210');
-  expect(await cssVar('--robe')).toMatch(/^#[0-9a-f]{6}$/);
-  expect(await cssVar('--robe')).not.toBe('#3b2166');
-
-  // All six tabs are on screen at once: nothing hides off the right edge.
-  const tabs = await page.locator('#psTabs button').evaluateAll(bs => bs.map(b => b.getBoundingClientRect().right));
-  expect(tabs).toHaveLength(6);
-  expect(Math.max(...tabs)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
-
-  // A forehead mark takes the place of the veil's middle beads, so the two never overlap.
-  await page.click('#psOutfit [data-v=veil]');
-  await page.click('#psTabs [data-t=look]');
-  await page.click('#psMark [data-v=star]');
-  await expect(page.locator('.rm-reader .of-veil .mid').first()).toBeHidden();
-  await expect(page.locator('.rm-reader .mk-star')).toBeVisible();
-  await page.click('#psDone');
-  await expect(page.locator('#room')).toBeHidden();
-  await expect(page.locator('#psSum')).toContainText('Custom ball');
-
-  // Start over puts Madame Lune back.
-  await page.click('#psCustom');
+  // Back to my sign: the look follows her Sun again; the name stays hers.
   await page.click('#psReset');
-  await expect(page.locator('#psName')).toHaveValue('Madame Lune');
-  await expect(page.locator('#room')).toHaveAttribute('data-outfit', 'hood');
+  await expect(page.locator('#rmOrb .lp')).toHaveAttribute('data-surface', 'ocean');
+  await expect(page.locator('#rmOrb .lp')).toHaveAttribute('data-rings', 'none');
+  await expect(page.locator('#psName')).toHaveValue('Selene');
   await page.click('#psDone');
   await expect(page.locator('#room')).toBeHidden();
   await expectNoHorizontalOverflow(page);
+});
+
+test('Lune is pinned first in Chats, with one chat however often she is opened', async ({ page }) => {
+  await signedIn(page, 'orbpin');
+  await page.goto('/app');
+  await go(page, 'chat');
+  await page.click('#chatStrip');
+  await expect(page.locator('#chatList .chatrow').first()).toHaveClass(/lunerow/);
+  await page.click('#chatList .lunerow');
+  await expect(page.locator('.lunehero .ch-asks button')).toHaveCount(4);
+  await expect(page.locator('#chatDel')).toBeHidden();
+  await page.click('#chatBack');
+  await page.click('#chatList .lunerow');
+  await page.click('#chatBack');
+  const r = await (await page.request.get('/api/chats')).json();
+  expect(r.chats.filter(c => c.kind === 'lune')).toHaveLength(1);
 });
 
 test('words the glossary underlines stay in her answer, on screen and out loud', async ({ page }) => {
@@ -321,7 +337,7 @@ test('words the glossary underlines stay in her answer, on screen and out loud',
   });
   await signedIn(page, 'orbgloss');
   await page.goto('/app');
-  await page.click('#meOrb');
+  await talkToLune(page);
   await page.click('#rmMic');
   await expect(page.locator('#rmReply')).toContainText('Read it twice', { timeout: 20000 });
   await page.waitForTimeout(1200);                                // past "done" and the glossary sweep

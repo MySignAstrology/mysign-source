@@ -8,7 +8,7 @@
  * The shell is cached; the API never is. Stale astrology would be worse than
  * none — a cached reading is about a day that has already ended.
  */
-const VERSION = 'mysign-v3';
+const VERSION = 'mysign-v4';
 // The app lives at /app; / is the website. The worker's scope is still the
 // whole origin, because push subscriptions belong to the registration and
 // every one made before the move was made at /.

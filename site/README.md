@@ -44,9 +44,9 @@ banner appears only when the server includes `dev_code`.
 
 The site's files are served flat from the root: `/`, `/brand.css`, `/sky.js`,
 `/site.js`, `/track.js`, `/og.png`, `/robots.txt`, `/sitemap.xml`. Everything
-else listed above goes to the app. A visitor who already has a session, or who
-arrives on an app link (`?invite=`, `?p=`, `?sky=`), is redirected from `/` to
-`/app` with the query kept, by `deploy/edge/router.js` and, with Lambda serving
+else listed above goes to the app. Everyone sees the website at `/`, signed in
+or not (Dec 2026). Only a visitor arriving on an app link (`?invite=`, `?p=`,
+`?sky=`) is redirected from `/` to `/app` with the query kept, by `deploy/edge/router.js` and, with Lambda serving
 `/`, by `app/server.py`. The page itself does not check.
 
 ## Contracts with the app and other agents

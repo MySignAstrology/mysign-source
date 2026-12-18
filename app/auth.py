@@ -28,7 +28,13 @@ from engine import store
 from engine.store import load, save
 
 COOKIE = "ms_session"
-SESSION_DAYS = 90
+SESSION_DAYS = 90            # the iPhone app's bearer token (Keychain)
+# The website signs in for one browser session (Dec 2026): the cookie has no
+# Max-Age, so closing the browser ends it, and the token itself stops working
+# after a day in case the browser restores session cookies. Cookies minted
+# under the old 90-day rule are refused, so everyone on the web signs in again.
+WEB_SESSION_HOURS = 24
+WEB_SESSION_SECONDS = WEB_SESSION_HOURS * 3600
 CODE_TTL = 15 * 60
 MAX_ATTEMPTS = 5             # guesses at any one code
 CODES_KEPT = 2               # a new code doesn't kill the one already in her inbox
@@ -123,9 +129,10 @@ def _unb64(s):
     return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 
 
-def sign(uid, ver=0):
+def sign(uid, ver=0, ttl=None):
+    ttl = SESSION_DAYS * 86400 if ttl is None else ttl
     payload = _b64(json.dumps({"u": uid, "v": ver,
-                               "e": int(time.time()) + SESSION_DAYS * 86400}).encode())
+                               "e": int(time.time()) + ttl}).encode())
     sig = _b64(hmac.new(secret(), payload.encode(), hashlib.sha256).digest())
     return f"{payload}.{sig}"
 
@@ -904,11 +911,14 @@ def current_user(request):
     """
     token = request.cookies.get(COOKIE, "")
     bearer = request.headers.get("authorization", "")
+    from_cookie = bool(token)
     if not token and bearer.lower().startswith("bearer "):
         token = bearer[7:].strip()          # the native app; see /api/auth/verify
     data = _claims(token)
     if not data:
         return None
+    if from_cookie and data["e"] > time.time() + WEB_SESSION_SECONDS + 300:
+        return None                         # a long-lived web cookie from before the one-session rule
     acct = load(data["u"], "account", None)
     if not acct or data.get("v", 0) != acct.get("session_ver", 0):
         return None

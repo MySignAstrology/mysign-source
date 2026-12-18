@@ -82,13 +82,13 @@
     document.documentElement.dataset.sky = bucket(d.getHours());
     document.documentElement.dataset.orb = sun ? 'sun' : 'moon';
     var m = document.querySelector('meta[name=theme-color]:not([media])');
-    if (m) m.content = s[0];
+    if (m) m.content = '#05060F';
   }
   window.MySky = {apply: apply, at: at, bucket: bucket};
   apply();
 })();
 </script>
-<meta name="theme-color" content="#090B17">
+<meta name="theme-color" content="#05060F">
 <link rel="stylesheet" href="/fonts/fonts.css?v=3">
 <style>
 /* ==========================================================================
@@ -1925,7 +1925,7 @@ button.ghost,.pill{background:transparent}
 .me-orb:active .ball{transform:scale(.97)}
 .me-orb:focus-visible{outline:none}.me-orb:focus-visible .ball{outline:2px solid #c9a8ff;outline-offset:6px}
 .me-psy{display:block;margin:.1rem auto 1.1rem}
-/* The live crystal ball (orb.js) sits over the plain one once it has loaded. */
+/* The old Me orb card (gone Dec 2026: Lune lives in Chats). */
 .me-orb .ball .live{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;overflow:hidden}
 .me-orb .ball .live > *{position:absolute !important;left:50%;top:50%;transform:translate(-50%,-50%)}
 .me-orb .ball.is-live{background:none;box-shadow:0 0 60px 6px color-mix(in srgb,var(--glowc,#9b6bff) 55%,transparent)}
@@ -1948,8 +1948,16 @@ button.ghost,.pill{background:transparent}
 .greet-sub{color:var(--ink-2);font-size:.9375rem;line-height:1.45;margin:.5rem 0 0;max-width:24rem}
 </style>
 <link rel="stylesheet" href="/static/tonight.css?v=11">
+<link rel="stylesheet" href="/static/v2/rebrand.css?v=9">
 </head>
 <body>
+<svg class="ml-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="mlG" x1="0" y1="10" x2="0" y2="113" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFE9B8"/><stop offset=".5" stop-color="#F0BC6C"/><stop offset="1" stop-color="#B5683A"/></linearGradient>
+  <linearGradient id="mlP" x1="0" y1="13" x2="0" y2="110" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4B38B8"/><stop offset=".45" stop-color="#8B74EE"/><stop offset="1" stop-color="#E6DAFF"/></linearGradient>
+  <radialGradient id="mlGlow" cx="60" cy="61" r="34" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#EFC97E" stop-opacity=".7"/><stop offset=".4" stop-color="#EFC97E" stop-opacity=".16"/><stop offset="1" stop-color="#EFC97E" stop-opacity="0"/></radialGradient>
+  <mask id="mlMG" maskUnits="userSpaceOnUse" x="-20" y="-20" width="160" height="160"><rect x="-20" y="-20" width="160" height="160" fill="#fff"/><circle cx="89.67" cy="71.43" r="64.15" fill="#000"/></mask>
+  <mask id="mlMP" maskUnits="userSpaceOnUse" x="-20" y="-20" width="160" height="160"><rect x="-20" y="-20" width="160" height="160" fill="#fff"/><circle cx="35.11" cy="54.18" r="59.7" fill="#000"/></mask>
+</defs></svg>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="ms-brass" x1="0" y1="0" x2=".35" y2="1">
     <stop offset="0" stop-color="#EFC97E"/><stop offset=".55" stop-color="#D9A94E"/>
@@ -1964,9 +1972,10 @@ button.ghost,.pill{background:transparent}
 <div class="app">
   <div id="offline" class="offline" role="status" hidden>You're offline — I'll be here when you're back.</div>
   <header>
-    <span class="lockup"><img class="logo" src="/static/brand/my-sign-logo.svg" alt="My Sign" width="133" height="44"></span>
+    <span class="lockup"><img class="logo" src="/static/v2/logo.svg" alt="My Sign" width="99" height="32"></span>
     <div class="navrow">
       <span class="demo" id="demoBadge" hidden>demo</span>
+      <button type="button" class="ms-me" id="meAvatar" aria-label="Settings" hidden></button>
     </div>
   </header>
   <button type="button" class="skyband" id="skyBand" hidden><svg viewBox="0 0 360 64" aria-hidden="true"></svg><span class="cap"></span></button>
@@ -1975,6 +1984,10 @@ button.ghost,.pill{background:transparent}
     <!-- ============ sign in ============ -->
     <section class="view on" id="vAuth">
       <p class="invitebar" id="inviteBar" hidden></p>
+      <div class="ms-pair auth" aria-hidden="true">
+        <figure><span class="ms-planet" data-el="water" style="--glyph:url(/static/v2/zodiac/pisces.svg)"><i></i></span><figcaption>You</figcaption></figure>
+        <figure><span class="ms-planet" data-el="fire" style="--glyph:url(/static/v2/zodiac/leo.svg)"><i></i></span><figcaption>Them</figcaption></figure>
+      </div>
       <div class="orbit" aria-hidden="true">
         <svg viewBox="0 0 240 240">
           <circle class="ring" cx="120" cy="120" r="70"/>
@@ -2088,7 +2101,18 @@ button.ghost,.pill{background:transparent}
     <!-- ============ main ============ -->
     <section class="view" id="vMain">
       <i class="plate season" id="seasonPlate" aria-hidden="true" hidden></i>
+      <div class="chathead" id="chatHead" hidden>
+        <button type="button" class="me-back" id="chatBack">← Your chats</button>
+        <div class="chathead-row"><span id="chatHeadStack"></span>
+          <span class="t"><b id="chatHeadTitle"></b><small id="chatHeadSub"></small></span>
+          <button type="button" class="ghost chattune" id="chatTune" hidden>Customize</button><button type="button" class="ghost chatdel" id="chatDel">Delete</button></div>
+      </div>
       <div class="greet" id="greet"></div>
+      <section class="chatquick" aria-labelledby="chatQuickH">
+        <div class="cq-top"><h3 id="chatQuickH">Chat about…</h3>
+          <button type="button" class="link" id="chatStrip">All chats<span id="chatStripN"></span> <i aria-hidden="true">→</i></button></div>
+        <div class="cq-row" id="chatQuickRow"></div>
+      </section>
       <figure class="wheel now" id="todayWheel" role="img" hidden></figure>
       <figure class="oneline" id="oneline" hidden></figure>
       <!-- mood: the check-in and the conversation come straight after the line
@@ -2114,22 +2138,38 @@ button.ghost,.pill{background:transparent}
       <div class="today" id="today"></div>
     </section>
 
+    <!-- ============ chats: separate conversations (Dec 2026) ============ -->
+    <section class="view" id="vChats">
+      <button type="button" class="me-back" id="chatsBack">← Daily chat</button>
+      <h2 class="mhead">Your <em>chats</em></h2>
+      <p class="msub">Tap who it’s about. Each chat keeps its own conversation, and I read everyone in it into every answer.</p>
+      <div class="cq-row big" id="chatsQuickRow"></div>
+      <button type="button" class="ghost cq-group" id="chatNew">Pick a few people for one chat</button>
+      <section class="card newchat" id="newChat" hidden aria-labelledby="newChatH">
+        <h3 id="newChatH">Who’s in this chat?</h3>
+        <p class="hint">Up to three. Leave everyone off for a chat about just you.</p>
+        <div class="ms-chips" id="newChatPeople"></div>
+        <button type="button" class="primary" id="newChatGo">Start a chat about just me</button>
+        <button type="button" class="link" id="newChatCancel">Cancel</button>
+      </section>
+      <h3 class="cl-h">Your chats</h3>
+      <ul class="chatlist" id="chatList" aria-label="Your chats"></ul>
+    </section>
+
     <!-- ============ me: the path ============ -->
     <section class="view" id="vMe">
       <div class="me-kick">Astrology for your relationships</div>
       <h2 class="mhead me-head">What’s really going on between you and <em id="meWho">them?</em></h2>
+      <div class="ms-pair" id="mePair" aria-hidden="true" hidden>
+        <figure><span class="ms-planet" id="mePairYou"><i></i></span><figcaption>You</figcaption></figure>
+        <figure><span class="ms-planet" id="mePairThem"><i></i></span><figcaption id="mePairName">Them</figcaption></figure>
+      </div>
       <p class="msub me-sub">I read your chart against anyone’s: a crush, a partner, an ex, your best friend. Then ask me anything about the two of you.</p>
-      <button type="button" class="me-orb" id="meOrb">
-        <span class="ball" aria-hidden="true"><i></i></span>
-        <b>Ask <span data-ps-name>Madame Lune</span></b>
-        <small>Tap the orb and say who’s on your mind. You’ll hear the answer out loud.</small>
-      </button>
-      <button type="button" class="me-type me-psy" id="meOrbSet">Change the name, look and voice <i aria-hidden="true">→</i></button>
-      <div class="me-asks" id="meAsks" aria-label="Questions to start with"></div>
       <div class="me-cta">
         <button type="button" class="primary" id="meCheck">Check someone</button>
         <button type="button" class="me-type" id="meAsk">or type your question <i aria-hidden="true">→</i></button>
       </div>
+      <div class="me-asks" id="meAsks" aria-label="Questions to start with"></div>
       <h3 class="me-h">It starts with <em>you</em></h3>
       <div class="msub">Three short steps. Each one makes the answers about your people sharper.</div>
       <ol class="path" id="mePath"></ol>
@@ -2218,8 +2258,8 @@ button.ghost,.pill{background:transparent}
         <!-- /team2/habit -->
       </div>
       <div class="sgroup" id="psGroup">
-        <div class="srow"><span class="l">Your reader
-          <small id="psSum">The reader behind the orb. Give them your own name, look and voice.</small></span>
+        <div class="srow"><span class="l">Lune, your planet
+          <small id="psSum">Give your planet its own name, color, rings and voice.</small></span>
           <button class="ghost" id="psCustom" type="button">Customize</button></div>
       </div>
       <div class="sgroup" id="abGroup">
@@ -2302,6 +2342,8 @@ button.ghost,.pill{background:transparent}
       <h2 class="mhead">Your <em>people</em></h2>
       <div class="msub" id="pSub"></div>
       <figure class="wheel ppl" id="pMap" role="img" hidden></figure>
+      <div id="pBody"></div>
+      <div id="pCompare" class="cmp" hidden></div>
 
       <button class="primary" id="cOpen" style="margin-bottom:.6rem">Who are we checking?</button>
       <button class="ghost invitebtn askbtn" id="askBtn" type="button">✦ Send a “check our compatibility” link</button>
@@ -2398,8 +2440,6 @@ button.ghost,.pill{background:transparent}
       </section>
       <section class="card soc" id="circles" aria-label="Your circles"></section>
 
-      <div id="pCompare" class="cmp" hidden></div>
-      <div id="pBody"></div>
       <section class="card famous" id="pFamous" aria-label="Famous couples" hidden></section>
     </section>
 
@@ -2428,9 +2468,9 @@ button.ghost,.pill{background:transparent}
       <button hidden class="navbtn" id="navPpl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg><span>People</span></button>
       <button hidden class="navbtn" id="nav" aria-label="Mood"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c2.5-5 5-5 7.5 0s5 5 7.5 0 2.5-3 3-3"/><path d="M3 8c2.5-3 5-3 7.5 0s5 3 7.5 0"/></svg><span>Mood</span></button>
       <button hidden class="navbtn" id="navSet" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1M2 12h3m14 0h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Settings</span></button>
-      <button class="navbtn" id="tabMe"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5m0 8v5M3 12h5m8 0h5"/></svg><span>Me</span></button>
+      <button class="navbtn" id="tabMe"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span>Me</span></button>
       <button class="navbtn" id="tabPpl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg><span>People</span></button>
-      <button class="navbtn" id="tabChat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg><span>Oracle</span></button>
+      <button class="navbtn" id="tabChat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg><span>Oracle</span></button>
     </nav>
   </div>
 </div>
@@ -2466,77 +2506,15 @@ button.ghost,.pill{background:transparent}
   </div>
 </div>
 <!-- end team2/memory -->
-<!-- The psychic's room: speak to the orb. Same conversation as the chat. -->
-<div class="room" id="room" role="dialog" aria-modal="true" aria-labelledby="rmName" hidden>
+<!-- Lune, her planet, out loud: tap it and talk. The same conversation as the chat it opens from. -->
+<div class="room planetroom" id="room" role="dialog" aria-modal="true" aria-labelledby="rmName" hidden>
   <div class="rm-top">
-    <button type="button" class="rm-ic" id="rmClose" aria-label="Leave the room"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <h2 id="rmName">Madame Lune</h2>
-    <button type="button" class="rm-ic" id="rmSetOpen" aria-label="Customize your reader"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10m4 0h2M4 17h4m4 0h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    <button type="button" class="rm-ic" id="rmClose" aria-label="Back to the chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <h2 id="rmName">Lune</h2>
+    <button type="button" class="rm-ic" id="rmSetOpen" aria-label="Customize your planet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10m4 0h2M4 17h4m4 0h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   </div>
   <div class="rm-stage">
-    <div class="rm-scene">
-      <div class="rm-moon" aria-hidden="true"></div>
-      <svg class="rm-reader" viewBox="0 0 400 410" aria-hidden="true">
-        <defs>
-          <radialGradient id="rmFace" cx="50%" cy="55%" r="50%"><stop offset="0" stop-color="#000" stop-opacity=".95"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
-          <linearGradient id="rmFold" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient>
-        </defs>
-        <!-- behind her: a veil's drape, or long hair under a crown -->
-        <path class="of of-veil veil" d="M200 46 C 134 46, 112 112, 106 184 C 100 250, 84 300, 64 340 L 336 340 C 316 300, 300 250, 294 184 C 288 112, 266 46, 200 46 Z"/>
-        <path class="of of-crown hair" d="M200 62 C 140 62, 124 120, 124 180 C 124 250, 108 300, 96 340 L 304 340 C 292 300, 276 250, 276 180 C 276 120, 260 62, 200 62 Z"/>
-        <!-- shoulders and cloak -->
-        <path class="robe" d="M40 410 C 50 300, 110 240, 150 222 L 250 222 C 290 240, 350 300, 360 410 Z"/>
-        <path d="M40 410 C 50 300, 110 240, 150 222 L 250 222 C 290 240, 350 300, 360 410 Z" fill="url(#rmFold)"/>
-        <!-- the hood, or a close wrap under the other outfits -->
-        <g class="of of-hood">
-          <path class="robe" d="M200 40 C 128 40, 112 120, 118 175 C 122 210, 140 232, 160 240 L 240 240 C 260 232, 278 210, 282 175 C 288 120, 272 40, 200 40 Z"/>
-          <path d="M200 40 C 128 40, 112 120, 118 175 C 122 210, 140 232, 160 240 L 240 240 C 260 232, 278 210, 282 175 C 288 120, 272 40, 200 40 Z" fill="url(#rmFold)"/>
-        </g>
-        <g class="of of-nohood">
-          <path class="dark head" d="M172 206 h56 v36 h-56 Z"/>
-          <ellipse class="dark head" cx="200" cy="158" rx="62" ry="78"/>
-        </g>
-        <!-- a chain at the collar -->
-        <path class="trim line" d="M152 228 C 172 262, 228 262, 248 228"/>
-        <circle class="trim" cx="200" cy="254" r="6"/>
-        <!-- the face in shadow -->
-        <ellipse cx="200" cy="160" rx="54" ry="66" fill="url(#rmFace)"/>
-        <path class="mask trim" d="M146 138 C 160 126, 190 132, 200 142 C 210 132, 240 126, 254 138 C 256 160, 236 172, 216 166 C 208 162, 204 156, 200 156 C 196 156, 192 162, 184 166 C 164 172, 144 160, 146 138 Z"/>
-        <ellipse class="mask socket" cx="181" cy="152" rx="13" ry="8"/><ellipse class="mask socket" cx="219" cy="152" rx="13" ry="8"/>
-        <g id="rmEyeL"><ellipse class="eye" cx="181" cy="152" rx="6" ry="3.2"/></g>
-        <g id="rmEyeR"><ellipse class="eye" cx="219" cy="152" rx="6" ry="3.2"/></g>
-        <ellipse class="mk mk-eye" cx="200" cy="118" rx="7" ry="4"/>
-        <path class="mk mk-moon" d="M207 105 a12 12 0 1 0 0 24 a6 12 0 0 1 0 -24 Z"/>
-        <path class="mk mk-star" d="M200 104 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3 Z"/>
-        <!-- what she wears on her head -->
-        <g class="of of-veil">
-          <path class="veil" d="M136 138 C 128 70, 272 70, 264 138 C 240 104, 160 104, 136 138 Z"/>
-          <circle class="trim" cx="160" cy="124" r="3.5"/><circle class="trim" cx="176" cy="116" r="3.5"/><circle class="trim mid" cx="192" cy="112" r="3.5"/>
-          <circle class="trim mid" cx="208" cy="112" r="3.5"/><circle class="trim" cx="224" cy="116" r="3.5"/><circle class="trim" cx="240" cy="124" r="3.5"/>
-        </g>
-        <g class="of of-turban">
-          <path class="trim" d="M200 92 C 190 62, 202 40, 212 26 C 218 48, 214 72, 206 92 Z"/>
-          <path class="lite" d="M134 134 C 116 58, 284 58, 266 134 C 240 108, 160 108, 134 134 Z"/>
-          <path class="fold" d="M142 118 C 172 84, 228 84, 258 118 M152 98 C 180 72, 220 72, 248 98"/>
-          <circle class="trim" cx="200" cy="100" r="9"/><circle class="gem" cx="200" cy="100" r="5"/>
-        </g>
-        <g class="of of-hat">
-          <path class="lite" d="M146 112 C 168 70, 186 30, 236 4 C 226 44, 244 82, 256 112 Z"/>
-          <ellipse class="lite" cx="200" cy="114" rx="112" ry="17"/>
-          <path class="trim" d="M150 102 C 180 113, 222 113, 253 102 L 256 112 C 224 124, 178 124, 146 112 Z"/>
-        </g>
-        <g class="of of-crown">
-          <path class="trim" d="M150 122 L 158 92 L 172 110 L 186 82 L 200 106 L 214 82 L 228 110 L 242 92 L 250 122 C 220 112, 180 112, 150 122 Z"/>
-          <circle class="gem" cx="200" cy="112" r="4.5"/>
-        </g>
-        <!-- hands cupped around the ball -->
-        <path class="hand l" d="M96 300 C 84 270, 100 240, 122 236 C 134 236, 138 250, 132 262 C 124 280, 118 300, 120 322 C 108 324, 100 314, 96 300 Z"/>
-        <path class="hand r" d="M304 300 C 316 270, 300 240, 278 236 C 266 236, 262 250, 268 262 C 276 280, 282 300, 280 322 C 292 324, 300 314, 304 300 Z"/>
-      </svg>
-      <div class="rm-orb" id="rmOrb" title="Tap the orb and ask"><div class="fallback"></div></div>
-      <div class="rm-table"></div>
-      <span class="rm-candle l"></span><span class="rm-candle r"></span>
-    </div>
+    <button type="button" class="rm-orb" id="rmOrb" aria-label="Tap your planet and ask"><span class="lp-box" id="rmPlanet" data-lune-planet="xl"></span></button>
   </div>
   <div class="rm-say" aria-live="polite">
     <p class="rm-you" id="rmYou"></p>
@@ -2544,7 +2522,7 @@ button.ghost,.pill{background:transparent}
   </div>
   <div class="rm-bottom">
     <button type="button" class="rm-mic" id="rmMic" aria-label="Ask out loud"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
-    <p class="rm-hint" id="rmHint">Tap the orb and ask</p>
+    <p class="rm-hint" id="rmHint">Tap your planet and ask</p>
     <form class="rm-type" id="rmType" hidden>
       <input type="text" id="rmText" maxlength="4000" autocomplete="off" aria-label="Your question">
       <button type="submit">Ask</button>
@@ -2555,42 +2533,27 @@ button.ghost,.pill{background:transparent}
     </div>
     <p class="rm-ai" id="rmAi"></p>
   </div>
-  <div class="rm-set" id="rmSet" role="dialog" aria-label="Customize your reader" hidden>
+  <div class="rm-set" id="rmSet" role="dialog" aria-label="Customize your planet" hidden>
     <div class="rm-tabs" id="psTabs">
-      <button type="button" data-t="reader" aria-pressed="true">Reader</button><button type="button" data-t="outfit" aria-pressed="false">Outfit</button>
-      <button type="button" data-t="look" aria-pressed="false">Look</button><button type="button" data-t="scene" aria-pressed="false">Room</button>
-      <button type="button" data-t="ball" aria-pressed="false">Orb</button><button type="button" data-t="voice" aria-pressed="false">Voice</button>
+      <button type="button" data-t="planet" aria-pressed="true">Planet</button><button type="button" data-t="color" aria-pressed="false">Color</button>
+      <button type="button" data-t="rings" aria-pressed="false">Rings</button><button type="button" data-t="voice" aria-pressed="false">Voice</button>
     </div>
     <div class="rm-setbody" id="psBody">
-    <section data-t="reader">
+    <section data-t="planet">
       <div class="field"><label for="psName">Name</label><input type="text" id="psName" maxlength="40"></div>
-      <div class="field"><label>Or start from a reader</label><div class="rm-readers" id="psReaders"></div></div>
+      <div class="field"><label>Surface</label><div class="rm-seg wrap" id="psSurface"></div></div>
+      <div class="field"><label>Personality</label><div class="rm-readers" id="psReaders"></div></div>
     </section>
-    <section data-t="outfit" hidden>
-      <div class="field"><label>Outfit</label><div class="rm-seg wrap" id="psOutfit"></div></div>
-      <div class="field"><label>Color</label><div class="rm-sw" id="psRobe"></div>
-        <label class="own" for="psRobeOwn">Your own color</label><input type="range" class="hue" id="psRobeOwn" min="0" max="359" step="1" aria-label="Your own robe color"></div>
-      <div class="field"><label>Jewelry</label><div class="rm-sw" id="psTrim"></div></div>
-    </section>
-    <section data-t="look" hidden>
-      <div class="field"><label>Face</label><div class="rm-seg wrap" id="psFace"></div></div>
-      <div class="field"><label>Eyes</label><div class="rm-seg wrap" id="psEyes"></div></div>
-      <div class="field"><label>Eye color</label><div class="rm-sw" id="psEye"></div></div>
-      <div class="field"><label>Forehead mark</label><div class="rm-seg wrap" id="psMark"></div></div>
-      <div class="field"><label>Hands</label><div class="rm-sw" id="psHand"></div></div>
-    </section>
-    <section data-t="scene" hidden>
-      <div class="field"><label>Backdrop</label><div class="rm-seg wrap" id="psScene"></div></div>
-      <label class="tog"><input type="checkbox" id="psCandles"> Candles</label>
-    </section>
-    <section data-t="ball" hidden>
-      <div class="field"><label>Orb color</label><div class="rm-sw" id="psCrystal"></div>
-        <label class="own" for="psCrystalOwn">Your own color</label><input type="range" class="hue" id="psCrystalOwn" min="0" max="359" step="1" aria-label="Your own orb color"></div>
-      <div class="field"><label>How it moves</label><div class="rm-seg" id="psStyle">
-        <button type="button" data-v="calm">Calm</button><button type="button" data-v="lively">Lively</button><button type="button" data-v="radial">Swirling</button></div></div>
-      <div class="field"><label>Size</label><div class="rm-seg wrap" id="psSize"></div></div>
-      <div class="field"><label>Stand</label><div class="rm-seg wrap" id="psStand"></div></div>
+    <section data-t="color" hidden>
+      <div class="field"><label>Color</label><div class="rm-sw" id="psColor"></div>
+        <label class="own" for="psColorOwn">Your own color</label><input type="range" class="hue" id="psColorOwn" min="0" max="359" step="1" aria-label="Your own planet color"></div>
       <div class="field"><label>Glow</label><div class="rm-seg wrap" id="psGlow"></div></div>
+    </section>
+    <section data-t="rings" hidden>
+      <div class="field"><label>Rings</label><div class="rm-seg wrap" id="psRings"></div></div>
+      <div class="field"><label>Ring color</label><div class="rm-sw" id="psRing"></div></div>
+      <div class="field"><label>Moons</label><div class="rm-seg wrap" id="psMoons"></div></div>
+      <div class="field"><label for="psTilt">Tilt</label><input type="range" id="psTilt" min="-35" max="35" step="1"></div>
     </section>
     <section data-t="voice" hidden>
       <div class="field"><label for="psVoice">Voice</label><select id="psVoice"></select></div>
@@ -2601,7 +2564,7 @@ button.ghost,.pill{background:transparent}
     </section>
     </div>
     <div class="rm-setfoot">
-      <button type="button" class="ghost" id="psReset">Start over</button>
+      <button type="button" class="ghost" id="psReset">Back to my sign</button>
       <button type="button" class="done" id="psDone">Done</button>
     </div>
   </div>
@@ -3081,12 +3044,12 @@ const Track = (() => {
   };
 })();
 
-const VIEWS = ['vAuth','vConsent','vOnboard','vAbout','vReading','vPlace','vMain','vMe','vToday','vPeople','vMemory','vSettings'];
+const VIEWS = ['vAuth','vConsent','vOnboard','vAbout','vReading','vPlace','vMain','vChats','vMe','vToday','vPeople','vMemory','vSettings'];
 // Moving between tabs is one motion, not a cut: the old page lifts and blurs
 // out, the new one settles in, and the tab pill glides to its new button.
 // Only tab-to-tab — sign-in and onboarding keep their own entrances — and
 // never when she has asked the system for less motion.
-const TABBED = ['vMain','vMe','vToday','vPeople','vMemory','vSettings','vReading','vPlace'];
+const TABBED = ['vMain','vChats','vMe','vToday','vPeople','vMemory','vSettings','vReading','vPlace'];
 // `extra` rides in the history entry, so Back and a reload can rebuild the
 // view: which placement is open, which "about you" list is being edited.
 // A screen glides in drawn, not empty. show(id, extra, fill): the tab lights
@@ -3198,7 +3161,7 @@ const READS_NEXT = ['/api/reading', '/api/sky/events', '/api/sky/prefs', '/api/c
                     '/api/memory/today', '/api/mood', '/api/memory', '/api/memory/people', '/api/memory/unlocks'];
 const warmNext = () => { if (!readingP && !api.signedOut) api.warm(READS_NEXT); try { Psychic.warm(); } catch (e) {} };
 function markTab(id){
-  const tab = id === 'vMain' ? '#tabChat' : id === 'vPeople' ? '#tabPpl' : '#tabMe';
+  const tab = id === 'vMain' || id === 'vChats' ? '#tabChat' : id === 'vPeople' ? '#tabPpl' : '#tabMe';
   ['#tabMe','#tabPpl','#tabChat'].forEach(x => { $(x).removeAttribute('aria-current'); });
   $(tab).setAttribute('aria-current', 'page');
 }
@@ -3212,6 +3175,7 @@ function showNow(id, restoring){
   const inApp = TABBED.includes(id);
   $('#foot').style.display = inApp ? 'block' : 'none';
   $('#tabbar').hidden = !inApp;
+  $('#meAvatar').hidden = !inApp;
   syncDock();
   // Tapping the tab you're on still takes you home, as before; the label just
   // stops pretending to be a Back button.
@@ -3231,7 +3195,9 @@ async function restoreView(st){
   if (!v) return false;
   show.restoring = true;
   try {
-    if (v === 'vMain') await enterChat();
+    if (v === 'vMain' && st.chat) await openChat(st.chat);
+    else if (v === 'vMain') await enterChat();
+    else if (v === 'vChats') await openChats();
     else if (v === 'vReading') await showReading();
     else if (v === 'vMe') openMe();
     else if (v === 'vToday') await openToday();
@@ -3540,6 +3506,7 @@ $('#authGo').onclick = async () => {
       const r = await post('/api/auth/verify', authBody({code: $('#fCode').value}));
       stopOtp();
       try { sessionStorage.removeItem('ms_code_for'); } catch (e) {}
+      await getTheApp();
       await boot(r.consented ? null : 'vConsent');
       authBusy(false);
     }
@@ -3763,6 +3730,7 @@ $('#go').onclick = async () => {
                   time: timeKnown ? $('#fTime').value : '', city,
                   ...(homeCountry ? {country: homeCountry} : {})};
     const r = await post('/api/onboard', body);
+    $('#meAvatar').textContent = ((body.name || '').trim()[0] || '✦').toUpperCase();
     try { sessionStorage.removeItem('ms_free_read'); } catch (e) {}
     // The reveal is the first screen with the crisis footer on it.
     setFooter(r);
@@ -4442,7 +4410,8 @@ async function askPendingQuestion(){
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-ask-person]'); if (!b) return;
   e.preventDefault();
-  await enterChat();
+  const pid = (b.closest('.conn') || {}).dataset && b.closest('.conn').dataset.id;
+  if (pid) await chatWith([pid]); else await enterChat();
   input.value = `What's going on with me and ${b.dataset.askPerson} today?`;
   input.dispatchEvent(new Event('input'));
   send();
@@ -4652,6 +4621,10 @@ function clearChips(){ const c = $('#chips'); if (c) c.remove(); }
 
 async function renderThread(){
   const s = await api('/api/state');
+  const chat = CHAT ? await api('/api/chats/' + CHAT).catch(() => null) : null;
+  if (CHAT && !chat) { toast('That chat has been deleted.'); return openChats(); }
+  if (chat) return renderChatThread(s, chat);
+  renderChatStrip();
   $('#demoBadge').hidden = !s.demo;
   renderGreet(s.name);
   setFooter(s);
@@ -4697,7 +4670,7 @@ function rotatePlaceholder(qs){
   qs = (qs || []).filter(q => q.length <= 42);
   if (!qs.length || placeholderTimer) return;
   let i = 0;
-  const set = () => { if (!input.value && document.activeElement !== input) input.placeholder = `Try: ${qs[i++ % qs.length]}`; };
+  const set = () => { if (!CHAT && !input.value && document.activeElement !== input) input.placeholder = `Try: ${qs[i++ % qs.length]}`; };
   set(); placeholderTimer = setInterval(set, 8000);
 }
 // A brand-new Today has nothing to reply to. Offer the reading's own
@@ -4726,8 +4699,14 @@ async function renderStarters(on){
 }
 
 const input = $('#input');
-input.addEventListener('input', () => {
+// The box grows with what she writes, with no scrollbar; past its tallest it
+// scrolls, still without a bar, as in the big chat apps.
+function fitInput(){
   input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px';
+  input.style.overflowY = input.scrollHeight > input.clientHeight + 1 ? 'auto' : 'hidden';
+}
+input.addEventListener('input', () => {
+  fitInput();
   $('#send').disabled = !input.value.trim();
 });
 input.addEventListener('keydown', e => {
@@ -4790,7 +4769,7 @@ async function sendInner(text, opts){
   const mineEl = bubble('user', text);
   if (Date.now() - aiShownAt >= AI_EVERY) discloseAI(mineEl);
   const pending = bubble('bot', '');
-  pending.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>';
+  pending.innerHTML = `<span class="dots msdots">${msMark('xs')}</span>`;
   // The psychic's room listens in: it reads the reply as it streams and the
   // finished bubble after, so it says exactly what the chat shows.
   opts.el = pending;
@@ -4802,7 +4781,8 @@ async function sendInner(text, opts){
       headers:{'Content-Type':'application/json', 'X-Tz': TZ},
       body: JSON.stringify(opts.checkin ? {text: 'checkin', checkin: true}
                          : opts.line ? {text: 'line', line: opts.line}
-                         : opts.voice ? {text, voice: true, ...(opts.reader ? {reader: opts.reader} : {})} : {text})});
+                         : opts.voice ? {text, voice: true, ...(opts.reader ? {reader: opts.reader} : {}), ...(CHAT ? {chat: CHAT} : {})}
+                         : CHAT ? {text, chat: CHAT, ...(CHAT_LUNE ? {reader: Psychic.persona()} : {})} : {text})});
   } catch (e) {
     pending.textContent = "Your message never left your phone. It's back in the box: send it again when you're online.";
     giveBack();
@@ -5003,58 +4983,43 @@ function breaths(text){
 }
 /* speakable:end */
 
-/* ---------------- the psychic's room: speak to the orb ----------------
-   A customizable reader behind a crystal ball (orb-ui, /static/orb.js, loaded
-   only when the room opens). She speaks; the browser turns it into words;
-   the words go through run() — the very same /api/message turn the chat
-   sends, with the same safety, limits, memory and voice — and the reply is
-   read aloud as it streams. Every turn lands in the chat thread too. The
-   reader's look and voice are a preference on this device. */
+/* ---------------- Lune, her planet: text it, or tap it and talk ----------------
+   Lune has her own chat (pinned at the top of Chats), and the planet opens
+   full screen to be talked to out loud from any chat. The planet is drawn in
+   CSS (rebrand.css, .lp) from her Sun sign: its element picks the surface,
+   colour and rings, and she can change each, add moons, name it and pick its
+   personality and voice. She speaks; the browser turns it into words; the
+   words go through run(), the same /api/message turn the chat sends, into the
+   chat that is open. The reply is read aloud as it streams. Her planet's look
+   and voice are a preference on this device. */
 const Psychic = (() => {
   const KEY = 'ms_psychic';
-  const ROBES = {'#3b1f5e': 'Plum', '#14213d': 'Midnight', '#5a1726': 'Garnet', '#1f3b2c': 'Forest', '#2b2b2b': 'Smoke', '#6b4a1a': 'Amber',
-                 '#7a1f4d': 'Berry', '#0f3d4a': 'Teal', '#d9d2c4': 'Ivory'};
-  const CRYSTALS = {amethyst: '#9b6bff', moonstone: '#a9c4ff', ember: '#ff9a5a', jade: '#5fe0b4', rose: '#ff8cc6',
-                    opal: '#e8f0ff', gold: '#ffd36b', aqua: '#5fd6f0', obsidian: '#6c6f86', blood: '#ff4d5e'};
-  // Everything else about her and her room. Keys are what is saved; values are what she reads.
-  const OUTFITS = {hood: 'Hooded cloak', veil: 'Veil', turban: 'Turban', hat: 'Pointed hat', crown: 'Crown'};
-  const TRIMS = {'#e9c27a': 'Gold', '#d7dbe6': 'Silver', '#f0a3b5': 'Rose gold', '#c97c4a': 'Copper', '#7de0d0': 'Jade'};
-  const FACES = {shadow: 'In shadow', mask: 'Masked'};
-  const EYES = {calm: 'Calm', wide: 'Wide', narrow: 'Narrow', sly: 'Sly', closed: 'Closed'};
-  const EYE_SHAPE = {calm: [6, 3.2, 0], wide: [6.5, 5.2, 0], narrow: [7, 1.8, 0], sly: [7, 2.6, 14], closed: [7, .9, 0]};
-  const EYE_COLORS = {'': 'Match the orb', '#ffd36b': 'Gold', '#ffffff': 'White', '#ff4d5e': 'Crimson', '#5fe0b4': 'Emerald', '#6fb6ff': 'Ice'};
-  const MARKS = {none: 'None', eye: 'Third eye', moon: 'Crescent', star: 'Star'};
-  const HANDS = {'': 'Gloved', '#f1d6c4': 'Porcelain', '#d9a987': 'Sand', '#a8734f': 'Bronze', '#6e4530': 'Umber', '#3d2a22': 'Ebony'};
-  const SCENES = {velvet: 'Velvet curtains', night: 'Night sky', moon: 'Full moon', ember: 'Firelight', aurora: 'Aurora'};
-  const SIZES = {small: 'Small', medium: 'Medium', large: 'Large'}, SIZE_W = {small: '34%', medium: '42%', large: '50%'};
-  const STANDS = {none: 'None', gold: 'Gold', silver: 'Silver', wood: 'Wood'}, STAND_C = {gold: '#c9a04a', silver: '#b9bfcc', wood: '#a06a3c'};
-  const GLOWS = {soft: 'Soft', normal: 'Normal', bright: 'Bright'}, GLOW_K = {soft: .55, normal: 1, bright: 1.7};
+  // Lune is a planet (Dec 2026). Her Sun sign's element picks the surface, the
+  // colour and the rings to start from; she can change all of it, and add moons.
+  const SURFACES = {gas: 'Gas giant', ocean: 'Ocean', rocky: 'Rocky', molten: 'Molten'};
+  const EL_LOOK = {fire: {surface: 'molten', hue: 18, rings: 'thin'}, earth: {surface: 'rocky', hue: 150, rings: 'double'},
+                   air: {surface: 'gas', hue: 262, rings: 'wide'}, water: {surface: 'ocean', hue: 205, rings: 'none'}};
+  const COLORS = {40: 'Gold', 18: 'Ember', 340: 'Rose', 262: 'Lilac', 228: 'Night blue', 205: 'Ocean', 150: 'Jade', 185: 'Ice'};
+  const RINGS = {none: 'None', thin: 'Thin', wide: 'Wide', double: 'Double'};
+  const RING_COLORS = {'#EFC97E': 'Gold', '#E6E3F2': 'Silver', '#C9A6FF': 'Lilac', '': 'Match the planet'};
+  const MOONS = {0: 'None', 1: 'One', 2: 'Two'};
+  const GLOWS = {soft: 'Soft', normal: 'Normal', bright: 'Bright'}, GLOW_K = {soft: .55, normal: 1, bright: 1.6};
   const HEX = /^#[0-9a-f]{6}$/i;
-  const hslHex = (h, sat, l) => { const a = sat * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12;
-    return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
-  const hexHue = x => { const [r, g, b] = [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
-    if (!d) return 0; const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return Math.round((h * 60 + 360) % 360); };
-  const robeOf = h => hslHex(h, .5, .23), ballOf = h => hslHex(h, .9, .66);
-  const glowOf = c => HEX.test(c || '') ? c : CRYSTALS[c] || CRYSTALS.amethyst;
-  const LOOK = {outfit: 'hood', trim: '#e9c27a', face: 'shadow', eyes: 'calm', eye: '', mark: 'none', hand: '',
-                scene: 'velvet', size: 'medium', stand: 'none', glow: 'normal'};
-  // Five readers to start from. Each is a look and a studio voice; all of it
-  // can be changed after. Their words are always My Sign's.
+  // Five personalities: each a manner (engine/readers.py) and a studio voice.
   const READERS = [
-    {key: 'lune',    name: 'Madame Lune', robe: '#3b1f5e', crystal: 'amethyst',  style: 'calm',   voice: 'xi:lune',    rate: 0.9,  pitch: 0.9,  ...LOOK},
-    {key: 'oracle',  name: 'The Oracle',  robe: '#14213d', crystal: 'moonstone', style: 'calm',   voice: 'xi:oracle',  rate: 0.9,  pitch: 1.05,
-     ...LOOK, outfit: 'veil', trim: '#d7dbe6', mark: 'eye', scene: 'night', stand: 'silver'},
-    {key: 'juniper', name: 'Juniper',     robe: '#5a1726', crystal: 'rose',      style: 'lively', voice: 'xi:juniper', rate: 1.0,  pitch: 1.1,
-     ...LOOK, outfit: 'crown', trim: '#f0a3b5', mark: 'star', eyes: 'wide', scene: 'aurora'},
-    {key: 'silas',   name: 'Old Silas',   robe: '#1f3b2c', crystal: 'jade',      style: 'calm',   voice: 'xi:silas',   rate: 0.85, pitch: 0.75,
-     ...LOOK, outfit: 'hat', trim: '#c97c4a', eyes: 'narrow', scene: 'ember', stand: 'wood'},
-    {key: 'orion',   name: 'Orion',       robe: '#2b2b2b', crystal: 'ember',     style: 'radial', voice: 'xi:orion',   rate: 0.95, pitch: 0.85,
-     ...LOOK, outfit: 'turban', face: 'mask', scene: 'moon', stand: 'gold', glow: 'bright'},
+    {key: 'lune',    name: 'Gentle',  voice: 'xi:lune',    rate: 0.9,  pitch: 0.9},
+    {key: 'oracle',  name: 'Mystic',  voice: 'xi:oracle',  rate: 0.9,  pitch: 1.05},
+    {key: 'juniper', name: 'Playful', voice: 'xi:juniper', rate: 1.0,  pitch: 1.1},
+    {key: 'silas',   name: 'Wise',    voice: 'xi:silas',   rate: 0.85, pitch: 0.75},
+    {key: 'orion',   name: 'Bold',    voice: 'xi:orion',   rate: 0.95, pitch: 0.85},
   ];
-  const DEFAULTS = {reader: 'lune', persona: 'lune', ...READERS[0], candles: true, auto: true};
-  delete DEFAULTS.key;
+  // Surface, colour and rings left empty follow her sign.
+  const PLANET = {surface: '', hue: null, rings: '', ring: '#EFC97E', tilt: -16, moons: 1, glow: 'normal'};
+  const DEFAULTS = {name: 'Lune', reader: 'lune', persona: 'lune', voice: 'xi:lune', rate: 0.9, pitch: 0.9, auto: true, ...PLANET};
   let cfg = {...DEFAULTS};
   try { cfg = {...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; } catch (e) {}
+  // From the reader in the room: her old default name becomes the planet's.
+  if (!cfg.name || cfg.name === 'Madame Lune') cfg.name = DEFAULTS.name;
   // How she talks (engine/readers.py) follows the reader picked last; changing
   // her robe or her eyes afterwards makes her look custom, not talk differently.
   if (!READERS.some(r => r.key === cfg.persona)) cfg.persona = READERS.some(r => r.key === cfg.reader) ? cfg.reader : 'lune';
@@ -5070,20 +5035,12 @@ const Psychic = (() => {
 
   const room = $('#room'), synth = window.speechSynthesis || null;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-  let orb = null, orbLoading = null, state = 'idle', rec = null, heard = '', greeted = false, asked = false;
+  let sign = '', state = 'idle', rec = null, heard = '', greeted = false, asked = false;
   let inLevel = 0, outLevel = 0, raf = 0, talking = 0, gen = 0, streamDone = true, spokenTo = 0, turn = 0, lastFocus = null;
   // Studio voices (ElevenLabs, through /api/psychic/speak) when the server has them.
   let studio = null, studioTried = false, studioOff = false;
   let actx = null, analyser = null, levels = null, playing = null;
 
-  function loadOrb(){
-    if (window.PsychicOrb) return Promise.resolve();
-    return orbLoading || (orbLoading = new Promise((ok, no) => {
-      const s = document.createElement('script');
-      s.src = '/static/orb.js'; s.onload = ok; s.onerror = () => { orbLoading = null; no(); };
-      document.head.appendChild(s);
-    }));
-  }
   async function loadStudio(){
     if (studioTried) return studio;
     studioTried = true;
@@ -5105,10 +5062,6 @@ const Psychic = (() => {
     }
     const breath = state === 'speaking' && !playing ? .28 + .14 * Math.sin(t / 180) : 0;
     const out = state === 'speaking' ? Math.min(1, outLevel + breath) : 0;
-    // The cloud ball fades to a dot when "idle"; a crystal ball should glow
-    // at rest, so rest is drawn as listening with nothing heard.
-    if (orb) orb.set({state: state === 'idle' ? 'listening' : state,
-                      inputVolume: state === 'listening' ? Math.min(1, inLevel + .12) : 0, outputVolume: out});
     room.style.setProperty('--amp', (state === 'listening' ? inLevel * .6 : out).toFixed(3));
     raf = requestAnimationFrame(tick);
   }
@@ -5120,9 +5073,9 @@ const Psychic = (() => {
     $('#rmMic').setAttribute('aria-label', s === 'listening' ? 'Stop listening' : s === 'speaking' ? 'Interrupt and ask' : 'Ask out loud');
     $('#rmHint').textContent = hint != null ? hint
       : s === 'listening' ? 'Listening…'
-      : s === 'thinking' ? `${cfg.name} is reading the orb…`
+      : s === 'thinking' ? `${cfg.name} is thinking…`
       : s === 'speaking' ? 'Tap to interrupt'
-      : SR ? 'Tap the orb and ask' : 'Type your question below';
+      : SR ? 'Tap your planet and ask' : 'Type your question below';
   }
 
   // ---- her voice ----
@@ -5297,7 +5250,7 @@ const Psychic = (() => {
       rec = null;
       if (room.hidden) return;
       if (heard) ask(heard, 'voice');
-      else setState('idle', auto ? 'Tap the orb when you want to ask again' : "I didn't catch that. Tap the orb and say it again.");
+      else setState('idle', auto ? 'Tap your planet when you want to ask again' : "I didn't catch that. Tap your planet and say it again.");
     };
     try { rec.start(); } catch (e) { rec = null; showTyping(true); }
   }
@@ -5321,44 +5274,35 @@ const Psychic = (() => {
   const who = () => cfg.name || DEFAULTS.name;
   function names(){
     document.querySelectorAll('[data-ps-name]').forEach(e => { e.textContent = who(); });
-    $('#orbOpen').setAttribute('aria-label', `Speak to ${who()}`);
-    const crystal = CRYSTALS[cfg.crystal] ? cfg.crystal[0].toUpperCase() + cfg.crystal.slice(1) : 'Custom';
-    $('#psSum').textContent = `${who()} · ${(OUTFITS[cfg.outfit] || OUTFITS.hood).toLowerCase()} · ${crystal} ball. Change the name, outfit, look, room, ball and voice.`;
+    $('#orbOpen').setAttribute('aria-label', `Talk to ${who()} out loud`);
+    $('#psSum').textContent = `${who()}, your planet. Change the name, color, rings and voice.`;
+  }
+  // What the planet looks like: her choices, and her sign for anything left open.
+  function look(c = cfg){
+    const d = EL_LOOK[SIGN_EL[sign]] || EL_LOOK.air;
+    const hue = c.hue !== null && c.hue !== '' && Number.isFinite(+c.hue) ? ((+c.hue % 360) + 360) % 360 : d.hue;
+    return {surface: SURFACES[c.surface] ? c.surface : d.surface, hue, rings: RINGS[c.rings] ? c.rings : d.rings,
+            ring: HEX.test(c.ring || '') ? c.ring : '', tilt: Math.max(-35, Math.min(35, +c.tilt || 0)),
+            moons: Math.max(0, Math.min(2, Math.round(+c.moons || 0))), glow: GLOW_K[c.glow] || 1};
+  }
+  // One planet, any size: "sm" in lists, "md" in a chat, "xl" in the room.
+  // Drawn in CSS (rebrand.css, .lp): a turning surface, shade, rings, moons.
+  function planet(size = 'md'){
+    const L = look(), el = SIGN_EL[sign];
+    return `<span class="lp ${size}" data-surface="${L.surface}" data-rings="${L.rings}" data-moons="${L.moons}" aria-hidden="true"
+      style="--h:${L.hue};--tilt:${L.tilt}deg;--glowk:${L.glow};${L.ring ? `--ring:${L.ring};` : ''}${el ? `--glyph:${glyphUrl(sign)}` : ''}"><span class="lp-ring back"></span><span class="lp-ball"><span class="lp-tex"></span><span class="lp-glyph"></span></span><span class="lp-ring front"></span><span class="lp-moon m1"><b><i></i></b></span><span class="lp-moon m2"><b><i></i></b></span></span>`;
   }
   function apply(){
     names();
-    $('#rmName').textContent = cfg.name || DEFAULTS.name;
-    const set = (k, v) => v ? room.style.setProperty(k, v) : room.style.removeProperty(k);
-    const pick = (map, v, d) => Object.prototype.hasOwnProperty.call(map, v) ? v : d;
-    set('--robe', HEX.test(cfg.robe || '') ? cfg.robe : DEFAULTS.robe);
-    set('--glowc', glowOf(cfg.crystal));
-    set('--trim', pick(TRIMS, cfg.trim, LOOK.trim));
-    set('--eye', pick(EYE_COLORS, cfg.eye, ''));
-    set('--hand', pick(HANDS, cfg.hand, ''));
-    set('--orbw', SIZE_W[cfg.size] || SIZE_W.medium);
-    set('--stand', STAND_C[cfg.stand] || '');
-    set('--glowk', String(GLOW_K[cfg.glow] || 1));
-    room.dataset.outfit = pick(OUTFITS, cfg.outfit, 'hood');
-    room.dataset.face = pick(FACES, cfg.face, 'shadow');
-    room.dataset.mark = pick(MARKS, cfg.mark, 'none');
-    room.dataset.scene = pick(SCENES, cfg.scene, 'velvet');
-    room.dataset.stand = STAND_C[cfg.stand] ? cfg.stand : 'none';
-    const [rx, ry, tilt] = EYE_SHAPE[cfg.eyes] || EYE_SHAPE.calm;
-    [['#rmEyeL', 181, tilt], ['#rmEyeR', 219, -tilt]].forEach(([id, cx, r]) => {
-      const g = $(id), e = g.firstElementChild;
-      e.setAttribute('rx', rx); e.setAttribute('ry', ry); g.setAttribute('transform', `rotate(${r} ${cx} 152)`); });
-    room.classList.toggle('nocandles', !cfg.candles);
-    requestAnimationFrame(fitOrb);
-    $('#rmAi').textContent = `${cfg.name || DEFAULTS.name} is My Sign's voice. ${AI_NOTICE}`;
-    if (orb) orb.set({crystal: cfg.crystal, style: cfg.style});
-    if (face) { face.set({crystal: cfg.crystal, style: cfg.style});
-      $('#meOrb .ball').style.setProperty('--glowc', glowOf(cfg.crystal)); }
+    if (/^Text .+…$/.test(input.placeholder)) input.placeholder = `Text ${who()}…`;
+    $('#rmName').textContent = who();
+    room.style.setProperty('--glowc', `hsl(${look().hue} 85% 68%)`);
+    document.querySelectorAll('[data-lune-planet]').forEach(x => { x.innerHTML = planet(x.dataset.lunePlanet); });
+    $('#rmAi').textContent = `${who()} is My Sign's voice. ${AI_NOTICE}`;
   }
-  // The ball is drawn at a fixed size; its box changes with her choice and with the sheet.
-  function fitOrb(){
-    const w = $('#rmOrb').clientWidth;
-    if (orb && w) orb.set({size: Math.round(Math.min(w, 220))});
-  }
+  // The planet follows her sign once it is known; called by the chats.
+  function setSign(s){ if (s && s !== sign) { sign = s; apply(); } }
+  function fitOrb(){}
 
   async function open(from){
     lastFocus = document.activeElement;
@@ -5374,19 +5318,12 @@ const Psychic = (() => {
     $('#rmMic').focus({preventScroll: true});
     if (!raf) raf = requestAnimationFrame(tick);
     const ready = loadStudio();
-    // The room is drawn first and the ball a frame later: building the ball
-    // (WebGL) took a quarter of a second, and the room appeared only after it.
-    loadOrb().then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))).then(() => {
-      if (orb || room.hidden) return;
-      const box = $('#rmOrb'); box.innerHTML = '';
-      orb = window.PsychicOrb.mount(box);
-      orb.set({size: Math.round(Math.min(box.clientWidth || 160, 200)), crystal: cfg.crystal, style: cfg.style});
-    }).catch(() => { /* the fallback ball stays: the room still works */ });
+    mySign().then(setSign).catch(() => {});
     if (!greeted) {
       greeted = true;
       await ready;
       if (room.hidden) return;
-      const hi = `Come in. I'm ${cfg.name}. Ask me what's on your mind.`;
+      const hi = `Hi, I'm ${cfg.name}, your planet. Ask me anything.`;
       $('#rmReply').textContent = hi;
       const me = ++turn; streamDone = true; say(hi, me);
     }
@@ -5407,34 +5344,46 @@ const Psychic = (() => {
   const ANY = 'conic-gradient(#ff8cc6,#ffd36b,#5fe0b4,#6fb6ff,#9b6bff,#ff8cc6)';     // "match" and "gloved" have no one colour
   function chips(box, map, key){
     box.innerHTML = Object.entries(map).map(([v, label]) =>
-      `<button type="button" data-v="${esc(v)}" aria-pressed="${(cfg[key] || '') === v}">${esc(label)}</button>`).join('');
+      `<button type="button" data-v="${esc(v)}" aria-pressed="false">${esc(label)}</button>`).join('');
     box.onclick = e => { const b = e.target.closest('button'); if (!b) return;
-      cfg[key] = b.dataset.v; cfg.reader = ''; save(); apply(); pressed(box, x => x === b); markReader(); };
+      cfg[key] = b.dataset.v; save(); apply(); markLook(); };
   }
   function swatches(box, map, key, color){
     box.innerHTML = Object.entries(map).map(([v, label]) =>
-      `<button type="button" data-v="${esc(v)}" style="--c:${esc(color ? color(v) : v || ANY)}" aria-label="${esc(label)}" title="${esc(label)}" aria-pressed="${(cfg[key] || '') === v}"></button>`).join('');
+      `<button type="button" data-v="${esc(v)}" style="--c:${esc(color ? color(v) : v || ANY)}" aria-label="${esc(label)}" title="${esc(label)}" aria-pressed="false"></button>`).join('');
     box.onclick = e => { const b = e.target.closest('button'); if (!b) return;
-      cfg[key] = b.dataset.v; cfg.reader = ''; save(); apply(); pressed(box, x => x === b); markReader(); ownSliders(); };
+      cfg[key] = b.dataset.v; save(); apply(); markLook(); };
+  }
+  // What is pressed is what she sees, sign defaults included.
+  function markLook(){
+    const L = look();
+    pressed($('#psSurface'), b => b.dataset.v === L.surface);
+    pressed($('#psColor'), b => +b.dataset.v === L.hue);
+    pressed($('#psGlow'), b => GLOW_K[b.dataset.v] === L.glow);
+    pressed($('#psRings'), b => b.dataset.v === L.rings);
+    pressed($('#psRing'), b => b.dataset.v === L.ring);
+    pressed($('#psMoons'), b => +b.dataset.v === L.moons);
+    const own = $('#psColorOwn'); own.value = L.hue; own.style.setProperty('--own', `hsl(${L.hue} 75% 60%)`);
+    $('#psTilt').value = L.tilt;
+    $('#psRing').closest('.field').hidden = L.rings === 'none';
+    $('#psTilt').closest('.field').hidden = L.rings === 'none' && !L.moons;
   }
   function readers(){
     const box = $('#psReaders');
     box.innerHTML = READERS.map(r => {
       const sv = studio && studio.find(v => 'xi:' + v.key === r.voice);
-      return `<button type="button" data-k="${r.key}" aria-pressed="${cfg.reader === r.key}" style="--robe:${r.robe};--c:${CRYSTALS[r.crystal]}">
-        <span class="pr-ball" aria-hidden="true"></span><b>${esc(r.name)}</b><small>${esc(sv ? sv.blurb : '')}</small></button>`;
+      return `<button type="button" data-k="${r.key}" aria-pressed="${cfg.persona === r.key}"><b>${esc(r.name)}</b><small>${esc(sv ? sv.blurb : '')}</small></button>`;
     }).join('');
     box.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
-      const r = READERS.find(x => x.key === b.dataset.k);
-      const {key, ...look} = r;
-      cfg = {...cfg, ...look, reader: key, persona: key};
+      const {key, name, ...voice} = READERS.find(x => x.key === b.dataset.k);
+      cfg = {...cfg, ...voice, reader: key, persona: key};
       Track.tap('lune_reader', {value: key});
       if (!studio) cfg.voice = '';            // no studio here: the device picks by pitch
       save(); apply(); fillSheet(); preview();
     };
   }
-  const markReader = () => pressed($('#psReaders'), b => b.dataset.k === cfg.reader);
+  const markReader = () => pressed($('#psReaders'), b => b.dataset.k === cfg.persona);
   // The iPhone ships joke voices (Boing, Bubbles, Bad News ...). She does not offer them.
   const NOVELTY = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Wobble|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Zarvox|Junior|Ralph|Fred|Kathy)\b/i;
   function fillVoices(){
@@ -5448,31 +5397,23 @@ const Psychic = (() => {
       `<optgroup label="This device">${(list.length ? list : all).map(v => opt(v.voiceURI, v.name)).join('')}</optgroup>`;
     $('#psPitch').closest('.field').hidden = !!studioKey();   // studio voices have their own pitch
   }
-  // The two "your own colour" sliders sit on the hue of what she has now, and their thumbs show it.
-  function ownSliders(){
-    const robe = HEX.test(cfg.robe || '') ? cfg.robe : DEFAULTS.robe, ball = glowOf(cfg.crystal);
-    const r = $('#psRobeOwn'), c = $('#psCrystalOwn');
-    r.value = hexHue(robe); r.style.setProperty('--own', robe);
-    c.value = hexHue(ball); c.style.setProperty('--own', ball);
-  }
   function fillSheet(){
     $('#psName').value = cfg.name;
     readers();
-    swatches($('#psRobe'), ROBES, 'robe');
-    swatches($('#psCrystal'), Object.fromEntries(Object.keys(CRYSTALS).map(k => [k, k[0].toUpperCase() + k.slice(1)])), 'crystal', v => CRYSTALS[v]);
-    swatches($('#psTrim'), TRIMS, 'trim'); swatches($('#psEye'), EYE_COLORS, 'eye'); swatches($('#psHand'), HANDS, 'hand');
-    chips($('#psOutfit'), OUTFITS, 'outfit'); chips($('#psFace'), FACES, 'face'); chips($('#psEyes'), EYES, 'eyes');
-    chips($('#psMark'), MARKS, 'mark'); chips($('#psScene'), SCENES, 'scene'); chips($('#psSize'), SIZES, 'size');
-    chips($('#psStand'), STANDS, 'stand'); chips($('#psGlow'), GLOWS, 'glow');
-    ownSliders();
-    pressed($('#psStyle'), b => b.dataset.v === cfg.style);
+    chips($('#psSurface'), SURFACES, 'surface');
+    swatches($('#psColor'), COLORS, 'hue', v => `hsl(${v} 75% 60%)`);
+    chips($('#psGlow'), GLOWS, 'glow');
+    chips($('#psRings'), RINGS, 'rings');
+    swatches($('#psRing'), RING_COLORS, 'ring');
+    chips($('#psMoons'), MOONS, 'moons');
+    markLook();
     fillVoices();
     $('#psRate').value = cfg.rate; $('#psPitch').value = cfg.pitch;
-    $('#psCandles').checked = cfg.candles; $('#psAuto').checked = cfg.auto;
+    $('#psAuto').checked = cfg.auto;
     $('#psAuto').closest('label').hidden = !SR;
   }
   function preview(){ hush(); const me = ++turn; streamDone = true; studioOff = false;
-    say(`I am ${cfg.name}. The stars are listening.`, me); }
+    say(`I'm ${cfg.name}, your planet. I'm listening.`, me); }
   async function openSettings(){
     hush(); if (rec) { rec.onend = null; rec.abort(); rec = null; setState('idle'); }
     await loadStudio();
@@ -5484,18 +5425,15 @@ const Psychic = (() => {
     pressed($('#psTabs'), x => x === b);
     $('#rmSet').querySelectorAll('section').forEach(x => { x.hidden = x.dataset.t !== b.dataset.t; });
     $('#psBody').scrollTop = 0; };
-  $('#psRobeOwn').oninput = e => { cfg.robe = robeOf(+e.target.value); e.target.style.setProperty('--own', cfg.robe); cfg.reader = ''; save(); apply(); pressed($('#psRobe'), () => false); markReader(); };
-  $('#psCrystalOwn').oninput = e => { cfg.crystal = ballOf(+e.target.value); e.target.style.setProperty('--own', cfg.crystal); cfg.reader = ''; save(); apply(); pressed($('#psCrystal'), () => false); markReader(); };
-  $('#psReset').onclick = () => { cfg = {...DEFAULTS}; save(); apply(); fillSheet(); };
+  $('#psColorOwn').oninput = e => { cfg.hue = +e.target.value; save(); apply(); markLook(); };
+  $('#psTilt').oninput = e => { cfg.tilt = +e.target.value; save(); apply(); };
+  $('#psReset').onclick = () => { cfg = {...cfg, ...PLANET}; save(); apply(); fillSheet(); };
   addEventListener('resize', () => { if (!room.hidden) fitOrb(); });
   if (synth && 'onvoiceschanged' in synth) synth.onvoiceschanged = () => { if (!$('#rmSet').hidden) fillVoices(); };
-  $('#psName').oninput = e => { cfg.name = e.target.value.trim().slice(0, 40) || DEFAULTS.name; cfg.reader = ''; save(); apply(); markReader(); };
-  $('#psStyle').onclick = e => { const b = e.target.closest('button'); if (!b) return;
-    cfg.style = b.dataset.v; save(); apply(); pressed($('#psStyle'), x => x === b); };
-  $('#psVoice').onchange = e => { cfg.voice = e.target.value; cfg.reader = ''; studioOff = false; save(); fillVoices(); markReader(); preview(); };
+  $('#psName').oninput = e => { cfg.name = e.target.value.trim().slice(0, 40) || DEFAULTS.name; save(); apply(); };
+  $('#psVoice').onchange = e => { cfg.voice = e.target.value; studioOff = false; save(); fillVoices(); preview(); };
   $('#psRate').onchange = e => { cfg.rate = +e.target.value; save(); preview(); };
   $('#psPitch').onchange = e => { cfg.pitch = +e.target.value; save(); preview(); };
-  $('#psCandles').onchange = e => { cfg.candles = e.target.checked; save(); apply(); };
   $('#psAuto').onchange = e => { cfg.auto = e.target.checked; save(); };
   $('#psTest').onclick = preview;
   // Opened from Me or Settings just to change her: Done goes back there.
@@ -5508,7 +5446,6 @@ const Psychic = (() => {
     await open(); greeted = g; onlySet = true;
     await openSettings();
   }
-  $('#meOrbSet').onclick = customize;
   $('#psCustom').onclick = customize;
   names();
 
@@ -5533,9 +5470,6 @@ const Psychic = (() => {
     e.stopPropagation();
     if (!$('#rmSet').hidden) { shut(); if (onlySet) return close(); $('#rmMic').focus({preventScroll: true}); } else close();
   });
-  // The same crystal ball, small, on the Me page: what she taps is what she gets.
-  // Drawn over the plain ball, which stays if the script or WebGL is missing.
-  let face = null;
   // Building the audio context took about 165 ms (a slowed phone), inside the
   // tap that opens the room. Built ahead, while the phone is idle, it waits
   // suspended; the tap only resumes it, which is what unlocks sound on iPhone.
@@ -5547,21 +5481,8 @@ const Psychic = (() => {
           if (actx.state === 'running') actx.suspend().catch(() => {}); } catch (e) { actx = null; }
   }
   const warm = () => { if (!actx) whenIdle(audio); };
-  function showOn(el){
-    warm();
-    if (!el || face) return;
-    loadOrb().then(() => {
-      if (face || !el.isConnected) return;
-      const box = document.createElement('span'); box.className = 'live'; el.append(box);
-      face = window.PsychicOrb.mount(box);
-      // At rest the cloud ball fades to a dot; as in the room, rest is drawn as
-      // listening with nothing heard, so the ball glows.
-      face.set({size: Math.round((el.clientWidth || 168) / .92), crystal: cfg.crystal, style: cfg.style, state: 'listening', inputVolume: .12});
-      el.classList.add('is-live');
-      el.style.setProperty('--glowc', glowOf(cfg.crystal));
-    }).catch(() => {});
-  }
-  return {open, close, showOn, warm, customize, name: who};
+  const showOn = () => warm();
+  return {open, close, showOn, warm, customize, name: who, planet, setSign, persona: () => cfg.persona, look};
 })();
 
 /* ---------------- plain words: tap any astrology term ----------------
@@ -5729,8 +5650,7 @@ function plData(d){
 
 function plStory(d){
   const n = d.narrative, fb = d.feedback || {};
-  if (!n) return `<p class="wait">Writing your story… the first time takes about half a minute.</p>
-    ${'<div class="shimmer"></div>'.repeat(6)}`;
+  if (!n) return msLoad('Writing your story…', 'The first time takes about half a minute.');
   return d.sections.map(s => n[s.key] ? `<article class="card" data-sec="${s.key}">
       <h3>${esc(s.title)}</h3>${n[s.key].split(/\n+/).map((p, i) =>
         `<p${i === 0 && p.length <= 140 && n[s.key].includes('\n') ? ' class="lead"' : ''}>${esc(p)}</p>`).join('')}
@@ -5748,7 +5668,7 @@ function plRender(d){
                 st.house ? `${ORD(st.house)} house — ${HOUSE_PLAIN[st.house] || 'an area of life'}` : null,
                 `${/^[aeiou]/i.test(st.element) ? 'an' : 'a'} ${st.element} sign`].filter(Boolean).join(' · ');
   $('#plBody').innerHTML = `
-    <div class="pl-hero"><span class="glyph" aria-hidden="true">${gl(SIGN, st.sign)}</span>
+    <div class="pl-hero"><span class="glyph" aria-hidden="true">${gl(SIGN, st.sign)}</span>${planetHTML(st.sign) ? `<span class="pl-planet">${planetHTML(st.sign)}</span>` : ''}
       <div class="k">${esc(st.role.title)}</div><h2>${esc(st.sign)}</h2>
       <div class="meta">${esc(meta)}</div>
       <p class="pl-tagline" id="plTag">${n && n.tagline ? esc(n.tagline) : esc(st.role.question)}</p></div>
@@ -5774,7 +5694,7 @@ function plRender(d){
 async function openPlacement(point){
   plPoint = point;
   show('vPlace', {p: point});
-  $('#plBody').innerHTML = '<p class="wait" style="padding:2rem 0">Opening this part of you…</p>';
+  $('#plBody').innerHTML = msLoad('Opening this part of you…');
   let d;
   try { d = await api('/api/placement/' + point); }
   catch (e) { $('#plBody').innerHTML = `<p class="wait">${esc(e.message)}</p>`; return; }
@@ -5871,6 +5791,21 @@ function wheelSvg(w, o){
   return `<svg viewBox="0 0 400 400" aria-hidden="true" focusable="false">${h}</svg>`;
 }
 const SIGNS12 = Object.keys(SIGN);
+// The rebrand's planets (Dec 2026): one per element, the sign's glyph on it in
+// cream. A person with no Sun sign known gets an empty outline, not a guess.
+const SIGN_EL = {Aries:'fire', Leo:'fire', Sagittarius:'fire', Taurus:'earth', Virgo:'earth', Capricorn:'earth',
+  Gemini:'air', Libra:'air', Aquarius:'air', Cancer:'water', Scorpio:'water', Pisces:'water'};
+const glyphUrl = sign => `url(/static/v2/zodiac/${sign.toLowerCase()}.svg)`;
+function planetEl(el, sign){
+  if (!el) return el;
+  const e = SIGN_EL[sign];
+  el.classList.toggle('ghost', !e);
+  if (e) { el.dataset.el = e; el.style.setProperty('--glyph', glyphUrl(sign)); }
+  else { delete el.dataset.el; el.style.removeProperty('--glyph'); }
+  return el;
+}
+const planetHTML = sign => SIGN_EL[sign]
+  ? `<span class="ms-planet" data-el="${SIGN_EL[sign]}" style="--glyph:${glyphUrl(sign)}" aria-hidden="true"><i></i></span>` : '';
 // One plate per sign in /static/plates. Anything that is not a sign gets none:
 // a mask that fails to load would leave a blur of gold where the figure belongs.
 const plateUrl = sign => SIGN[sign] ? `url(/static/plates/${sign.toLowerCase()}.png)` : '';
@@ -6085,8 +6020,10 @@ async function fillReading(){
   if (!$('#rdOpen').textContent.trim()) {
     $('#rdName').innerHTML = 'Your <em>chart</em>';
     let i = 0;
-    const paint = () => { showHeld($('#vReading')); $('#rdName').textContent = 'Reading your chart…'; $('#rdOpen').innerHTML =
-      `${esc(READING_STAGES[Math.min(i, READING_STAGES.length - 1)])} <span class="hint" style="display:block">The first time takes about 15 seconds.</span>`; };
+    const paint = () => { showHeld($('#vReading')); $('#rdName').textContent = 'Reading your chart…';
+      const stage = READING_STAGES[Math.min(i, READING_STAGES.length - 1)], t = $('#rdOpen .ml-t');
+      if (t) t.textContent = stage;
+      else $('#rdOpen').innerHTML = msLoad(stage, 'The first time takes about 15 seconds.').replace(/<(\/?)(div|p)\b/g, '<$1span'); };
     clearInterval(readingTick); clearTimeout(readingSlow);
     readingSlow = setTimeout(() => { paint();
       readingTick = setInterval(() => { i++; paint(); if (i >= READING_STAGES.length - 1) clearInterval(readingTick); }, 4500); }, READING_SLOW_MS);
@@ -6115,6 +6052,7 @@ async function fillReading(){
       ${!c.missing && PLACE[c.label] ? `data-place="${PLACE[c.label]}" role="button" tabindex="0"
         aria-label="Read everything about your ${esc(c.label)} in ${esc(c.value)}"` : ''}>
       ${plateUrl(c.value) ? `<i class="plate" aria-hidden="true" style="--plate:${plateUrl(c.value)}"></i>` : ''}
+      ${planetHTML(c.value) ? `<span class="b3-planet">${planetHTML(c.value)}</span>` : ''}
       <div class="k"><span class="pg" aria-hidden="true">${gl(PLANET, c.label)}</span>${esc(c.label)}${
         BIG3_PLAIN[c.label] ? `<span class="plain"> · ${BIG3_PLAIN[c.label]}</span>` : ''}</div>
       <div class="v">${esc(c.value)}<small>${esc(c.sub)}${houseHint(c.sub)}</small></div>
@@ -6252,7 +6190,7 @@ function renderGreet(name){
   const day = new Date().toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'});
   $('#greet').innerHTML = `<div class="when">${esc(day)}</div>
     <h1>${part}${name ? `, <em>${esc(name)}.</em>` : '.'}</h1>
-    <p class="greet-sub">Ask me about you, or about you and someone. Type below, or tap the orb and ask <span data-ps-name>${esc(Psychic.name())}</span> out loud.</p>`;
+    <p class="greet-sub">Ask me about you, or about you and someone. Type below, or tap the planet and ask <span data-ps-name>${esc(Psychic.name())}</span> out loud.</p>`;
 }
 
 // Rendered once, the greeting froze: open at 9am, still "Good morning" at
@@ -6275,6 +6213,8 @@ const smoothScroll = () => matchMedia('(prefers-reduced-motion: reduce)').matche
 
 const READS_CHAT = ['/api/today', '/api/state', '/api/people/today', '/api/circles', '/api/memory/today', '/api/sky/events'];
 async function enterChat(){
+  if (CHAT) { switchDraft(null); input.placeholder = 'Ask about you and someone…'; }
+  CHAT = null; CHAT_LUNE = false; $('#vMain').classList.remove('chatmode'); $('#chatHead').hidden = true;
   // Asked for at the tap, so the answers arrive while the glide plays instead
   // of after it, and the second wave (circles, memory) doesn't wait on the first.
   api.prefetch(READS_CHAT);
@@ -6288,6 +6228,219 @@ async function enterChat(){
 }
 
 $('#navHome').onclick = () => enterChat();
+
+/* ---------------- chats (Dec 2026) ----------------
+   The daily conversation stays where it was. A chat is a separate one, about
+   her alone or her and up to three of her people (engine/chats.py); the thread
+   view is the same #thread, in chatmode, with its own header. */
+let CHAT = null, CHAT_LUNE = false, luneId = '';
+// Lune, her planet: one chat she can text, or tap the planet and talk to.
+async function openLune(talk){
+  try {
+    const mine = await mySign(); Psychic.setSign(mine);
+    if (!luneId) luneId = (await post('/api/chats/lune', {})).id;
+    Track.tap('lune_chat');
+    await openChat(luneId);
+    if (talk) Psychic.open('chat');
+  } catch (e) { luneId = ''; toast("Couldn't reach Lune just now. Try again?"); }
+}
+const lunePlanet = size => `<span class="lp-box" data-lune-planet="${size}">${Psychic.planet(size)}</span>`;
+// Each conversation keeps its own unsent words, as in the big chat apps.
+const drafts = new Map();
+function switchDraft(to){
+  if (sending) return;
+  drafts.set(CHAT || '', input.value);
+  input.value = drafts.get(to || '') || '';
+  input.dispatchEvent(new Event('input'));
+}
+const firstName = n => (n || '').trim().split(/\s+/)[0];
+const chatTitle = c => { const n = (c.people || []).map(p => firstName(p.name)).filter(Boolean);
+  return !n.length ? 'Just you' : 'You & ' + (n.length === 1 ? n[0] : n.slice(0, -1).join(', ') + ' & ' + n[n.length - 1]); };
+const chatCount = c => { const k = (c.people || []).length; return k ? `You + ${k} ${k === 1 ? 'person' : 'people'}` : 'Your chart, your days, your patterns'; };
+let mySun = '';
+async function mySign(){
+  if (mySun) return mySun;
+  try { const m = await api('/api/connections'); if (m.me && m.me.sun_lon != null) mySun = lonSign(m.me.sun_lon); } catch (e) {}
+  return mySun;
+}
+// You first, then everyone in the chat: one planet each, overlapping.
+function chatStack(c, mine){
+  const ps = [mine, ...(c.people || []).map(p => p.sun_lon != null ? lonSign(p.sun_lon) : '')];
+  return `<span class="ms-stack" data-n="${ps.length}" aria-hidden="true">${ps.map(x => planetHTML(x) || '<span class="ms-planet ghost"></span>').join('')}</span>`;
+}
+function chatWhen(iso){
+  if (!iso) return '';
+  const d = new Date(iso), now = new Date();
+  return d.toDateString() === now.toDateString()
+    ? d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})
+    : d.toLocaleDateString([], {month: 'short', day: 'numeric'});
+}
+async function renderChatStrip(){
+  try {
+    const r = await renderQuick($('#chatQuickRow'));
+    const n = (r.chats || []).length;
+    $('#chatStripN').textContent = n ? ` (${n})` : '';
+  } catch (e) {}
+}
+// One tap: you, or one of your people. Their chat opens if there is one, or
+// starts if not, so a person never ends up with two.
+async function renderQuick(box){
+  const [m, mine, r] = await Promise.all([api('/api/connections').catch(() => ({connections: []})), mySign(),
+                                          api('/api/chats').catch(() => ({chats: []}))]);
+  Psychic.setSign(mine);
+  const ppl = m.connections || [], cs = (r.chats || []).filter(c => !c.kind);
+  const solo = new Set(cs.filter(c => c.people.length === 1).map(c => String(c.people[0].id)));
+  const ghost = '<span class="ms-planet ghost"></span>';
+  const b = (attrs, planet, label, open) => `<button type="button" class="qchat" ${attrs}>
+      <span class="qp">${planet}${open ? '<i class="dot" title="Chat open"></i>' : ''}</span><span class="ql">${esc(label)}</span></button>`;
+  box.innerHTML = b('data-lune="1" aria-label="Text or talk with your planet"', lunePlanet('sm'), Psychic.name())
+    + b('data-q=""', planetHTML(mine) || ghost, 'Just me', cs.some(c => !c.people.length))
+    + ppl.map(p => b(`data-q="${esc(String(p.id))}" aria-label="Chat about you and ${esc(p.name)}"`,
+        p.sun_lon != null ? planetHTML(lonSign(p.sun_lon)) || ghost : ghost, firstName(p.name) || p.name, solo.has(String(p.id)))).join('')
+    + (ppl.length > 1 ? b('data-group="1" aria-label="Chat about a few people"', '<span class="qplus" aria-hidden="true">+</span>', 'A few') : '')
+    + (!ppl.length ? b('data-add="1"', '<span class="qplus" aria-hidden="true">+</span>', 'Add someone') : '');
+  box.querySelectorAll('.qchat').forEach(x => { x.onclick = () =>
+    x.dataset.lune ? openLune()
+    : x.dataset.group ? openChats().then(() => $('#chatNew').click())
+    : x.dataset.add ? show('vPeople', null, renderPeople).then(() => $('#cOpen').click())
+    : chatWith(x.dataset.q ? [x.dataset.q] : []); });
+  return r;
+}
+async function chatWith(ids){
+  const key = ids.map(String).sort().join(',');
+  try {
+    const r = await api('/api/chats');
+    const hit = (r.chats || []).find(c => !c.kind && c.people.map(p => String(p.id)).sort().join(',') === key);
+    if (hit) return openChat(hit.id);
+    const c = await post('/api/chats', {people: ids});
+    Track.tap('chat_new_' + ids.length);
+    return openChat(c.id);
+  } catch (e) { toast((e && e.message) || "Couldn't open that chat. Try again?"); }
+}
+async function openChats(){
+  CHAT = null; CHAT_LUNE = false; $('#vMain').classList.remove('chatmode'); $('#chatHead').hidden = true;
+  api.prefetch(['/api/chats', '/api/connections']);
+  await show('vChats', null, renderChats);
+}
+async function renderChats(){
+  const [r, m, mine] = await Promise.all([api('/api/chats'), api('/api/connections').catch(() => ({connections: []})), mySign()]);
+  const row = (c, title, sub) => `<li><button type="button" class="chatrow" data-chat="${esc(c.id)}">${chatStack(c, mine)}
+      <span class="t"><b>${esc(title)}</b><small>${esc(sub)}</small>${c.preview ? `<span class="pv">${esc(c.preview)}</span>` : ''}</span>
+      ${c.updated ? `<time datetime="${esc(c.updated)}">${esc(chatWhen(c.updated))}</time>` : ''}</button></li>`;
+  Psychic.setSign(mine);
+  const lune = (r.chats || []).find(c => c.kind === 'lune');
+  if (lune) luneId = lune.id;
+  $('#chatList').innerHTML = `<li><button type="button" class="chatrow lunerow" data-lune="1">${lunePlanet('sm')}
+      <span class="t"><b data-ps-name>${esc(Psychic.name())}</b><small>Your planet · text or talk out loud</small>${lune && lune.preview ? `<span class="pv">${esc(lune.preview)}</span>` : ''}</span>
+      ${lune && lune.updated ? `<time datetime="${esc(lune.updated)}">${esc(chatWhen(lune.updated))}</time>` : ''}</button></li>`
+    + row({id: '', people: [], preview: 'Check-ins, your line of the day, and anything else.'}, 'Daily chat', 'Just you · every day')
+    + (r.chats || []).filter(c => !c.kind).map(c => row(c, chatTitle(c), chatCount(c))).join('');
+  $('#chatList').querySelectorAll('.chatrow').forEach(b => { b.onclick = () => b.dataset.lune ? openLune() : b.dataset.chat ? openChat(b.dataset.chat) : enterChat(); });
+  pickReset(m.connections || [], r.max_people || 3);
+  $('#newChat').hidden = true; $('#chatNew').hidden = (m.connections || []).length < 2;
+  renderQuick($('#chatsQuickRow'));
+}
+const chatPick = new Set();
+function pickReset(people, max){
+  chatPick.clear();
+  const box = $('#newChatPeople');
+  box.innerHTML = people.length
+    ? people.map(p => `<button type="button" class="ms-chip" aria-pressed="false" data-id="${esc(String(p.id))}">${
+        p.sun_lon != null ? planetHTML(lonSign(p.sun_lon)) : ''}<span>${esc(firstName(p.name) || p.name)}</span></button>`).join('')
+    : '<p class="hint">Add someone in People to bring them into a chat.</p>';
+  box.querySelectorAll('button').forEach(b => { b.onclick = () => {
+    const on = b.getAttribute('aria-pressed') === 'true';
+    if (!on && chatPick.size >= max) return toast(`Up to ${max} people in one chat.`);
+    if (on) chatPick.delete(b.dataset.id); else chatPick.add(b.dataset.id);
+    b.setAttribute('aria-pressed', String(!on)); pickLabel(); }; });
+  pickLabel();
+}
+function pickLabel(){
+  const k = chatPick.size;
+  $('#newChatGo').textContent = k ? `Start a chat with ${k === 1 ? 'this person' : 'these ' + k}` : 'Start a chat about just me';
+}
+$('#chatNew').onclick = () => { $('#newChat').hidden = false; $('#chatNew').hidden = true; ($('#newChatPeople button') || $('#newChatGo')).focus(); };
+$('#newChatCancel').onclick = () => { $('#newChat').hidden = true; $('#chatNew').hidden = false; $('#chatNew').focus(); };
+$('#newChatGo').onclick = async () => {
+  const b = $('#newChatGo'); b.disabled = true;
+  try { await chatWith([...chatPick]); } finally { b.disabled = false; }
+};
+$('#chatStrip').onclick = () => openChats();
+$('#chatsBack').onclick = () => enterChat();
+$('#chatBack').onclick = () => openChats();
+$('#chatTune').onclick = () => Psychic.customize();
+$('#chatDel').onclick = async () => {
+  if (!CHAT) return;
+  const ok = await sheet({title: 'Delete this chat?', body: 'Every message in it is erased. Your daily chat and your other chats stay as they are.',
+    ok: 'Delete', cancel: 'Keep it', danger: true});
+  if (!ok) return;
+  try { await api('/api/chats/' + CHAT, {method: 'DELETE'}); if (CHAT === luneId) luneId = ''; api.forget(); toast('Chat deleted.'); await openChats(); }
+  catch (e) { toast("Couldn't delete it just now. Try again?"); }
+};
+async function openChat(id){
+  switchDraft(id);
+  CHAT = id; input.placeholder = 'Ask me anything…';
+  $('#vMain').classList.add('chatmode'); $('#chatHead').hidden = false;
+  await show('vMain', {chat: id}, () => sending ? null : renderThread());
+}
+async function renderChatThread(s, c){
+  const mine = await mySign();
+  Psychic.setSign(mine);
+  CHAT_LUNE = c.kind === 'lune';
+  $('#chatTune').hidden = !CHAT_LUNE; $('#chatDel').hidden = CHAT_LUNE;
+  $('#chatHeadStack').innerHTML = CHAT_LUNE ? lunePlanet('sm') : chatStack(c, mine);
+  if (CHAT_LUNE) $('#chatHeadTitle').innerHTML = `<span data-ps-name>${esc(Psychic.name())}</span>`;
+  else $('#chatHeadTitle').textContent = chatTitle(c);
+  $('#chatHeadSub').textContent = CHAT_LUNE ? 'Your planet' : chatCount(c);
+  $('#thread').innerHTML = '';
+  discloseAI();
+  (c.thread || []).forEach(m =>
+    bubble(m.role === 'user' ? 'user' : 'bot', m.text,
+           {band: m.band, tier: m.tier, tools: m.tools, quiet: true, id: m.id}));
+  $('#thread').querySelectorAll('.msg.bot').forEach(Gloss.wrapIn);
+  const last = (c.thread || []).slice(-1)[0];
+  if (last && last.role === 'assistant' && last.chips) showChips(last.chips);
+  const names = (c.people || []).map(p => firstName(p.name)).filter(Boolean);
+  const list = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+  input.placeholder = CHAT_LUNE ? `Text ${Psychic.name()}…` : names.length ? `Ask about you and ${list}…` : 'Ask about you…';
+  if (CHAT_LUNE) {
+    // Always at the top of her chat: the planet. Tap it and talk.
+    const hero = document.createElement('div');
+    hero.className = 'chathero lunehero' + ((c.thread || []).length ? ' small' : ' opener');
+    const nm = esc(Psychic.name());
+    hero.innerHTML = `<button type="button" class="lh-planet" aria-label="Talk to ${nm} out loud">${lunePlanet((c.thread || []).length ? 'md' : 'lg')}</button>
+      ${(c.thread || []).length ? '' : `<h3>Hi, I'm <span data-ps-name>${esc(Psychic.name())}</span></h3>
+      <p>Your planet${SIGN_EL[mine] ? `, born from your ${esc(mine)} Sun` : ''}. Text me here, or tap me and talk out loud.</p>`}
+      <div class="lh-acts"><button type="button" class="ghost" data-talk><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Talk out loud</button>
+        <button type="button" class="ghost" data-tune>Customize</button></div>
+      ${(c.thread || []).length ? '' : `<div class="ch-asks" aria-label="Questions to start with">${
+        ['What is my planet telling me today?', 'What am I like in love?', 'What should I focus on this week?', 'What do people misread about me?']
+          .map(q => `<button type="button">${esc(q)}<i aria-hidden="true">→</i></button>`).join('')}</div>`}`;
+    hero.querySelector('.lh-planet').onclick = hero.querySelector('[data-talk]').onclick = () => Psychic.open('chat');
+    hero.querySelector('[data-tune]').onclick = () => Psychic.customize();
+    hero.querySelectorAll('.ch-asks button').forEach(x => { x.onclick = () => { input.value = x.textContent.replace('→', '').trim(); input.dispatchEvent(new Event('input')); send(); }; });
+    $('#thread').prepend(hero);
+    if (!(c.thread || []).length) return;
+  }
+  if (!(c.thread || []).length) {
+    const qs = names.length === 1
+      ? [`Are ${names[0]} and I a good match?`, `What does ${names[0]} need from me?`, `How are ${names[0]} and I today?`, `Why do ${names[0]} and I clash?`]
+      : names.length
+      ? ['How do we all fit together?', 'Who here is easiest for me?', 'Where is the tension in this group?', 'Who should I lean on this week?']
+      : ['What am I like in love?', 'Why do I keep repeating the same pattern?', 'What is this month asking of me?', 'What do people misread about me?'];
+    const hero = document.createElement('div');
+    hero.className = 'chathero opener';
+    hero.innerHTML = `<div class="ch-planets">${chatStack(c, mine)}</div>
+      <h3>${esc(chatTitle(c))}</h3>
+      <p>${names.length ? `I read your chart against ${names.length === 1 ? esc(names[0]) + '’s' : 'each of theirs'}, and ${names.length === 1 ? 'their' : 'everyone’s'} day today, every time you ask.`
+                        : 'Your chart, your days and what I remember about you. Ask me anything.'}</p>
+      <div class="ch-asks" aria-label="Questions to start with">${qs.map(q => `<button type="button">${esc(q)}<i aria-hidden="true">→</i></button>`).join('')}</div>`;
+    hero.querySelectorAll('.ch-asks button').forEach(x => { x.onclick = () => { input.value = x.textContent.replace('→', '').trim(); input.dispatchEvent(new Event('input')); send(); }; });
+    $('#thread').append(hero);
+    return;
+  }
+  revealAboveDock($('#thread').lastElementChild);
+}
 $('#navChart').onclick = async () => {
   if ($('#vReading').classList.contains('on')) return enterChat();
   await showReading();
@@ -6616,7 +6769,22 @@ function orbits(c){
 
 // Shimmer bars shaped like what is coming, so the card opens to its real
 // height once instead of jumping twice as today and the reading arrive.
-const skel = (rows, label) => `<div class="sk" aria-hidden="true">${rows.map(([w, h]) =>
+// The loader: the brand symbol at work. The crescents rock against each other,
+// the star at the centre twinkles and a spark circles them. The words beside
+// it stay still (objects move, text doesn't).
+function msMark(cls = ''){
+  return `<svg class="msmark ${cls}" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+    <circle class="mm-glow" cx="60" cy="61" r="34" fill="url(#mlGlow)"/>
+    <g class="mm-gold"><circle cx="59.55" cy="61.8" r="51.58" fill="url(#mlG)" mask="url(#mlMG)"/></g>
+    <g class="mm-lilac"><circle cx="64.15" cy="61.13" r="48.48" fill="url(#mlP)" mask="url(#mlMP)"/></g>
+    <g class="mm-star" fill="#FFF6E2"><path d="M60 45.5 60.55 60.45 75.5 61 60.55 61.55 60 76.5 59.45 61.55 44.5 61 59.45 60.45Z"/>
+      <path d="M60 61m0-1 4.4-3.4-3.4 4.4 3.4 4.4-4.4-3.4-4.4 3.4 3.4-4.4-3.4-4.4Z"/><circle cx="60" cy="61" r="1.6"/></g>
+    <g class="mm-orbit"><circle cx="60" cy="3" r="2.6" fill="#FFF6E2"/></g>
+  </svg>`;
+}
+const msLoad = (label, hint) => `<div class="msload" role="status">${msMark()}
+  <p class="ml-t">${esc(label)}</p>${hint ? `<p class="ml-h">${esc(hint)}</p>` : ''}</div>`;
+const skel = (rows, label) => `<div class="sk" aria-hidden="true">${msMark('sm')}${rows.map(([w, h]) =>
   `<i style="width:${w}%${h ? `;height:${h}` : ''}"></i>`).join('')}</div><span class="sr">${label}</span>`;
 
 // "1996-07-22 18:40 Austin, TX, US" → "July 22, 1996 · 6:40 PM · Austin, TX, US".
@@ -6687,7 +6855,7 @@ function connCard(c, open){
   // a screen reader used to announce the whole report as one button).
   return `<div class="conn" data-id="${c.id}" data-open="${open?'true':'false'}">
     <button type="button" class="conn-hd" data-track="pBody.conn" aria-expanded="${open?'true':'false'}" aria-label="${esc(label)}">
-    <span class="top">${orbits(c)}
+    <span class="top">${c.sun_lon != null ? planetHTML(lonSign(c.sun_lon)) : orbits(c)}
       <span class="who"><span class="nm">${esc(c.name)}</span>
         ${meta ? `<span class="meta">${meta}</span>` : ''}
         ${pairDynamic(d) ? `<span class="dyn">${esc(pairDynamic(d))}</span>` : ''}</span>
@@ -6916,7 +7084,7 @@ function deepHTML(d){
         <select data-kind="${esc(p.id)}" aria-label="Read this relationship as">${Object.entries(KIND_LABEL).map(([k, v]) =>
           `<option value="${k}" ${k === s.kind ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
     </div>
-    <div class="fun" data-fun>${d.fun ? funHTML(d.fun) : '<p class="reading wait">Reading the two of you…</p>'}</div>
+    <div class="fun" data-fun>${d.fun ? funHTML(d.fun) : msLoad('Reading the two of you…')}</div>
     ${d.uncertainty.map(u => `<p class="caveat">${esc(u)}</p>`).join('')}
     <details class="receipts"><summary>The full breakdown</summary>
     <h4>Theme by theme</h4>${themes}
@@ -8010,6 +8178,28 @@ async function askMom(){
 let deferredInstall = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; });
 window.addEventListener('appinstalled', () => Track.tap('pwa_installed'));
+// After every sign-in on the website (Dec 2026): the iPhone app, or carry on
+// here. Never inside the App Store shell, and not on Android until Google Play
+// is live (an App Store button means nothing there). The store opens in a new
+// tab, so the web app is ready behind it whichever she picks.
+const APP_STORE = 'https://apps.apple.com/us/app/my-sign-birth-chart-people/id6838563033';
+async function getTheApp(){
+  if (WRAPPED || /Android/.test(navigator.userAgent)) return;
+  Track.tap('getapp_shown');
+  // Opened inside the tap itself: a new tab opened a step later can be blocked
+  // as a pop-up. The sheet's own handler still runs and closes it.
+  const ok = $('#sheetOk');
+  const openStore = () => { window.open(APP_STORE + '?ct=web_signin&mt=8', '_blank', 'noopener'); };
+  ok.addEventListener('click', openStore, {once: true});
+  const go = await sheet({
+    title: 'You’re in. Want the app?',
+    body: isIOS
+      ? 'The iPhone app brings your morning note as a notification, a home screen widget, and Lune out loud. Or keep going here on the web.'
+      : 'Get My Sign on your iPhone for your morning note as a notification and a home screen widget. Or keep going here on the web.',
+    ok: 'Download on the App Store', cancel: 'Continue on the web'});
+  ok.removeEventListener('click', openStore);
+  Track.tap(go ? 'getapp_appstore' : 'getapp_web');
+}
 async function installNudge(){
   try {
     if (WRAPPED) return await pushNudge('checkin');
@@ -8166,9 +8356,18 @@ function renderMe(){
 }
 // The front page: who is on her mind, and three questions worth asking about them.
 async function renderMeAsks(){
-  let name = '';
-  try { const m = await api('/api/connections'); name = ((m.connections || [])[0] || {}).name || ''; } catch (e) {}
+  let name = '', m = null;
+  try { m = await api('/api/connections'); name = ((m.connections || [])[0] || {}).name || ''; } catch (e) {}
   name = name.trim().split(/\s+/)[0] || '';
+  const mine = m && m.me && m.me.sun_lon != null ? lonSign(m.me.sun_lon) : '';
+  const first = m && (m.connections || [])[0];
+  if (mine) {
+    planetEl($('#mePairYou'), mine);
+    planetEl($('#mePairThem'), first && first.sun_lon != null ? lonSign(first.sun_lon) : '');
+    $('#mePairName').textContent = name || 'Them';
+    $('#meAvatar').dataset.el = SIGN_EL[mine];
+  }
+  $('#mePair').hidden = !mine;
   $('#meWho').textContent = name ? name + '?' : 'them?';
   $('#meCheck').textContent = name ? 'Check someone new' : 'Check someone';
   const qs = name
@@ -8179,8 +8378,8 @@ async function renderMeAsks(){
     b.onclick = async () => { await enterChat(); input.value = q; input.dispatchEvent(new Event('input')); send(); };
     box.append(b); });
 }
-function openMe(){ renderMe(); renderMeAsks(); const r = show('vMe'); Psychic.showOn($('#meOrb .ball')); warmNext(); return r; }
-$('#meOrb').onclick = () => Psychic.open('me');
+function openMe(){ renderMe(); renderMeAsks(); const r = show('vMe'); Psychic.warm(); warmNext(); return r; }
+$('#meAvatar').onclick = () => openSettings();
 $('#meCheck').onclick = async () => { await show('vPeople', null, renderPeople); $('#cOpen').click(); };
 async function openToday(){
   api.prefetch(['/api/today', '/api/people/today', '/api/circles', '/api/memory/today', '/api/sky/events']);
@@ -8252,6 +8451,7 @@ async function boot(force){
   }
   $('#demoBadge').hidden = !s.demo;
   if (s.signed_in) api.signedOut = false;
+  $('#meAvatar').textContent = ((s.name || '').trim()[0] || '').toUpperCase() || '✦';
   setFooter(s);
   Track.enable(s.signed_in && s.consented && !s.analytics_off, !s.signed_in && !!s.collect,
                s.consented ? !!s.analytics_off : undefined);
@@ -8785,7 +8985,7 @@ async function renderCircles(){
 async function renderCircle(id){
   const v = $('#circleView');
   if (!v) return;
-  v.innerHTML = '<p class="hint">Reading the group’s sky…</p>';
+  v.innerHTML = msLoad('Reading the group’s sky…');
   let d;
   try { d = await api(`/api/circles/${encodeURIComponent(id)}/today`); }
   catch (e) { v.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }

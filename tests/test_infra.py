@@ -72,12 +72,20 @@ def test_router_root_is_the_site_for_strangers():
     assert _uri(_route({"uri": "/", "qs": {"utm_source": {"value": "tiktok"}}})[0]) == "/index.html"
 
 
-def test_router_signed_in_root_goes_to_the_app_keeping_the_query():
+def test_router_signed_in_root_still_shows_the_website():
+    # Dec 2026: a session cookie no longer skips the homepage; signing in is a tap away.
     res = _route({"uri": "/", "cookies": {"ms_session": {"value": "abc"}}},
                  {"uri": "/", "cookies": {"ms_session": {"value": "abc"}},
                   "qs": {"utm_source": {"value": "push"}}})
-    assert _location(res[0]) == "/app"
-    assert _location(res[1]) == "/app?utm_source=push"
+    assert _uri(res[0]) == "/index.html"
+    assert _uri(res[1]) == "/index.html"
+
+
+def test_router_opened_notification_goes_to_the_app():
+    res = _route({"uri": "/", "qs": {"from": {"value": "push"}, "pk": {"value": "morning"}}},
+                 {"uri": "/", "qs": {"from": {"value": "tiktok"}}})
+    assert _location(res[0]) == "/app?from=push&pk=morning"
+    assert _uri(res[1]) == "/index.html"          # only a push, not any "from"
 
 
 @pytest.mark.parametrize("param", ["invite", "p", "sky"])

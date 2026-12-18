@@ -3,7 +3,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
-const { go, signIn, onboard, newEmail, expectNoHorizontalOverflow } = require('./helpers');
+const { go, signIn, onboard, newEmail, expectNoHorizontalOverflow, continueOnWeb } = require('./helpers');
 
 const SHOTS = process.env.UX_SHOTS || path.resolve('test-results/ux-shots');
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -21,6 +21,7 @@ async function toConsent(page, tag) {
   const code = (await page.locator('#devCode').innerText()).match(/(\d{6})/)[1];
   await page.fill('#fCode', code);
   await page.click('#authGo');
+  await continueOnWeb(page);
   await expect(page.locator('#vConsent')).toHaveClass(/on/);
 }
 
@@ -405,6 +406,7 @@ test('M9: Sign in says it is working', async ({ page }) => {
   await page.click('#authGo');
   await expect(page.locator('#authGo')).toHaveText('Signing in…');
   await expect(page.locator('#authGo')).toHaveAttribute('aria-busy', 'true');
+  await continueOnWeb(page);
   await expect(page.locator('#vConsent')).toHaveClass(/on/);
 });
 

@@ -93,6 +93,11 @@ test.describe('keyboard only', () => {
     const code = (await page.locator('#devCode').innerText()).match(/(\d{6})/)[1];
     await page.keyboard.type(code);
     await page.keyboard.press('Enter');
+    // "Want the app?" — focus starts on the App Store button; Tab to "Continue on the web".
+    await expect(page.locator('#sheetOk')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#sheetCancel')).toBeFocused();
+    await page.keyboard.press('Enter');
     await expect(page.locator('#vConsent')).toHaveClass(/on/);
     // UX: focus is not moved to the new screen; Tab from <body>.
     const focusedAfterConsentShows = await page.evaluate(() => document.activeElement && document.activeElement.id);

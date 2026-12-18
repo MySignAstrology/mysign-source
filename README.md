@@ -80,10 +80,15 @@ export ANTHROPIC_API_KEY=...        # omit to run in demo mode
 ```
 
 `/` is the public website (`site/`, see `site/README.md`) and the app lives at
-`/app`. Anyone with a session cookie, and old links carrying `?invite=`, `?p=`
-or `?sky=`, is redirected from `/` to `/app` with the query kept. The edge does
+`/app`. Everyone sees the website at `/`, signed in or not; only old links
+carrying `?invite=`, `?p=` or `?sky=` are redirected from `/` to `/app` with the
+query kept. The edge does
 this in production (`deploy/edge/router.js`); `app/server.py` does the same when
 it serves `/` itself, locally and with `staticFromS3` off.
+
+On the web, signing in lasts one browser session (`WEB_SESSION_HOURS` in
+`app/auth.py`), and every sign-in ends on "Want the app?": the App Store, or
+continue on the web. The iPhone app keeps its own 90-day token and never sees it.
 
 Sign in with an email and a six-digit code, agree to the terms, then onboarding
 takes a name, birth date, birth time, and city. From there: the day's reading at

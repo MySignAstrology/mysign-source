@@ -162,31 +162,63 @@ enum Palette {
     static let sky = ground
 }
 
-/// The kit's icon (logo/my-sign-icon.svg): the four-point star and its glint,
-/// drawn from the same paths in a 120-unit box. Under 120px the kit uses the
-/// icon on its own, never the name typed out.
+/// The kit's icon (app/static/brand/my-sign-icon.svg, brand kit v2): a gold
+/// crescent and a violet one around a four-point star, drawn from the same
+/// circles and paths in a 120-unit box. Under 120px the kit uses the icon on
+/// its own, never the name typed out.
 struct KitIcon: View {
     var size: CGFloat = 16
+    private static func rgb(_ hex: UInt32, _ a: Double = 1) -> Color {
+        Color(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,
+              blue: Double(hex & 0xFF) / 255, opacity: a)
+    }
     var body: some View {
         Canvas { ctx, box in
             let k = box.width / 120
             func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * k, y: y * k) }
+            func disc(_ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat) -> Path {
+                Path(ellipseIn: CGRect(x: (cx - r) * k, y: (cy - r) * k, width: 2 * r * k, height: 2 * r * k))
+            }
+            // The glow behind the star.
+            ctx.fill(disc(60, 61, 30), with: .radialGradient(
+                Gradient(stops: [.init(color: Self.rgb(0xEFC97E, 0.6), location: 0),
+                                 .init(color: Self.rgb(0xEFC97E, 0.13), location: 0.4),
+                                 .init(color: Self.rgb(0xEFC97E, 0), location: 1)]),
+                center: p(60, 61), startRadius: 0, endRadius: 30 * k))
+            // Each crescent: a disc with another disc cut out of it.
+            ctx.drawLayer { c in
+                c.clip(to: disc(89.67, 71.43, 64.15), options: .inverse)
+                c.fill(disc(59.55, 61.8, 51.58), with: .linearGradient(
+                    Gradient(stops: [.init(color: Self.rgb(0xFFE9B8), location: 0),
+                                     .init(color: Self.rgb(0xF0BC6C), location: 0.5),
+                                     .init(color: Self.rgb(0xB5683A), location: 1)]),
+                    startPoint: p(0, 10), endPoint: p(0, 113)))
+            }
+            ctx.drawLayer { c in
+                c.clip(to: disc(35.11, 54.18, 59.7), options: .inverse)
+                c.fill(disc(64.15, 61.13, 48.48), with: .linearGradient(
+                    Gradient(stops: [.init(color: Self.rgb(0x4B38B8), location: 0),
+                                     .init(color: Self.rgb(0x8B74EE), location: 0.45),
+                                     .init(color: Self.rgb(0xE6DAFF), location: 1)]),
+                    startPoint: p(0, 13), endPoint: p(0, 110)))
+            }
+            // The star: a long four-point cross, a short one turned 45 degrees, a dot.
+            let light = Self.rgb(0xFFF6E2)
             var star = Path()
-            star.move(to: p(60, 3))
-            star.addCurve(to: p(109, 60), control1: p(61.27, 52.02), control2: p(66.86, 58.52))
-            star.addCurve(to: p(60, 117), control1: p(66.86, 61.48), control2: p(61.27, 67.98))
-            star.addCurve(to: p(11, 60), control1: p(58.73, 67.98), control2: p(53.14, 61.48))
-            star.addCurve(to: p(60, 3), control1: p(53.14, 58.52), control2: p(58.73, 52.02))
+            for (x, y) in [(60.0, 45.5), (60.55, 60.45), (75.5, 61.0), (60.55, 61.55), (60.0, 76.5),
+                           (59.45, 61.55), (44.5, 61.0), (59.45, 60.45)] {
+                if star.isEmpty { star.move(to: p(x, y)) } else { star.addLine(to: p(x, y)) }
+            }
             star.closeSubpath()
             var glint = Path()
-            glint.move(to: p(97, 10))
-            glint.addCurve(to: p(112.5, 27), control1: p(97.4, 24.62), control2: p(99.17, 26.56))
-            glint.addCurve(to: p(97, 44), control1: p(99.17, 27.44), control2: p(97.4, 29.38))
-            glint.addCurve(to: p(81.5, 27), control1: p(96.6, 29.38), control2: p(94.83, 27.44))
-            glint.addCurve(to: p(97, 10), control1: p(94.83, 26.56), control2: p(96.6, 24.62))
+            for (x, y) in [(60.0, 60.0), (64.4, 56.6), (61.0, 61.0), (64.4, 65.4), (60.0, 62.0),
+                           (55.6, 65.4), (59.0, 61.0), (55.6, 56.6)] {
+                if glint.isEmpty { glint.move(to: p(x, y)) } else { glint.addLine(to: p(x, y)) }
+            }
             glint.closeSubpath()
-            ctx.fill(star, with: .color(Palette.gold))
-            ctx.fill(glint, with: .color(Palette.goldLight.opacity(0.9)))
+            ctx.fill(star, with: .color(light))
+            ctx.fill(glint, with: .color(light))
+            ctx.fill(disc(60, 61, 1.6), with: .color(light))
         }
         .frame(width: size, height: size)
         .accessibilityLabel("My Sign")

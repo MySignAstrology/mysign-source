@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { go, newEmail, signIn, onboard } = require('./helpers');
+const { go, newEmail, signIn, onboard, continueOnWeb } = require('./helpers');
 
 /**
  * The social loop, end to end, in two separate browsers: she invites, a
@@ -34,6 +34,7 @@ test('invite a stranger, link up, and respect their privacy', async ({ browser }
   const code = (await ari.locator('#devCode').innerText()).match(/(\d{6})/)[1];
   await ari.fill('#fCode', code);
   await ari.click('#authGo');
+  await continueOnWeb(ari);
   await ari.check('#aiOk');
   await ari.click('#consentGo');
   await onboard(ari, { name: 'Ari', date: '1999-06-21', time: '08:05' });
@@ -130,6 +131,7 @@ test('send a score, they join, and it becomes one linked person', async ({ brows
   await expect(theo.locator('#devCode')).toContainText(/\d{6}/);
   await theo.fill('#fCode', (await theo.locator('#devCode').innerText()).match(/(\d{6})/)[1]);
   await theo.click('#authGo');
+  await continueOnWeb(theo);
   await theo.check('#aiOk');
   await theo.click('#consentGo');
   await onboard(theo, { name: 'Theo', date: '1999-06-21', time: '08:05' });

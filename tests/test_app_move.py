@@ -39,13 +39,19 @@ def test_root_is_the_website_for_strangers(anon):
         assert r.headers["cache-control"] == "no-cache"
 
 
-def test_signed_in_root_goes_to_the_app_keeping_the_query(anon):
+def test_opened_notification_still_lands_in_the_app(anon):
+    r = anon.get("/?from=push&pk=morning")
+    assert r.status_code == 302 and r.headers["location"] == "/app?from=push&pk=morning"
+    assert anon.get("/?from=elsewhere").status_code == 200
+
+
+def test_signed_in_root_still_shows_the_website(anon):
+    # Dec 2026: being signed in no longer skips the homepage.
     sign_in(anon, "move-root@x.com")
-    r = anon.get("/?utm_source=push")
-    assert r.status_code == 302
-    assert r.headers["location"] == "/app?utm_source=push"
-    assert r.headers["cache-control"] == "no-store"
-    assert anon.get("/").headers["location"] == "/app"
+    for url in ("/", "/?utm_source=push"):
+        r = anon.get(url)
+        assert r.status_code == 200
+        assert r.text == (SITE / "index.html").read_text()
 
 
 @pytest.mark.parametrize("query", ["invite=abc_DEF-123", "p=9a8c2c7887ac", "sky=events",

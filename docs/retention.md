@@ -9,7 +9,8 @@ The user-facing version is on `/privacy`. This is the operator's version.
 | Check-ins, episodes, patterns, questions | DynamoDB | while the account exists | `DELETE /api/account` |
 | Push subscription, VAPID | DynamoDB | until turned off or deleted | Settings, or `DELETE /api/account` |
 | Sign-in code | DynamoDB | 15 minutes, single use; the item carries a `ttl` and DynamoDB deletes it (usually within 48h of expiry) | expiry, then TTL |
-| Session cookie | browser | 90 days (`SESSION_DAYS` in `app/auth.py`) | sign-out, or expiry |
+| Session cookie (web) | browser | until the browser closes; the token inside expires after 24h (`WEB_SESSION_HOURS` in `app/auth.py`) | sign-out, closing the browser, or expiry |
+| Session token (iPhone app) | iOS Keychain | 90 days (`SESSION_DAYS` in `app/auth.py`) | sign-out, or expiry |
 | Quota window | DynamoDB | rolling 24h | itself |
 | Operational logs | CloudWatch `/mysign/app`, `/mysign/cron`, `/mysign/mailforward` | **90 days** (`THREE_MONTHS`, set in CDK) | retention policy |
 | Legacy logs | CloudWatch `/aws/lambda/mysign-…` (pre-hardening) | forever until someone sets a policy — set 90 days by hand once | retention policy |

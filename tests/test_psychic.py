@@ -54,10 +54,11 @@ def test_typed_turn_stays_typed(c, monkeypatch):
     assert seen == ["typed"]
 
 
-def test_orb_ships_with_the_page():
+def test_the_planet_needs_no_orb_script():
+    # Lune is a planet drawn in CSS (Dec 2026); the WebGL crystal ball is gone.
     page = (ROOT / "app/static/index.html").read_text()
-    assert "/static/orb.js" in page and (ROOT / "app/static/orb.js").is_file()
-    assert "app/static/orb.js" in (ROOT / "native/build-www.mjs").read_text()
+    assert "/static/orb.js" not in page and not (ROOT / "app/static/orb.js").exists()
+    assert "orb.js" not in (ROOT / "native/build-www.mjs").read_text()
 
 
 # ------------------------------------------------- the studio voice (ElevenLabs)
@@ -317,9 +318,9 @@ def test_room_sends_the_reader_and_analytics_counts_it(c, monkeypatch):
     monkeypatch.setattr(activity, "track", spy_track)
     sign_in(c, "psychic-rd@x.com"); onboard(c)
     c.post("/api/message", json={"text": "how is today", "voice": True, "reader": "juniper"})
-    c.post("/api/message", json={"text": "and tomorrow", "reader": "juniper"})     # typed: no manner
+    c.post("/api/message", json={"text": "and tomorrow", "reader": "juniper"})     # typed, daily chat: no manner
     c.post("/api/message", json={"text": "and after", "voice": True, "reader": "x" * 12})
-    assert seen == ["juniper", None, "x" * 12]       # context.build drops the unknown key
+    assert seen == ["juniper", None, None]           # an unknown key is dropped before it is used
     assert tracked == ["juniper", None, None]
     r = c.post("/api/message", json={"text": "hi", "voice": True, "reader": "x" * 13})
     assert r.status_code == 422

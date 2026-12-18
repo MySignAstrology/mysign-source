@@ -5,6 +5,18 @@ function newEmail(tag) {
   return `${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
 }
 
+/** After a web sign-in on an iPhone or a computer: "Want the app?" — answer
+ *  "Continue on the web". Android never sees it (no Google Play yet). */
+async function continueOnWeb(page) {
+  // Inside the App Store shell (WRAPPED) there is no prompt: wait for whichever comes.
+  const prompt = page.locator('#sheet:not([hidden]) #sheetTitle', { hasText: 'Want the app' });
+  await expect(prompt.or(page.locator('#vConsent.on'))).toBeVisible();
+  if (await prompt.isVisible()) {
+    await page.click('#sheetCancel');
+    await expect(page.locator('#sheet')).toBeHidden();
+  }
+}
+
 /** Sign in and accept the terms. Returns the address used. */
 async function signIn(page, tag, { installOffer = false, sendOffer = false } = {}) {
   const email = newEmail(tag);
@@ -21,6 +33,7 @@ async function signIn(page, tag, { installOffer = false, sendOffer = false } = {
   const code = (await page.locator('#devCode').innerText()).match(/(\d{6})/)[1];
   await page.fill('#fCode', code);
   await page.click('#authGo');
+  await continueOnWeb(page);
   await expect(page.locator('#vConsent')).toHaveClass(/on/);
   await page.check('#aiOk');
   await page.click('#consentGo');
@@ -116,4 +129,4 @@ async function replies(page, n, timeout = 60_000) {
 const signedOutReloaded = page =>
   page.waitForFunction(() => !sessionStorage.getItem('ms_signed_out'));
 
-module.exports = { go, dayAhead, replies, newEmail, signIn, onboard, skipAbout, checkIn, openAboutFromHome, expectNoHorizontalOverflow, signedOutReloaded };
+module.exports = { go, dayAhead, replies, newEmail, signIn, continueOnWeb, onboard, skipAbout, checkIn, openAboutFromHome, expectNoHorizontalOverflow, signedOutReloaded };

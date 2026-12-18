@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { go, newEmail, signIn, onboard, signedOutReloaded } = require('./helpers');
+const { go, newEmail, signIn, onboard, signedOutReloaded, continueOnWeb } = require('./helpers');
 
 /**
  * Every control in the app, pressed, with the thing it is supposed to do
@@ -138,6 +138,7 @@ test.describe('sign-in and onboarding controls', () => {
     const code = (await page.locator('#devCode').innerText()).match(/(\d{6})/)[1];
     await page.fill('#fCode', code);
     await page.click('#authGo');
+    await continueOnWeb(page);
     await on(page, '#vConsent');
     await expect(page.locator('#consentGo')).toBeDisabled();   // AI consent comes first
     await page.check('#aiOk');

@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
-const { go, signIn, onboard, newEmail, signedOutReloaded } = require('./helpers');
+const { go, signIn, onboard, newEmail, signedOutReloaded, continueOnWeb } = require('./helpers');
 
 const SHOTS = process.env.QA_SHOTS || path.resolve('test-results/qa-shots');
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -164,6 +164,7 @@ test.describe('settings', () => {
     const code = (await page.locator('#devCode').innerText()).match(/(\d{6})/)[1];
     await page.fill('#fCode', code);
     await page.click('#authGo');
+    await continueOnWeb(page);
     await expect(page.locator('#vConsent')).toHaveClass(/on/);
   });
 
@@ -245,6 +246,7 @@ test.describe('session and navigation', () => {
     const code = (await page.locator('#devCode').innerText()).match(/(\d{6})/)[1];
     await page.fill('#fCode', code);
     await page.click('#authGo');
+    await continueOnWeb(page);
     await expect(page.locator('#vConsent')).toHaveClass(/on/);
     await page.reload();
     await expect(page.locator('#vConsent')).toHaveClass(/on/);
