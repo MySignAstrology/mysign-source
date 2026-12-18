@@ -297,7 +297,7 @@ label:has(input[type=checkbox]){text-transform:none;letter-spacing:normal;font-w
    context — so the open list has to lift its whole field above the button. */
 .field:focus-within,.field:has(.ac:not([hidden])){z-index:20}
 .view.on > :has(.ac:not([hidden])){position:relative;z-index:25}
-input[type=date],input[type=time]{padding-left:.8rem!important;padding-right:.6rem!important;font-size:.9375rem!important}
+input[type=date],input[type=time]{padding-left:.8rem!important;padding-right:.6rem!important;font-size:1rem!important}  /* 16px or more: iPhone zooms the page into smaller fields and stays zoomed */
 input[type=text],input[type=date],input[type=time],select{
   width:100%;font:inherit;font-size:1rem;color:var(--ink);background:var(--surface);
   border:1px solid var(--rule-2);border-radius:var(--r-sm);padding:.85rem 1rem;min-width:0;
@@ -1317,8 +1317,8 @@ details.receipts[open] > summary::after{content:" −"}
 .t2box .t2chips button[aria-pressed=true],.t2box .t2feels button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-wash);color:var(--accent);font-weight:650}
 .t2box .t2sum{font-family:var(--display);font-size:1.05rem;line-height:1.4;margin:.2rem 0 .5rem;color:var(--ink)}
 .t2box ol{list-style:none;padding:0;margin:0}
-.t2box ol li{display:grid;grid-template-columns:3.2rem 2.4rem 1fr;gap:.15rem .5rem;padding:.45rem 0;border-top:1px solid var(--rule);font-size:.8125rem;align-items:baseline}
-.t2box ol li .d{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:.75rem;color:var(--ink-2)}
+.t2box ol li{display:grid;grid-template-columns:4.1rem 2.4rem 1fr;gap:.15rem .5rem;padding:.45rem 0;border-top:1px solid var(--rule);font-size:.8125rem;align-items:baseline}
+.t2box ol li .d{white-space:nowrap;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:.75rem;color:var(--ink-2)}
 .t2box ol li .s{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:.8125rem;color:var(--ink)}
 .t2box ol li .l{color:var(--ink-2);min-width:0;overflow-wrap:anywhere}
 .t2box ol li .l b{color:var(--ink);font-weight:600}
@@ -2010,6 +2010,7 @@ button.ghost,.pill{background:transparent}
         <input type="text" id="fCode" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="000000">
       </div>
       <button class="primary" id="authGo" disabled>Send me a code</button>
+      <p class="hint" id="authNote" role="status"></p>
       <p class="err" id="authErr" role="alert"></p>
       <div class="devcode" id="devCode" hidden></div>
       <p class="hint" id="accuracyLink" style="margin-top:1.4rem">Planet positions checked against NASA JPL. <a href="/accuracy" target="_blank" rel="noopener">See the evidence</a></p>
@@ -3464,7 +3465,7 @@ function authBusy(on, text){
   else { if (b.dataset.idle) b.textContent = b.dataset.idle; b.removeAttribute('aria-busy'); }
 }
 $('#authGo').onclick = async () => {
-  $('#authErr').textContent = '';
+  $('#authErr').textContent = ''; $('#authNote').textContent = '';
   authBusy(true, awaitingCode ? 'Signing in…' : 'Sending…');
   try {
     if (!awaitingCode) {
@@ -5539,6 +5540,8 @@ const Gloss = (() => {
       while ((m = re.exec(text))) {
         const word = m[2], t = byWord[word.toLowerCase()];
         if (!t || seen.has(t.term)) continue;      // once per paragraph is enough
+        // "Sun 20" or "Sun, Dec 20" is a Sunday, not the planet ("Sun 26°" still is).
+        if (/^sun$/i.test(word) && /^(,?\s*\d{1,2}(?![\d°])|,?\s*[A-Z][a-z]{2}\.?\s+\d)/.test(text.slice(m.index + m[0].length))) continue;
         seen.add(t.term);
         frag = frag || document.createDocumentFragment();
         const start = m.index + m[1].length;
@@ -8461,7 +8464,8 @@ async function boot(force){
       const why = sessionStorage.getItem('ms_signed_out');
       if (why) {
         sessionStorage.removeItem('ms_signed_out');
-        $('#authErr').textContent = why === 'deleted' ? 'Your account and everything in it has been deleted.' : "You're signed out.";
+        // Something she chose to do, so a calm note, not a red error.
+        $('#authNote').textContent = why === 'deleted' ? 'Your account and everything in it has been deleted.' : "You're signed out.";
       }
     } catch (e) {}
     // A refresh on the code step keeps the code she's already been sent.
@@ -8592,7 +8596,7 @@ function t2WeekHTML(p, cid){
       aria-pressed="${k === intent}">${v}</button>`).join('');
   const day = d => { const x = new Date(d.date + 'T12:00:00'); return `${d.weekday.slice(0, 3)} ${x.getDate()}`; };
   const rows = p.days ? `<ol aria-label="The next seven days">${p.days.map(d => `
-      <li class="${d.best ? 'best' : ''}"><span class="d">${esc(day(d))}</span>
+      <li class="${d.best ? 'best' : ''}"><span class="d" data-nogloss>${esc(day(d))}</span>
         <span class="s">${d.score}</span>
         <span class="l"><b>${esc(d.label)}</b> · ${esc(d.line.replace(/^\w{3}: /, ''))}</span></li>`).join('')}</ol>`
     : `<p class="t2note"><b>${esc(p.best_day.weekday)}</b> · ${p.best_day.score} (${esc(p.best_day.label)}). ${esc(WRAPPED ? withoutPlus(p.plus_note) : (p.plus_note || ''))}</p>`;
@@ -9022,6 +9026,10 @@ async function renderCircle(id){
     </div>`;
 }
 
+// A fix (a name typed, a person ticked) clears the last complaint about it.
+$('#circles').oninput = e => {
+  if (e.target.closest('#circleNew') && $('#circleErr')) $('#circleErr').textContent = '';
+};
 $('#circles').onclick = async e => {
   const chip = e.target.closest('[data-circle]');
   if (chip) { circleNew = false; circleOpen = circleOpen === chip.dataset.circle ? null : chip.dataset.circle; return renderCircles(); }

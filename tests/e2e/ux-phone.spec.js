@@ -113,7 +113,7 @@ test.describe('H5: App Store wrapper readiness', () => {
     await page.click('#signOut');
     await expect(page).toHaveURL(/\/app$/);
     await expect(page.locator('#vAuth')).toHaveClass(/on/);
-    await expect(page.locator('#authErr')).toHaveText("You're signed out.");
+    await expect(page.locator('#authNote')).toHaveText("You're signed out.");
   });
 
   test('Compare plans opens and closes the table', async ({ page }) => {
@@ -507,4 +507,28 @@ test('Low 11: no glossary button inside an aria-hidden wrapper', async ({ page }
   await onboard(page);
   await expect(page.locator('#rdBig3 .b3').first()).toBeVisible();
   expect(await page.locator('[aria-hidden="true"] button.gloss').count()).toBe(0);
+});
+
+// iPhone release 1.9 (13), simulator walkthrough, 2026-12-17.
+test('iOS 1: date fields are 16px or more, so iPhone does not zoom in and stay zoomed', async ({ page }) => {
+  await signIn(page, 'ux-datezoom');
+  await expect(page.locator('#fDate')).toBeVisible();
+  const px = await page.locator('#fDate').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  expect(px).toBeGreaterThanOrEqual(16);
+});
+
+test('iOS 2: "Sun 20" is a Sunday, not the planet; "Sun 26°" still is', async ({ page }) => {
+  await signIn(page, 'ux-sunday');
+  const got = await page.evaluate(() => {
+    const p = document.createElement('p');
+    p.textContent = 'Sun 20 is quiet. Sun, Dec 20 too.';
+    const q = document.createElement('p');
+    q.textContent = 'Sun 26° Sagittarius.';
+    document.body.append(p, q);
+    Gloss.wrapIn(p); Gloss.wrapIn(q);
+    const n = [p.querySelectorAll('button.gloss').length, q.querySelectorAll('button.gloss').length];
+    p.remove(); q.remove();
+    return n;
+  });
+  expect(got).toEqual([0, 1]);
 });

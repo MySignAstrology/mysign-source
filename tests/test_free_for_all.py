@@ -71,3 +71,14 @@ def test_no_price_on_the_public_pages():
     for f in ["app/static/terms.html", "app/static/refunds.html", "site/ig.html", "site/index.html"]:
         html = (root / f).read_text()
         assert "$9.99" not in html and "$59.99" not in html, f
+
+
+def test_on_the_circles_form_does_not_mention_a_free_first_circle(monkeypatch):
+    # The note explains a limit; with everything free there's no limit to explain.
+    import app.server  # noqa: F401  (loads app.social without an import loop)
+    from app import social
+    monkeypatch.setenv("MYSIGN_FREE_FOR_ALL", "1")
+    assert social.list_circles(uid=_uid())["plan_note"] == ""
+    monkeypatch.delenv("MYSIGN_FREE_FOR_ALL")
+    monkeypatch.setitem(plan.PRICES, "available", True)
+    assert "first circle is free" in social.list_circles(uid=_uid())["plan_note"]

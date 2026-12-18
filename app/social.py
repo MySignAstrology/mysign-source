@@ -97,8 +97,10 @@ def list_circles(uid: str = Depends(consented)):
     return {"circles": [_public(uid, c, rows) for c in _circles(uid)],
             "people": len(rows),           # lets Home decide on "Before you date" cheaply
             "free_circles": SOC.FREE_CIRCLES, "min": SOC.MIN_MEMBERS, "max": SOC.MAX_MEMBERS,
-            "plan_note": "Your first circle is free. With Plus you can have as many as you like — "
-                         "it's included in the same price, never a separate purchase."}
+            # Only while Plus is on sale: with everything free there's no limit to explain.
+            "plan_note": ("Your first circle is free. With Plus you can have as many as you like — "
+                          "it's included in the same price, never a separate purchase.")
+                         if plan.for_sale() else ""}
 
 
 @router.post("/api/circles")

@@ -566,7 +566,7 @@ test.describe('settings', () => {
     await page.fill('#sheetInput', 'DELETE');
     await page.click('#sheetOk');
     await expect(page).toHaveURL(/\/app$/);
-    await expect(page.locator('#authErr')).toContainText('deleted');
+    await expect(page.locator('#authNote')).toContainText('deleted');
     await page.goto('/app');
     await on(page, '#vAuth');
   });
