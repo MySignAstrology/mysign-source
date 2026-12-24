@@ -244,19 +244,30 @@ updated 1 July 2026), 7996868 ("Is my data used for model training?") and 154259
 | Call | Code | What is sent | When |
 |---|---|---|---|
 | Chat reply (agent loop, streamed, up to 6 rounds) | `engine/agent.py`, `server.py /api/message` | system prompt (cached); context block: date, safety tier, today's check-in (mood + text), sky facts, names + relations of people she's mentioned, up to 6 saved people with scores, her "about you" lists and `dream` (labels only, no placements; `engine/about.py context_lines`), last 7 days of episode summaries + one verbatim quote each, up to 4 retrieved older episodes, patterns, recurring topics/people counts; **last ~9 messages verbatim**; the new message. Tool results as needed: her natal placements, sky for a date, a saved person's compatibility summary (name, relation, scores, themes; not their raw birth date), memory search results (summaries + quotes), ranking of saved people | every non-crisis message |
-| Safety classifier | `engine/safety.py classify` | the message text only | every message the regex pre-filter didn't already mark red |
+| Safety classifier | `engine/safety.py classify` | the message, the **last 6 turns** of the thread (400 characters each) and whether a crisis episode is open | every message and check-in text, up to an hourly ceiling on red ones |
+| Crisis reply | `engine/redreply.py` | the message, **up to 8 earlier turns**, the kind of crisis, her country's crisis lines, whether an episode is open; no chart | every red message, up to an hourly and daily ceiling; past it, or on failure, `engine/crisis.py` answers with written text |
+| Line of the day | `engine/dayline.py` | first name, placements, up to 2 transits, **yesterday's mood number and feeling words** (never check-in text) | once a day; not the morning after a red check-in |
 | Memory extraction | `engine/memory.py extract_day` | **the whole day's transcript, both sides**, plus the check-in JSON | once per finished day, on her next app open |
 | Weekly pattern proposal | `memory.propose_patterns` | **every episode she has ever had**, as indented JSON (summaries, quotes, people, topics, decisions, moods, tiers, sky states) | weekly, once she has ≥10 episodes |
 | Natal reading | `engine/reading.py` | **her first name** + chart facts (Sun/Moon/rising, houses, aspects) | once per tradition, at first reading |
 | Compatibility reading | `engine/compat.py narrate` | the other person's **name** + kind + computed scores, themes, contacts | once per person, when she opens the written reading |
-| Suggested replies | `engine/chips.py suggest` | **her latest message and the reply to it**, nothing else | after every non-crisis reply |
-| Push (only if `push_style == "sky"`) | `app/cron.py _compose` | the push context block (as chat, with top 3 aspects) | daily at 07:30 local. The default `line` style uses a written library and **makes no model call** |
+| Suggested replies | `engine/chips.py suggest` | **her latest message and the reply to it**, and up to 6 saved people's names and relations | after every non-crisis reply |
+| Push (only if `push_style == "sky"`) | `app/cron.py _compose` | the push context block (as chat, with top 3 aspects) | daily at 07:30 local. The default `line` style sends the line of the day (above) |
 
 **Never sent:** email address, phone number, uid, raw birth date/time/place (only computed chart
-facts), push endpoints. **Never sent to the model at all:** red-tier crisis
-messages after the regex pre-filter fires. Those get a canned reply. A message
-that only the model classifier marks red has already been sent to Anthropic
-once, for classification.
+facts), push endpoints. Crisis messages **are** sent, for the
+safety check and for the reply (this page used to say they were not).
+
+### What goes to ElevenLabs
+
+Only with her yes: `account.voice_consent` (`app/psychic.py`, `POST /api/psychic/consent`,
+asked in Lune's room before her first words). `/api/psychic/speak` refuses without it.
+Sent: the words being read aloud, which can hold her name, chart facts and what she
+has said. Never sent: her uid, email or birth details as fields, or any red-tier reply.
+On accounts other than Enterprise, ElevenLabs keeps text and audio in history by default
+and may train on them unless "Improve the models for everyone" is turned off under
+Terms and privacy > Data use. `enable_logging=false` (zero retention) is Enterprise only.
+If either changes, change `/privacy` and `#rmAsk`, and bump `psychic.CONSENT_VERSION`.
 
 ---
 

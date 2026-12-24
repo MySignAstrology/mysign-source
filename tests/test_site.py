@@ -23,7 +23,7 @@ import serve  # site/serve.py
 
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_.:-]{0,59}$")
 # Paths the page may link to that the app, not site/, answers.
-APP_ROUTES = {"/app", "/privacy", "/terms", "/refunds", "/support", "/cookies", "/accuracy", "/shop", "/check", "/gifts"}
+APP_ROUTES = {"/2027", "/app", "/privacy", "/terms", "/refunds", "/support", "/cookies", "/accuracy", "/shop", "/check", "/gifts"}
 FONT_HOSTS = ()
 
 

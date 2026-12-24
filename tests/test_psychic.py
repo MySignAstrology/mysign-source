@@ -85,8 +85,12 @@ def studio(monkeypatch):
     return sent
 
 
+def _agree(c, ok=True):
+    assert c.post("/api/psychic/consent", json={"ok": ok}).json()["ok"]
+
+
 def _answered(c, email):
-    sign_in(c, email); onboard(c)
+    sign_in(c, email); onboard(c); _agree(c)
     c.post("/api/message", json={"text": "Why am I so restless?", "voice": True})
     return [m for m in c.get("/api/state").json()["thread"] if m["role"] == "assistant"][-1]["text"]
 
@@ -94,12 +98,13 @@ def _answered(c, email):
 def test_no_key_no_studio_voices(c, monkeypatch):
     monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
     sign_in(c, "psychic3@x.com"); onboard(c)
-    assert c.get("/api/psychic/voices").json() == {"enabled": False, "voices": []}
+    assert c.get("/api/psychic/voices").json() == {"available": False, "enabled": False,
+                                                   "asked": False, "voices": []}
     assert c.post("/api/psychic/speak", json={"text": "hi", "voice": "lune"}).status_code == 404
 
 
 def test_voices_never_show_ids(c, studio):
-    sign_in(c, "psychic4@x.com"); onboard(c)
+    sign_in(c, "psychic4@x.com"); onboard(c); _agree(c)
     r = c.get("/api/psychic/voices").json()
     assert r["enabled"] and {v["key"] for v in r["voices"]} >= {"lune", "silas"}
     assert all(set(v) == {"key", "label", "blurb"} for v in r["voices"])
@@ -115,9 +120,11 @@ def test_speaks_a_sentence_she_said(c, studio):
 
 
 def test_speaks_the_rooms_own_lines(c, studio):
-    sign_in(c, "psychic6@x.com"); onboard(c)
+    sign_in(c, "psychic6@x.com"); onboard(c); _agree(c)
     for line in ["Come in. I'm Zara the Seer. Ask me what's on your mind.",
-                 "I am Old Silas. The stars are listening."]:
+                 "I am Old Silas. The stars are listening.",
+                 "Hi, I'm Lune, your planet. Ask me anything.",
+                 "I'm Lune, your planet. I'm listening."]:
         assert c.post("/api/psychic/speak", json={"text": line, "voice": "silas"}).status_code == 200
 
 
@@ -135,11 +142,62 @@ def test_wont_say_anything_else(c, studio):
 def test_daily_budget(c, studio, monkeypatch):
     from app import psychic
     monkeypatch.setitem(psychic.DAILY, "free", 60)
-    sign_in(c, "psychic8@x.com"); onboard(c)
+    sign_in(c, "psychic8@x.com"); onboard(c); _agree(c)
     line = "Come in. I'm Madame Lune. Ask me what's on your mind."     # 53 characters
     assert c.post("/api/psychic/speak", json={"text": line, "voice": "lune"}).status_code == 200
     assert c.post("/api/psychic/speak", json={"text": line, "voice": "lune"}).status_code == 200  # 53 < 60: one more
     assert c.post("/api/psychic/speak", json={"text": line, "voice": "lune"}).status_code == 429
+
+
+def test_nothing_goes_to_elevenlabs_without_her_yes(c, studio, monkeypatch):
+    from app import psychic
+    sign_in(c, "psychic11@x.com"); onboard(c)
+    line = {"text": "Hi, I'm Lune, your planet. Ask me anything.", "voice": "lune"}
+    r = c.get("/api/psychic/voices").json()
+    # `enabled` is all the older iPhone builds read: false keeps them on the device's voice.
+    assert r["available"] and not r["enabled"] and not r["asked"]
+    assert c.post("/api/psychic/speak", json=line).status_code == 403
+    _agree(c, False)
+    r = c.get("/api/psychic/voices").json()
+    assert r["asked"] and not r["enabled"]
+    assert c.post("/api/psychic/speak", json=line).status_code == 403
+    assert studio == []
+    _agree(c)
+    assert c.get("/api/psychic/voices").json()["enabled"]
+    assert c.post("/api/psychic/speak", json=line).status_code == 200
+    assert c.get("/api/export").json()["account"]["voice_consent"]["ok"] is True
+    # Taken back: stops at once. New terms: asked again.
+    _agree(c, False)
+    assert c.post("/api/psychic/speak", json=line).status_code == 403
+    _agree(c)
+    monkeypatch.setattr(psychic, "CONSENT_VERSION", "later")
+    r = c.get("/api/psychic/voices").json()
+    assert not r["enabled"] and not r["asked"]
+    assert c.post("/api/psychic/speak", json=line).status_code == 403
+    assert len(studio) == 1
+
+
+def test_a_crisis_reply_never_goes_to_elevenlabs(c, studio):
+    sign_in(c, "psychic12@x.com"); onboard(c); _agree(c)
+    c.post("/api/message", json={"text": "I want to kill myself", "voice": True})
+    last = c.get("/api/state").json()["thread"][-1]
+    assert last["role"] == "assistant" and last["tier"] == "red"
+    first = last["text"].split("\n")[0].strip()
+    assert c.post("/api/psychic/speak", json={"text": first, "voice": "lune"}).status_code == 403
+    assert studio == []
+
+
+def test_the_rooms_lines_are_ones_the_server_will_speak():
+    """The greeting changed once and the server's list didn't: she lost her
+    studio voice until the room was reopened."""
+    import re
+
+    from app import psychic
+    page = (ROOT / "app/static/index.html").read_text()
+    lines = re.findall(r"`((?:Hi, )?I'm \$\{cfg\.name\}[^`]*)`", page)
+    assert len(lines) == 2
+    for ln in lines:
+        assert psychic.allowed(ln.replace("${cfg.name}", "Lune"), [])
 
 
 def test_voice_file_is_complete():
@@ -209,7 +267,7 @@ def test_voice_line_in_the_block():
 
 
 def test_studio_voice_hears_the_spoken_form(c, studio):
-    sign_in(c, "psychic10@x.com"); onboard(c)
+    sign_in(c, "psychic10@x.com"); onboard(c); _agree(c)
     line = "Come in. I'm Madame Lune. Ask me what's on your mind."
     c.post("/api/psychic/speak", json={"text": line, "voice": "lune"})
     assert studio[-1][1] == line            # already speakable: unchanged

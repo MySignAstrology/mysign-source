@@ -1361,9 +1361,9 @@ def mood_note_today(uid: str = Depends(consented)):
 def card_year(uid: str = Depends(consented)):
     """Her year in colour: one square per day she checked in."""
     m = mood_summary(uid)
-    if len(m.get("year") or {}) < 7:
+    if len(m.get("year") or {}) < mood_mod.YEAR_CARD_DAYS:
         raise HTTPException(404, "A week of check-ins first.")
-    year = _today(uid).year
+    year = int(min(m["year"])[:4])      # in January, the year that just ended
     svg = cards.year_card(year, m["year"])
     return Response(svg, media_type="image/svg+xml",
                     headers={"Content-Disposition": f'inline; filename="my-sign-{year}.svg"'})
@@ -1443,7 +1443,8 @@ def export_everything(uid: str = Depends(me)):
     held = {}
     # Account settings belong in her copy too.
     prefs = {k: acct.get(k) for k in ("tz", "push_time", "push_style", "push_off",
-                                      "analytics_off", "consent_version", "ai_consent")}
+                                      "analytics_off", "consent_version", "ai_consent",
+                                      "voice_consent")}
     for kind in sorted(store.keys(uid)):
         if kind.startswith(("sky-", "thread", "quota", "rolled_through")) or "#ctr" in kind:
             continue        # derived from the ephemeris, or bookkeeping
@@ -3242,9 +3243,32 @@ class Speak(BaseModel):
 
 @app.get("/api/psychic/voices")
 def psychic_voices(uid: str = Depends(consented)):
-    """The psychic room's studio voices, when ElevenLabs is set up here."""
+    """
+    The psychic room's studio voices. available: ElevenLabs is set up here.
+    enabled: and she has agreed to it, so it may be used. asked: she has
+    answered, either way. Older iPhone builds read only `enabled`, and use the
+    device's voice while it is false.
+    """
     on = psychic.enabled()
-    return {"enabled": on, "voices": psychic.public_voices() if on else []}
+    yes = psychic.agreed(load(uid, "account", {}))
+    return {"available": on, "enabled": on and yes is True, "asked": yes is not None,
+            "voices": psychic.public_voices() if on else []}
+
+
+class VoiceConsent(BaseModel):
+    ok: bool
+
+
+@app.post("/api/psychic/consent")
+def psychic_consent(b: VoiceConsent, uid: str = Depends(consented)):
+    """May her replies be sent to ElevenLabs to be read aloud? Asked before the
+    first time, and changeable in Lune's Voice settings."""
+    acct = load(uid, "account", {})
+    acct["voice_consent"] = {"ok": b.ok, "version": psychic.CONSENT_VERSION,
+                             "at": dt.datetime.now().isoformat(timespec="seconds")}
+    save(uid, "account", acct)
+    log.emit("psychic.consent", uid=uid, ok=b.ok, version=psychic.CONSENT_VERSION)
+    return {"ok": True, "enabled": psychic.enabled() and b.ok}
 
 
 @app.post("/api/psychic/speak")
@@ -3252,16 +3276,21 @@ async def psychic_speak(b: Speak, uid: str = Depends(consented)):
     """
     One line of the reader's reply, as MP3 from ElevenLabs. Only words she was
     actually given (her latest replies, or the room's fixed lines), on a
-    daily character budget. 404 when ElevenLabs isn't set up: the room then
-    uses the device's own voices.
+    daily character budget. 404 when ElevenLabs isn't set up, 403 until she
+    has agreed to it: the room then uses the device's own voices.
     """
     if not psychic.enabled():
         raise HTTPException(404, "No studio voices here.")
+    if psychic.agreed(load(uid, "account", {})) is not True:
+        raise HTTPException(403, "Say yes to the studio voice first.")
     v = psychic.voice(b.voice)
     if not v:
         raise HTTPException(400, "Unknown voice.")
     text = b.text.strip()
-    replies = [x.get("text") or "" for x in thread.recent(uid, 6) if x.get("role") == "assistant"][-2:]
+    # A crisis reply is never sent out to be read aloud: the device reads it.
+    replies = [x.get("text") or "" for x in
+               [x for x in thread.recent(uid, 6) if x.get("role") == "assistant"][-2:]
+               if x.get("tier") != "red"]
     if not psychic.allowed(text, replies):
         raise HTTPException(403, "She can only say what she has already answered.")
     day = plan._cap_day(uid, _today(uid)).isoformat()

@@ -297,6 +297,31 @@ def test_year_grid_and_card(c):
         assert r.status_code == 200 and "in color" in r.text and "private" not in r.text
 
 
+def test_january_shows_the_year_that_just_ended():
+    dec = [(f"2026-12-{d:02d}", {"mood": 6}) for d in range(1, 32)]
+    jan = [(f"2027-01-{d:02d}", {"mood": 8}) for d in range(1, 11)]
+    years = lambda rows, *day: {k[:4] for k in mood.summary(rows, dt.date(*day))["year"]}  # noqa: E731
+    assert len(mood.summary(dec, dt.date(2027, 1, 1))["year"]) == 31    # it used to be 0
+    assert years(dec, 2026, 12, 31) == {"2026"}
+    assert years(dec + jan, 2027, 1, 31) == {"2026"}                    # never two years at once
+    assert years(dec + jan, 2027, 2, 1) == {"2027"}
+    assert years(dec[:6] + jan, 2027, 1, 10) == {"2027"}                # too few days to draw last year
+
+
+def test_the_january_card_is_last_years(c, monkeypatch):
+    code = c.post("/api/auth/request", json={"email": "moodjan@x.com"}).json()["dev_code"]
+    uid = c.post("/api/auth/verify", json={"email": "moodjan@x.com", "code": code}).json()["uid"]
+    c.post("/api/consent", json={"ai": True})
+    c.post("/api/onboard", json={"name": "Maya", "date": "1999-03-14", "time": "04:42", "city": "Chicago IL"})
+    from engine.store import save as _save
+    for d in range(20, 32):
+        _save(uid, f"checkin-2026-12-{d}", {"mood": 7, "text": "x"})
+    monkeypatch.setattr(server, "_today", lambda uid: dt.date(2027, 1, 2))
+    r = c.get("/api/card/year.svg")
+    assert r.status_code == 200 and ">2026<" in r.text and "12 days checked in" in r.text
+    assert "my-sign-2026.svg" in r.headers["content-disposition"]
+
+
 def test_period_is_a_tag():
     assert mood.clean(None, [], ["period"])[2] == ["period"]
 

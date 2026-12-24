@@ -1253,6 +1253,23 @@ def test_the_ai_provider_safety_reads_and_age_are_on_the_consent_screen(c):
     assert 'href="/privacy"' in html and 'href="/terms"' in html
 
 
+def test_privacy_page_says_what_the_code_sends(c):
+    """Each of these was wrong once (audit, 23 Dec 2026)."""
+    from app import psychic
+    from engine import redreply, safety, voice
+    pv = c.get("/privacy").text
+    assert "not sent to the AI for a reply" not in pv and "with no AI involved" not in pv
+    assert "Claude writes that reply too" in pv
+    assert "ElevenLabs, only if you say yes" in pv and psychic.CONSENT_VERSION == "2026-12"
+    # Numbers the page states, against the code that decides them.
+    import inspect
+    sig = inspect.signature(safety._thread_text).parameters
+    assert (sig["limit"].default, sig["chars"].default) == (6, 400)
+    assert "last six messages" in pv and "up to 400 characters" in pv
+    assert redreply.HISTORY_TURNS == 8 and "up to eight messages before it" in pv
+    assert voice.history_window("v2") - 1 == 15 and "last 15 or so messages" in pv
+
+
 def test_legal_pages_are_served_and_specific(c):
     pv = c.get("/privacy")
     assert pv.status_code == 200

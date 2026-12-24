@@ -759,6 +759,14 @@ html.in-app.scrolling .sky *::after{animation-play-state:paused!important}
   background:var(--own,#f3eae2);border:2px solid #f3eae2;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .rm-set input.hue::-moz-range-thumb{width:1.5rem;height:1.5rem;border-radius:50%;background:var(--own,#f3eae2);border:2px solid #f3eae2}
 .rm-set input[type=checkbox]{accent-color:#9b6bff}
+.rm-why{margin:.35rem 0 0;font-size:.8125rem;line-height:1.45;color:#cbbfd0}
+.rm-ask{position:absolute;left:0;right:0;bottom:0;z-index:6;max-width:30rem;max-height:82%;overflow-y:auto;margin:0 auto;padding:1.4rem 1.3rem calc(1.3rem + env(safe-area-inset-bottom));
+  background:#1b1424;color:#f3eae2;border-radius:1.4rem 1.4rem 0 0;box-shadow:0 -12px 50px rgba(0,0,0,.55)}
+.rm-ask[hidden]{display:none}
+.rm-ask h3{margin:0 0 .6rem;font-size:1.25rem;color:inherit}
+.rm-ask p{margin:0 0 .8rem;font-size:.9375rem;line-height:1.5;color:#e4dae6}
+.rm-ask a{color:inherit;text-decoration:underline}
+.rm-ask button{display:block;width:100%;min-height:2.9rem;margin-top:.6rem;padding:.6rem 1rem;border-radius:999px;border:1px solid #8a7a96;background:none;color:#f3eae2;font:inherit;font-weight:600;cursor:pointer}
 .rm-setfoot{flex:none;display:flex;gap:.6rem;align-items:center;margin-top:.8rem}
 .rm-setfoot .done{margin-top:0;flex:1}.rm-setfoot .ghost{flex:none}
 @media (prefers-reduced-motion:reduce){.rm-candle::before,.rm-reader .eye,.rm-orb .fallback{animation:none}}
@@ -2177,6 +2185,12 @@ button.ghost,.pill{background:transparent}
     </section>
     <section class="view" id="vToday">
       <h2 class="mhead">You and your people, <em>today</em></h2>
+      <!-- Around New Year only (year2027Card): the public /2027 page. -->
+      <div class="card famous" id="year2027" hidden>
+        <h3>Your 2027</h3>
+        <p class="lede">The three dates that matter most for you, from your birthday and the real sky.</p>
+        <a class="more" href="/2027" data-track="year_open">See my dates →</a>
+      </div>
     </section>
 
     <!-- ============ the reading ============ -->
@@ -2534,6 +2548,14 @@ button.ghost,.pill{background:transparent}
     </div>
     <p class="rm-ai" id="rmAi"></p>
   </div>
+  <!-- Asked once, before the first words go to ElevenLabs (POST /api/psychic/consent). Keep in step with privacy.html. -->
+  <div class="rm-ask" id="rmAsk" role="dialog" aria-labelledby="rmAskT" aria-describedby="rmAskP" hidden>
+    <h3 id="rmAskT">Which voice should I use?</h3>
+    <p id="rmAskP">My studio voice is made by <strong>ElevenLabs</strong>, another company. To use it, the words I read aloud are sent to them. Those can include your name, your chart or things you&rsquo;ve told me. They may keep them, and may use them to improve their own models.</p>
+    <p>Your device&rsquo;s own voice sends them nothing. You can change this any time in my Voice settings. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></p>
+    <button type="button" id="rmAskYes">Use the ElevenLabs voice</button>
+    <button type="button" id="rmAskNo">Use this device&rsquo;s voice</button>
+  </div>
   <div class="rm-set" id="rmSet" role="dialog" aria-label="Customize your planet" hidden>
     <div class="rm-tabs" id="psTabs">
       <button type="button" data-t="planet" aria-pressed="true">Planet</button><button type="button" data-t="color" aria-pressed="false">Color</button>
@@ -2557,6 +2579,8 @@ button.ghost,.pill{background:transparent}
       <div class="field"><label for="psTilt">Tilt</label><input type="range" id="psTilt" min="-35" max="35" step="1"></div>
     </section>
     <section data-t="voice" hidden>
+      <div class="field" id="psStudioRow" hidden><label class="tog"><input type="checkbox" id="psStudio" aria-describedby="psStudioWhy"> Use the studio voice</label>
+        <p class="rm-why" id="psStudioWhy">Sends the words read aloud to ElevenLabs, the company that makes the voice. Off: this device reads them and nothing is sent.</p></div>
       <div class="field"><label for="psVoice">Voice</label><select id="psVoice"></select></div>
       <div class="field"><label for="psRate">Pace</label><input type="range" id="psRate" min="0.6" max="1.3" step="0.05"></div>
       <div class="field"><label for="psPitch">Pitch</label><input type="range" id="psPitch" min="0.5" max="1.5" step="0.05"></div>
@@ -4433,8 +4457,8 @@ function yearGrid(year){
     }).join('')}</div>`;
   }).join('');
   return `<p class="mlabel">${y}, in colour</p>
-    <div class="mood-year" role="img" aria-label="${days.length} days checked in this year">${cols}</div>
-    <p class="mood-note">${days.length} days so far. <button type="button" class="go" data-share-year>Share my year</button></p>`;
+    <div class="mood-year" role="img" aria-label="${days.length} days checked in, ${y}">${cols}</div>
+    <p class="mood-note">${days.length} days${y < new Date().getFullYear() ? '' : ' so far'}. <button type="button" class="go" data-share-year>Share my year</button></p>`;
 }
 // "a 6", "an 8": the article for a 1-10 score said aloud.
 const aN = n => (Number(n) === 8 ? 'an' : 'a') + ' ' + n;
@@ -5039,17 +5063,50 @@ const Psychic = (() => {
   let sign = '', state = 'idle', rec = null, heard = '', greeted = false, asked = false;
   let inLevel = 0, outLevel = 0, raf = 0, talking = 0, gen = 0, streamDone = true, spokenTo = 0, turn = 0, lastFocus = null;
   // Studio voices (ElevenLabs, through /api/psychic/speak) when the server has them.
-  let studio = null, studioTried = false, studioOff = false;
+  // offer: they exist here. studio: and she has agreed to ElevenLabs, so they
+  // may be used. plain: this answer is a crisis reply, which stays on the device.
+  let studio = null, offer = null, studioAsked = false, studioTried = false, studioOff = false, plain = false;
   let actx = null, analyser = null, levels = null, playing = null;
 
   async function loadStudio(){
     if (studioTried) return studio;
     studioTried = true;
-    try { const r = await api('/api/psychic/voices'); studio = r.enabled && r.voices.length ? r.voices : null; }
-    catch (e) { studio = null; }
+    try { const r = await api('/api/psychic/voices');
+      offer = r.available && r.voices.length ? r.voices : null;
+      studio = r.enabled ? offer : null; studioAsked = !!r.asked; }
+    catch (e) { studio = offer = null; studioTried = false; }     // ask again next time
     return studio;
   }
-  const studioKey = () => !studioOff && studio && cfg.voice && cfg.voice.startsWith('xi:')
+  async function agreeStudio(ok){
+    // A no takes effect here at once, whatever the network does.
+    if (!ok) { studio = null; hush(); }
+    const r = await post('/api/psychic/consent', {ok});
+    studioAsked = true; studioOff = false;
+    studio = r.enabled ? offer : null;
+    if (studio && !String(cfg.voice).startsWith('xi:')) {
+      cfg.voice = (READERS.find(x => x.key === cfg.persona) || READERS[0]).voice; save();
+    }
+  }
+  // Resolves once she has chosen, or false if the room closed on the question.
+  let answered = null;
+  function askStudio(){
+    const box = $('#rmAsk');
+    return new Promise(done => {
+      const end = v => { box.hidden = true; room.classList.remove('asking'); answered = null; done(v); };
+      answered = end;
+      const pick = async ok => {
+        try { await agreeStudio(ok); }
+        catch (e) { studio = null; toast("That didn't save, so I'll use this device's voice for now."); }
+        if (answered !== end) return;
+        end(true); $('#rmMic').focus({preventScroll: true});
+      };
+      $('#rmAskYes').onclick = () => { if (actx && actx.state === 'suspended') actx.resume().catch(() => {}); pick(true); };
+      $('#rmAskNo').onclick = () => pick(false);
+      box.hidden = false; room.classList.add('asking');
+      $('#rmAskYes').focus({preventScroll: true});
+    });
+  }
+  const studioKey = () => !studioOff && !plain && studio && cfg.voice && cfg.voice.startsWith('xi:')
     && studio.some(v => 'xi:' + v.key === cfg.voice) ? cfg.voice.slice(3) : null;
 
   // The ball's motion. Studio audio is measured for real; the device voice has
@@ -5199,7 +5256,7 @@ const Psychic = (() => {
     asks++; askTurn = me;
     Track.tap('lune_ask', {source: how === 'typed' ? 'typed' : 'voice', value: cfg.persona});
     hush(true);
-    asked = true; streamDone = false; spokenTo = 0;
+    asked = true; streamDone = false; spokenTo = 0; plain = false;
     $('#rmYou').textContent = `“${text}”`;
     const reply = $('#rmReply'); reply.textContent = ''; reply.className = 'rm-reply';
     setState('thinking');
@@ -5209,7 +5266,7 @@ const Psychic = (() => {
     try { await run(text, opts); } catch (e) {}
     if (me !== turn) return;
     const el = opts.el, said = finalText(el);
-    if (el && el.classList.contains('crisis')) reply.classList.add('crisis');
+    if (el && el.classList.contains('crisis')) { reply.classList.add('crisis'); plain = true; }
     // An error, a paywall or a cut-off: show and say what the chat says.
     const streamed = reply.textContent.trim();
     if (said && said !== streamed) {
@@ -5324,6 +5381,8 @@ const Psychic = (() => {
       greeted = true;
       await ready;
       if (room.hidden) return;
+      if (offer && !studioAsked && !(await askStudio())) { greeted = false; return; }
+      if (room.hidden) return;
       const hi = `Hi, I'm ${cfg.name}, your planet. Ask me anything.`;
       $('#rmReply').textContent = hi;
       const me = ++turn; streamDone = true; say(hi, me);
@@ -5333,6 +5392,7 @@ const Psychic = (() => {
     if (openedAt) { Track.tap('lune_close', {count: String(asks), secs: roomSecs(Date.now() - openedAt), value: cfg.persona}); openedAt = 0; }
     if (rec) { rec.onend = null; try { rec.abort(); } catch (e) {} rec = null; }
     hush(); shut(); onlySet = false;
+    if (answered) answered(false);
     room.hidden = true; document.body.style.overflow = '';
     cancelAnimationFrame(raf); raf = 0;
     if (actx && actx.state === 'running') actx.suspend().catch(() => {});
@@ -5372,7 +5432,7 @@ const Psychic = (() => {
   function readers(){
     const box = $('#psReaders');
     box.innerHTML = READERS.map(r => {
-      const sv = studio && studio.find(v => 'xi:' + v.key === r.voice);
+      const sv = offer && offer.find(v => 'xi:' + v.key === r.voice);
       return `<button type="button" data-k="${r.key}" aria-pressed="${cfg.persona === r.key}"><b>${esc(r.name)}</b><small>${esc(sv ? sv.blurb : '')}</small></button>`;
     }).join('');
     box.onclick = e => {
@@ -5380,7 +5440,7 @@ const Psychic = (() => {
       const {key, name, ...voice} = READERS.find(x => x.key === b.dataset.k);
       cfg = {...cfg, ...voice, reader: key, persona: key};
       Track.tap('lune_reader', {value: key});
-      if (!studio) cfg.voice = '';            // no studio here: the device picks by pitch
+      if (!offer) cfg.voice = '';             // no studio here: the device picks by pitch
       save(); apply(); fillSheet(); preview();
     };
   }
@@ -5410,12 +5470,14 @@ const Psychic = (() => {
     markLook();
     fillVoices();
     $('#psRate').value = cfg.rate; $('#psPitch').value = cfg.pitch;
+    $('#psStudioRow').hidden = !offer; $('#psStudio').checked = !!studio;
     $('#psAuto').checked = cfg.auto;
     $('#psAuto').closest('label').hidden = !SR;
   }
-  function preview(){ hush(); const me = ++turn; streamDone = true; studioOff = false;
+  function preview(){ hush(); plain = false; const me = ++turn; streamDone = true; studioOff = false;
     say(`I'm ${cfg.name}, your planet. I'm listening.`, me); }
   async function openSettings(){
+    if (answered) return;
     hush(); if (rec) { rec.onend = null; rec.abort(); rec = null; setState('idle'); }
     await loadStudio();
     fillSheet();
@@ -5435,6 +5497,13 @@ const Psychic = (() => {
   $('#psVoice').onchange = e => { cfg.voice = e.target.value; studioOff = false; save(); fillVoices(); preview(); };
   $('#psRate').onchange = e => { cfg.rate = +e.target.value; save(); preview(); };
   $('#psPitch').onchange = e => { cfg.pitch = +e.target.value; save(); preview(); };
+  $('#psStudio').onchange = async e => {
+    const box = e.target; box.disabled = true;
+    try { await agreeStudio(box.checked); }
+    catch (err) { toast("That didn't save. Check your connection and try again."); }
+    box.disabled = false; box.checked = !!studio; fillVoices();
+    if (studio) preview();
+  };
   $('#psAuto').onchange = e => { cfg.auto = e.target.checked; save(); };
   $('#psTest').onclick = preview;
   // Opened from Me or Settings just to change her: Done goes back there.
@@ -5452,6 +5521,7 @@ const Psychic = (() => {
 
   // ---- controls ----
   function talk(){
+    if (answered) return;                       // the voice question first
     if (state === 'speaking') { hush(); listen(); return; }
     if (state === 'thinking') return;
     if (!SR) { showTyping(true); return; }
@@ -8384,7 +8454,13 @@ async function renderMeAsks(){
 function openMe(){ renderMe(); renderMeAsks(); const r = show('vMe'); Psychic.warm(); warmNext(); return r; }
 $('#meAvatar').onclick = () => openSettings();
 $('#meCheck').onclick = async () => { await show('vPeople', null, renderPeople); $('#cOpen').click(); };
+// "Your 2027" is looked up around the turn of the year: mid-December to the end of January.
+function year2027Card(){
+  const d = new Date(), y = d.getFullYear(), m = d.getMonth();
+  $('#year2027').hidden = !((y === 2026 && m === 11 && d.getDate() >= 15) || (y === 2027 && m === 0));
+}
 async function openToday(){
+  year2027Card();
   api.prefetch(['/api/today', '/api/people/today', '/api/circles', '/api/memory/today', '/api/sky/events']);
   await show('vToday', null, () => Promise.all([renderToday(), renderPeopleToday()]));
 }
@@ -8396,7 +8472,7 @@ $('#tabPpl').onclick = async () => {
 $('#tabChat').onclick = () => enterChat();
 $('#meAsk').onclick = () => enterChat();
 // The pieces of the old Today tab that are about the sky, not the talk.
-$('#vToday').append($('#todayWheel'), $('#skyBanner'), $('#pplToday'), $('#today'));
+$('#vToday').append($('#todayWheel'), $('#skyBanner'), $('#pplToday'), $('#today'), $('#year2027'));
 $('#vMe').append($('#abNudge'));
 $('#vPeople').append($('#bydHome'));
 // Every step can go back to the path, and on to the step after it.

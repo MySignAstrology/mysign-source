@@ -5,8 +5,13 @@ The words are never hers to choose. The room asks /api/message exactly as the
 chat does; this module only turns what the reply already said into sound. So
 the endpoint speaks nothing but:
   - text taken from one of her latest replies in her own thread, or
-  - the room's two fixed lines (the greeting and the voice preview),
+  - the room's fixed lines (the greeting and the voice preview),
 and each user has a daily character budget, because every character costs.
+
+ElevenLabs is asked for, separately from the AI consent: nothing is sent until
+she has said yes to it by name (account.voice_consent, POST /api/psychic/consent),
+and a crisis reply is never sent, whatever she said. The device's own voice
+reads those.
 
 Voices: app/data/psychic_voices.json. Each reader has a description written
 for ElevenLabs Voice Design (tools/design_psychic_voices.py turns it into a
@@ -28,11 +33,24 @@ VOICES_FILE = pathlib.Path(__file__).parent / "data" / "psychic_voices.json"
 
 # The room's own lines. The name is hers to choose (max 40 characters).
 FIXED = [re.compile(r"Come in\. I'm [^\n]{1,40}\. Ask me what's on your mind\."),
-         re.compile(r"I am [^\n]{1,40}\. The stars are listening\.")]
+         re.compile(r"I am [^\n]{1,40}\. The stars are listening\."),
+         # Lune the planet (index.html: the room's greeting and voice preview)
+         re.compile(r"Hi, I'm [^\n]{1,40}, your planet\. Ask me anything\."),
+         re.compile(r"I'm [^\n]{1,40}, your planet\. I'm listening\.")]
+
+# Bumped when what she agrees to changes (who gets the words, or what they may
+# do with them): everyone is then asked again.
+CONSENT_VERSION = "2026-12"
 
 
 def enabled():
     return bool(os.environ.get("ELEVENLABS_API_KEY"))
+
+
+def agreed(acct):
+    """Has she said yes to her replies going to ElevenLabs? None: never asked."""
+    c = (acct or {}).get("voice_consent") or {}
+    return bool(c.get("ok")) if c.get("version") == CONSENT_VERSION else None
 
 
 def voices():

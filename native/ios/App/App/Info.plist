@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>My Sign uses the microphone only after you tap the orb to speak, so you can ask your question out loud.</string>
+	<string>My Sign listens when you tap your planet to speak, and again after each answer unless you turn off “Keep listening”. It stops when you close that screen.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>My Sign turns what you say to the orb into text so it can answer you, just like the chat.</string>
+	<string>My Sign turns what you say to your planet into text so it can answer you, just like the chat.</string>
     <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>

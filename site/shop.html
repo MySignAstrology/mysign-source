@@ -342,7 +342,7 @@ footer{padding:40px 0 calc(40px + env(safe-area-inset-bottom));border-top:1px so
 </head>
 <body>
 
-<div class="announce" id="announce"><b>Holiday gifts for every sign</b> · Order by Dec 12 for Christmas · Every piece ships from a US maker</div>
+<div class="announce" id="announce"><b>Gifts for every sign</b> · Every piece ships from a US maker</div>
 
 <header class="top">
   <div class="wrap">
@@ -376,7 +376,7 @@ footer{padding:40px 0 calc(40px + env(safe-area-inset-bottom));border-top:1px so
         <a class="btn btn-ghost" href="#pair">A gift for the two of you</a>
       </div>
       <div class="hero-meta">
-        <span>From $5.99</span><span id="heroCutoff">Order by Dec 12 for Christmas</span><span>Every sign, every piece</span>
+        <span>From $5.99</span><span id="heroCutoff">Ships from US makers</span><span>Every sign, every piece</span>
       </div>
     </div>
     <div class="hero-art" aria-hidden="true">
@@ -409,7 +409,7 @@ footer{padding:40px 0 calc(40px + env(safe-area-inset-bottom));border-top:1px so
   <div class="drop">
     <div class="drop-inner">
       <div class="sec-head">
-        <span class="eyebrow" id="seasonEyebrow">The holiday gift edit</span>
+        <span class="eyebrow" id="seasonEyebrow">The gift edit</span>
         <h2>Who are you <em>shopping for?</em></h2>
         <p class="lede">Tap their sign, or give us their birthday and our chart engine will work it out. Every piece below switches to it, sorted by budget.</p>
       </div>
@@ -1129,9 +1129,12 @@ function renderSeason(){
   $("#heroMotto").textContent = MOTTO[s.id];
   // Christmas delivery line: on until the cutoff, then honest about it.
   const [cm, cd] = CHRISTMAS_CUTOFF, cut = new Date(y, cm - 1, cd, 23, 59, 59), xmas = new Date(y, 11, 25, 23, 59, 59);
+  // The holidays run November 1 to Christmas Day; without a start, January 1 put "order by Dec" back up.
+  const holidays = now >= new Date(y, 10, 1) && now <= xmas;
+  $("#seasonEyebrow").textContent = holidays ? "The holiday gift edit" : "The " + s.name + " season gift edit";
   let ann, meta;
-  if (now <= cut){ const left = Math.ceil((cut - now) / 86400000); ann = "<b>Holiday gifts for every sign</b> · Order by Dec " + cd + " for Christmas" + (left <= 7 ? " (" + left + (left === 1 ? " day" : " days") + " left)" : "") + " · Every piece ships from a US maker"; meta = "Order by Dec " + cd + " for Christmas"; }
-  else if (now <= xmas){ ann = "<b>Ordering now?</b> Most pieces arrive after Christmas · Perfect for New Year and " + s.name + " birthdays"; meta = "Ships from US makers"; }
+  if (holidays && now <= cut){ const left = Math.ceil((cut - now) / 86400000); ann = "<b>Holiday gifts for every sign</b> · Order by Dec " + cd + " for Christmas" + (left <= 7 ? " (" + left + (left === 1 ? " day" : " days") + " left)" : "") + " · Every piece ships from a US maker"; meta = "Order by Dec " + cd + " for Christmas"; }
+  else if (holidays){ ann = "<b>Ordering now?</b> Most pieces arrive after Christmas · Perfect for New Year and " + s.name + " birthdays"; meta = "Ships from US makers"; }
   else { ann = "<b>" + esc(s.name) + " season</b> · " + fmtRange(s) + " · Every piece ships from a US maker"; meta = "Ships from US makers"; }
   $("#announce").innerHTML = ann; $("#heroCutoff").textContent = meta;
   $("#heroStars").innerHTML = starField(3, 60, 400, 400, "var(--gold)");

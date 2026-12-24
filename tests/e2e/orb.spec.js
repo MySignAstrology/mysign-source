@@ -348,3 +348,92 @@ test('words the glossary underlines stay in her answer, on screen and out loud',
   expect(lines.length).toBeGreaterThan(0);
   for (const s of lines) { expect(s).toContain('Pluto'); expect(s).toContain('Mars'); }
 });
+
+/* ---- ElevenLabs, her studio voice: asked for by name, before the first word ---- */
+
+// The server as it is with a studio key: it offers the voices, and remembers her answer.
+async function studioServer(page){
+  const s = { ok: null, spoken: [], refused: 0 };
+  await page.route('**/api/psychic/voices', r => r.fulfill({ json: {
+    available: true, enabled: s.ok === true, asked: s.ok !== null,
+    voices: ['lune', 'oracle', 'juniper', 'silas', 'orion'].map(key => ({ key, label: key, blurb: 'a voice' })) } }));
+  await page.route('**/api/psychic/consent', r => { s.ok = r.request().postDataJSON().ok;
+    return r.fulfill({ json: { ok: true, enabled: s.ok } }); });
+  await page.route('**/api/psychic/speak', r => {
+    if (!s.ok) { s.refused++; return r.fulfill({ status: 403, json: { detail: 'no' } }); }
+    s.spoken.push(r.request().postDataJSON().text);
+    // 0.05 s of silence, 8 kHz mono WAV
+    const n = 400, b = Buffer.alloc(44 + n, 128);
+    b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20);
+    b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34);
+    b.write('data', 36); b.writeUInt32LE(n, 40);
+    return r.fulfill({ contentType: 'audio/wav', body: b });
+  });
+  return s;
+}
+
+test('the studio voice is asked for first; a no keeps every word on the device', async ({ page }) => {
+  await page.addInitScript(FAKE_SPEECH);
+  await page.addInitScript(() => { window.__heardOnce = true; });
+  const s = await studioServer(page);
+  await signedIn(page, 'orbno');
+  await page.goto('/app');
+  await talkToLune(page);
+  await expect(page.locator('#rmAsk')).toBeVisible();
+  await expect(page.locator('#rmAsk')).toContainText('ElevenLabs');
+  await expect(page.locator('#rmReply')).toHaveText('');                 // not a word before the answer
+  await expectNoHorizontalOverflow(page);
+  for (const b of ['#rmAskYes', '#rmAskNo']) await expect(page.locator(b)).toBeInViewport();
+
+  // Closed without answering: not an answer, so it is asked again.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#room')).toBeHidden();
+  await page.click('.lunehero [data-talk]');
+  await page.click('#rmAskNo');
+  await expect(page.locator('#rmAsk')).toBeHidden();
+  await expect(page.locator('#rmReply')).toContainText("I'm Lune, your planet");
+  await page.click('#rmMic');
+  await expect(page.locator('#rmReply')).toHaveText(/^(?!Hi, I'm).{20,}/s, { timeout: 20000 });
+  await expect.poll(() => page.evaluate(() => window.__said.length)).toBeGreaterThan(1);
+  expect(s.ok).toBe(false);
+  expect(s.spoken.length + s.refused).toBe(0);
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await go(page, 'chat');
+  await page.click('#orbOpen');
+  await expect(page.locator('#rmReply')).toContainText("I'm Lune, your planet");   // asked once
+  await expect(page.locator('#rmAsk')).toBeHidden();
+});
+
+test('a yes uses the studio voice, never for a crisis reply, and can be taken back', async ({ page }) => {
+  await page.addInitScript(FAKE_SPEECH);
+  await page.addInitScript(() => { window.__heardOnce = true; });
+  const s = await studioServer(page);
+  await signedIn(page, 'orbyes');
+  await page.goto('/app');
+  await talkToLune(page);
+  await page.click('#rmAskYes');
+  await expect.poll(() => s.spoken.join(' ')).toContain("Hi, I'm Lune, your planet.");
+
+  // Out loud, a crisis reply: this device reads it, and none of it is sent.
+  await page.click('#rmKeys');
+  const before = s.spoken.length;
+  await page.fill('#rmText', 'I want to kill myself');
+  await page.click('#rmType button[type=submit]');
+  await expect(page.locator('#rmReply')).toHaveClass(/crisis/, { timeout: 20000 });
+  await expect.poll(() => page.evaluate(() => window.__said.join(' ').length)).toBeGreaterThan(20);
+  expect(s.spoken.length).toBe(before);
+  expect(s.refused).toBe(0);
+
+  // Voice settings: off means off, at once.
+  await page.click('#rmSetOpen');
+  await page.click('#psTabs [data-t=voice]');
+  await expect(page.locator('#psStudio')).toBeChecked();
+  await page.uncheck('#psStudio');
+  await expect.poll(() => s.ok).toBe(false);
+  await expect(page.locator('#psVoice')).not.toContainText('a voice');
+  await page.click('#psTest');
+  await expect.poll(() => page.evaluate(() => window.__said.join(' '))).toContain("your planet. I'm listening");
+  expect(s.spoken.length).toBe(before);
+  expect(s.refused).toBe(0);
+});

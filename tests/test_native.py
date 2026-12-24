@@ -40,6 +40,9 @@ def test_the_permission_prompts_say_why_and_never_say_psychic():
     info = plistlib.loads((NATIVE / "ios/App/App/Info.plist").read_bytes())
     prompts = {k: v for k, v in info.items() if k.endswith("UsageDescription")}
     assert {"NSMicrophoneUsageDescription", "NSSpeechRecognitionUsageDescription"} <= prompts.keys()
+    # Hands-free reopens the microphone after each answer: the prompt has to say so.
+    assert "only after you tap" not in prompts["NSMicrophoneUsageDescription"]
+    assert "again after each answer" in prompts["NSMicrophoneUsageDescription"]
     for text in prompts.values():
         assert text.startswith("My Sign ")
         assert not re.search(r"psychic|fortune|predict", text, re.I)

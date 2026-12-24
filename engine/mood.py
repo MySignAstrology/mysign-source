@@ -184,6 +184,25 @@ def _avg(xs):
     return round(sum(xs) / len(xs), 1) if xs else None
 
 
+YEAR_CARD_DAYS = 7       # the grid and its share card need this many
+
+
+def _colour_year(days, today):
+    """
+    {date: mood} for the year-in-colour grid: this calendar year, except in
+    January, when the year she would share is the one that just ended (if it
+    has enough days to draw). All one year, always: the page and the card
+    read which year it is from the dates.
+    """
+    def of(y):
+        return {d: r["mood"] for d, r in days if d.startswith(f"{y}-")}
+    if today.month == 1:
+        last = of(today.year - 1)
+        if len(last) >= YEAR_CARD_DAYS:
+            return last
+    return of(today.year)
+
+
 def summary(rows: list[tuple[str, dict]], today: dt.date) -> dict:
     """
     rows: [(iso date, check-in record)], any order. Everything shown on the
@@ -283,8 +302,7 @@ def summary(rows: list[tuple[str, dict]], today: dt.date) -> dict:
                       if yesterday else None),
         "days_to_patterns": max(0, PATTERN_DAYS - len(days)),
         "milestones": milestones(len(days)),
-        # This calendar year, for the year-in-colour grid.
-        "year": {d: r["mood"] for d, r in days if d.startswith(str(today.year))},
+        "year": _colour_year(days, today),
         "calendar": [{"date": d, "mood": r["mood"], "energy": r.get("energy"),
                       "feelings": r.get("feelings") or [], "tags": r.get("tags") or []}
                      for d, r in days if d >= (today - dt.timedelta(days=34)).isoformat()],

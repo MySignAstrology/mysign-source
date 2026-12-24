@@ -23,7 +23,7 @@ from urllib.parse import urlsplit
 
 SITE = Path(__file__).resolve().parent
 # What belongs to the app even if a file of the same name ever appears here.
-APP_PREFIXES = ("/api/", "/app", "/static/", "/privacy", "/terms", "/refunds", "/support", "/cookies", "/accuracy", "/couples", "/check", "/gifts", "/e",
+APP_PREFIXES = ("/api/", "/app", "/static/", "/privacy", "/terms", "/refunds", "/support", "/cookies", "/accuracy", "/couples", "/check", "/2027", "/gifts", "/e",
                 "/ops", "/bt", "/manifest.webmanifest", "/sw.js", "/favicon.ico")
 # Never served from site/: tooling, not content.
 PRIVATE = {"serve.py", "README.md", "og.html"}
