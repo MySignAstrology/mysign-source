@@ -324,6 +324,15 @@ names), all `ops.*` events.
   stays in `profile.people`, in episodes, in questions and in the thread.
   There is no per-person scrub, and no way to delete one message or one
   episode. The privacy page now says this.
+- **Deleting a chat** (`memory.forget_chat`) removes its messages and questions, the
+  whole episode of every day it was used on, that day's follow-ups, names learned only
+  there, topic patterns that no longer hold, and placement reads written since. The next
+  open writes those days again from what is left. Kept: the ops flag of a crisis or report
+  (ids and times). Chats deleted before this (Dec 2026) left their episodes behind, and
+  nothing says which: only account deletion clears those.
+- **Birth-time links** (`_bt_requests`: first name, birth date) expire 15 days after they
+  are made and go with the account. Until Dec 2026 a used or cancelled link lost its
+  expiry and only the last ten were tracked; `cron.sweep` clears leftovers once a day.
 - **Export** drops all but one `reading-*`, omits `account.tz`/`push_style`,
   and is a single buffered JSON body. A Function URL streaming response is
   capped (20 MB by default), so a multi-year heavy user (thread ~6.6 MB/yr,

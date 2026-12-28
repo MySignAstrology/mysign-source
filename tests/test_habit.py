@@ -412,6 +412,55 @@ def test_deleting_the_account_deletes_outstanding_links():
     assert TestClient(server.app).get(f"/bt/{tok}").status_code == 404
 
 
+def _bt_records(uid):
+    return [k for k in store.keys("_bt_requests") if "#ctr" not in k
+            and (store.load("_bt_requests", k, None) or {}).get("from") == uid]
+
+
+def test_every_link_goes_with_the_account_however_many_were_made():
+    """Only the last ten were tracked: older ones kept her name and birth date
+    after the account was gone (audit, 23 Dec 2026)."""
+    c, uid = user("bt-many@x.com", time_="")
+    for _ in range(14):
+        ask(c)
+    assert len(_bt_records(uid)) == len(store.load(uid, "bt-requests", [])) == 10
+    c.delete("/api/account")
+    assert _bt_records(uid) == []
+
+
+def test_a_used_or_cancelled_link_still_expires(monkeypatch):
+    kept = []
+    real = server.save
+
+    def spy(who, kind, obj, ttl=None):
+        if who == "_bt_requests" and obj:
+            kept.append((obj["revoked"], obj["used"], ttl == int(obj["expires"]) + 86400))
+        return real(who, kind, obj, ttl) if ttl is not None else real(who, kind, obj)
+    monkeypatch.setattr(server, "save", spy)
+    c, _ = user("bt-ttl@x.com", time_="")
+    ask(c)
+    second = ask(c)["token"]                                          # revokes the first
+    c.delete(f"/api/birthtime/request/{second}")
+    third = ask(c)["token"]
+    assert TestClient(server.app).post(f"/api/bt/{third}", json={"time": "10:00"}).status_code == 200
+    assert (True, False, True) in kept and (False, True, True) in kept
+    assert all(ok for _, _, ok in kept)
+
+
+def test_the_sweep_clears_leftovers_and_only_those():
+    from app import cron
+    c, uid = user("bt-sweep@x.com", time_="")
+    live = ask(c)["token"]
+    now = time.time()
+    rec = {"name": "Ava", "birth_date": "1994-03-12", "used": False, "revoked": True}
+    store.save("_bt_requests", "bt-old-one-of-hers-1234", {**rec, "from": uid, "expires": now - 3 * 86400})
+    store.save("_bt_requests", "bt-owner-is-gone-123456", {**rec, "from": "nobody-here", "expires": now + 86400})
+    assert cron.sweep("2027-01-01") >= 2
+    assert _bt_records(uid) == [f"bt-{live}"] and _bt_records("nobody-here") == []
+    assert cron.sweep("2027-01-01") is None                           # once a day
+    assert TestClient(server.app).get(f"/bt/{live}").status_code == 200
+
+
 def test_parent_page_never_runs_unauthenticated_writes_on_a_known_time():
     """She typed it herself in the meantime: the link is spent, not a way to overwrite."""
     c, uid = user("bt-raced@x.com", time_="")

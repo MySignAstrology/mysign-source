@@ -626,7 +626,7 @@ def test_the_app_tells_the_server_what_it_holds_at_launch_on_renewal_and_on_rest
 
 def test_the_in_app_paywall_says_what_apple_requires_and_sells_nowhere_else():
     page = (ROOT / "app/static/index.html").read_text()
-    block = page[page.index("// ---- Plus inside the iPhone app"):page.index("function cToggle(open)")]
+    block = page[page.index("// ---- Plus inside the iPhone app"):page.index("function cToggle(open")]
     # The auto-renew disclosure, word for word (3.1.2).
     assert ("Payment will be charged to your Apple Account. Subscription renews automatically unless "
             "cancelled at least 24 hours before the end of the period. Manage in Settings → Apple Account → "

@@ -16,7 +16,7 @@ failed call — the authored fallback builds the same shape from the corpus.
 import json
 import os
 
-from engine import classical, corpus, glossary, grounding, models, personal
+from engine import classical, corpus, glossary, grounding, models, personal, readgate
 from engine import interpret as I
 
 MODEL = models.READING
@@ -82,10 +82,11 @@ PROMPT = PROMPT + "\n\n" + glossary.PLAIN_RULE
 
 
 
-def _voice_block():
+def _voice_block(*files):
     import pathlib
-    p = pathlib.Path(__file__).parent.parent / "prompts" / "voice.md"
-    return p.read_text().replace("{", "{{").replace("}", "}}")
+    d = pathlib.Path(__file__).parent.parent / "prompts"
+    text = "\n\n".join((d / f).read_text() for f in files or ("voice.md",))
+    return text.replace("{", "{{").replace("}", "}}")
 
 # The rewrite (copy arm v3, engine/experiment.py): prompts/voice.md, plus what
 # the research said makes a personality read impossible to put down
@@ -133,8 +134,33 @@ FACTS
 {facts}""" + "\n\n" + glossary.PLAIN_RULE_V3
 
 
+# Copy arm v4: v3's voice with prompts/voice-v4.md on top, and shorter. Scenes
+# instead of claims, and the good things said properly.
+PROMPT_V4 = _voice_block("voice.md", "voice-v4.md") + """
+
+##### THE TASK
+Write the personality read in My Sign, the thing they send to friends.
+- tagline: under 12 words. vibe: 40 words at most.
+- superpower, toxic_trait, in_love, when_mad, at_work, misread, needs: 12 to 35
+  words each, uneven on purpose. superpower and at_work carry no sting.
+- green_flags, red_flags: three each, one short sentence each.
+- every "because" names the placements behind the line, e.g. "Moon in Scorpio,
+  8th house" or "Mars square Venus". The text itself names none.
+
+Rules, no exceptions:
+- Use ONLY the facts below. Never mention a planet, sign, house or aspect that
+  isn't in them. If BIRTH TIME is unknown, never mention a rising sign or a house.
+- Uranus, Neptune and Pluto signs belong to everyone their age. Use those
+  planets only where they touch a personal planet or an angle.
+- Don't repeat the same placement as the "because" more than twice.
+- No predictions, nothing about health, bodies or worth.
+
+FACTS
+{facts}"""
+
+
 def prompt_for(voice):
-    return PROMPT_V3 if voice == "v3" else PROMPT
+    return {"v3": PROMPT_V3, "v4": PROMPT_V4}.get(voice, PROMPT)
 
 
 
@@ -182,7 +208,16 @@ def facts(chart, analysis, time_known, sky=None, name=None):
     return "\n".join(L)
 
 
-def _clean(out, fact_text):
+def _gated(text):
+    """v4's extra gate: logged by reason, never with the words."""
+    why = readgate.problem(text)
+    if why:
+        from app import log
+        log.emit("profile.gated", level="warn", reason=why)
+    return why
+
+
+def _clean(out, fact_text, voice="v2"):
     """Drop any line the grounding check fails. Return (profile, dropped)."""
     dropped = []
 
@@ -190,7 +225,7 @@ def _clean(out, fact_text):
         good, bad = grounding.check(f"{item['text']} {item['because']}", fact_text)
         if not good:
             dropped.extend(bad)
-        return good
+        return good and not (voice == "v4" and _gated(item["text"]))
 
     for k, _t in SECTIONS:
         if not ok(out[k]):
@@ -201,6 +236,7 @@ def _clean(out, fact_text):
         good, bad = grounding.check(out[k], fact_text)
         if not good:
             dropped.extend(bad)
+        if not good or (voice == "v4" and _gated(out[k])):
             out[k] = None
     return out, dropped
 
@@ -213,25 +249,33 @@ def generate(chart, analysis, time_known, sky=None, name=None, client=None, voic
         import anthropic
         client = anthropic.Anthropic()
     fact_text = facts(chart, analysis, time_known, sky, name)
+    prompt = (prompt_for(voice).format(facts=fact_text))
+
+    def ask(more=()):
+        """The model's JSON text, or None for anything but a clean finish."""
+        try:
+            r = client.messages.create(
+                model=MODEL, max_tokens=16000,
+                thinking={"type": "adaptive"},
+                output_config={"effort": "medium",
+                               "format": {"type": "json_schema", "schema": SCHEMA}},
+                messages=[{"role": "user", "content": prompt}, *more])
+        except Exception as e:
+            from app import log
+            log.error("profile.failed", exc=e)
+            return None
+        if r.stop_reason != "end_turn":
+            return None
+        return next((b.text for b in r.content if b.type == "text"), "")
+
+    raw = ask()
     try:
-        r = client.messages.create(
-            model=MODEL, max_tokens=16000,
-            thinking={"type": "adaptive"},
-            output_config={"effort": "medium",
-                           "format": {"type": "json_schema", "schema": SCHEMA}},
-            messages=[{"role": "user", "content": prompt_for(voice).format(facts=fact_text)}])
-    except Exception as e:
-        from app import log
-        log.error("profile.failed", exc=e)
-        return None
-    if r.stop_reason != "end_turn":
-        return None
-    text = next((b.text for b in r.content if b.type == "text"), "")
-    try:
-        out = json.loads(text)
+        out = json.loads(raw or "")
     except ValueError:
         return None
-    out, dropped = _clean(out, fact_text)
+    if voice == "v4":
+        out = readgate.repair(out, ask, raw)
+    out, dropped = _clean(out, fact_text, voice)
     if dropped:
         from app import log
         log.emit("profile.ungrounded", level="error", claims=dropped[:5])

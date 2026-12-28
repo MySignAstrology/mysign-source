@@ -551,7 +551,7 @@ NOT ME (sections they rejected before)
 
 
 def prompt_for(voice):
-    return PROMPT_V3 if voice == "v3" else PROMPT
+    return PROMPT if voice == "v2" else PROMPT_V3     # v4 shares v3's
 
 
 
@@ -763,4 +763,4 @@ def data_bucket(n_checkins):
 
 def cache_key(point, voice="v2"):
     # The rewrite (copy arm v3) is a different read, kept beside the old one.
-    return f"placement-{point}-v{VERSION}" + ("-v3" if voice == "v3" else "")
+    return f"placement-{point}-v{VERSION}" + ("" if voice == "v2" else "-v3")

@@ -321,7 +321,7 @@ KEEP_DAYS = 90
 def _tables(voice="v2"):
     """(LINES, OTHER, MOON, QUIET, GENERAL) for a copy arm. v3 is the rewrite in
     engine/lines_v3.py (prompts/voice.md); v2 is the tables above."""
-    if voice == "v3":
+    if voice != "v2":
         from engine import lines_v3 as V
         return V.LINES, V.OTHER, V.MOON, V.QUIET, V.GENERAL
     return LINES, OTHER, MOON, QUIET, GENERAL
@@ -363,7 +363,8 @@ def for_user(headlines, day, uid, quiet=False, moon_sign=None, natal=None, name=
 
     In the rewrite (copy arm v3, engine/experiment.py) the line is written for
     her (engine/dayline.py) when there is a model and her chart; the v3 library
-    is the fallback. Either way the reason is the code's, and the day's choice
+    is the fallback. v4 adds a short read and the next date (engine/todaycard.py)
+    over the same library. Either way the reason is the code's, and the day's choice
     is stored, so Today, the widget and the push agree."""
     from engine import experiment
     from engine.store import load, save
@@ -383,8 +384,8 @@ def for_user(headlines, day, uid, quiet=False, moon_sign=None, natal=None, name=
     groups = _candidates(headlines, moon_sign, voice)
     tone = TONE.get(headlines[0]["aspect"], FLOW) if headlines else "quiet"
     out = None
-    if voice == "v3" and natal and headlines:
-        out = _written(headlines, groups[0][0][1], tone, d, uid, natal, name, recent)
+    if voice != "v2" and natal and headlines:
+        out = _written(headlines, groups[0][0][1], tone, d, uid, natal, name, recent, voice)
     if out is None:
         pick = None
         for group in groups:
@@ -396,10 +397,10 @@ def for_user(headlines, day, uid, quiet=False, moon_sign=None, natal=None, name=
             every = [c for group in groups for c in group]
             pick = max(every, key=lambda c: recent.get(c[0], SEEN_DAYS + 1))
         out = {"text": pick[0], "why": pick[1]}
-        if voice == "v3":
+        if voice != "v2":
             out["src"] = "lib"
-    if voice == "v3":
-        out["tone"], out["variant"] = tone, "v3"
+    if voice != "v2":
+        out["tone"], out["variant"] = tone, voice
     keep = {k: v for k, v in seen.items()
             if _age(d, k) is not None and _age(d, k) <= KEEP_DAYS}
     keep[day] = out
@@ -408,10 +409,11 @@ def for_user(headlines, day, uid, quiet=False, moon_sign=None, natal=None, name=
     return out
 
 
-def _written(headlines, why, tone, d, uid, natal, name, recent):
-    """Her own line from engine/dayline.py, or None. Never after a red check-in
+def _written(headlines, why, tone, d, uid, natal, name, recent, voice="v3"):
+    """Her own line from engine/dayline.py (v3), or the whole card from
+    engine/todaycard.py (v4), or None. Never after a red check-in
     yesterday: that morning gets the library's gentlest pick, not a model."""
-    from engine import dayline
+    from engine import dayline, todaycard
     from engine.store import load
     try:
         yday = load(uid, f"checkin-{(d - dt.timedelta(days=1)).isoformat()}", None) or {}
@@ -419,8 +421,12 @@ def _written(headlines, why, tone, d, uid, natal, name, recent):
         yday = {}
     if yday.get("red"):
         return None
-    got = dayline.generate(natal, headlines, why, tone, name=name, checkin=yday,
-                           recent=sorted(recent, key=recent.get))
+    before = sorted(recent, key=recent.get)
+    if voice == "v4":
+        got = todaycard.generate(natal, headlines, why, d, name=name, checkin=yday,
+                                 recent=before, uid=uid)
+    else:
+        got = dayline.generate(natal, headlines, why, tone, name=name, checkin=yday, recent=before)
     return {**got, "why": why, "src": "gen"} if got else None
 
 

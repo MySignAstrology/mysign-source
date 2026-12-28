@@ -71,7 +71,7 @@ body::before,body::after{display:none}
 .hero,.greet h1,.oneline blockquote,.rd-name,.mhead,.abh,.pl-hero h2,.tagline,.me-head,.me-h,.ask h3,.sheet h3,
 .today .moonline,.b3 .v,.abcard h3,.soc h3,.gp-card h3,.rm-set h3,.famous h3,.conn .nm,.ppltoday .nm,.soc .nm,
 .pday .now b,.deep .score b,.famous .sc,.byd .tier,.invitebar b,.checkin .q,.msg.paywall b,.me-orb b,.chap-body h2,
-.path .t,.path .n,.chap-go span,.chap-count,.cmp .verdict,.tier .tn,#cOpen,.rm-top h2,.ul-n small,.item h4,.pl-story h3,.pl-card h4{
+.path .t,.path .n,.chap-go span,.chap-count,.cmp .verdict,.tier .tn,#cOpen,#sOpen,.rm-top h2,.ul-n small,.item h4,.pl-story h3,.pl-card h4{
   font-family:var(--ms-font);font-weight:700;letter-spacing:-.015em;font-synthesis:none}
 .hero,.greet h1,.mhead,.me-head,.rd-name,.pl-hero h2,.abh{font-size:clamp(2.1rem,9.6vw,2.6rem);line-height:1.1;letter-spacing:-.025em;text-wrap:balance}
 .oneline blockquote{font-size:clamp(1.65rem,7.4vw,2.05rem);line-height:1.18;font-weight:700;letter-spacing:-.02em}
@@ -288,9 +288,9 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--ms-g
 .dim:nth-child(1) .bar i,.dim.spark .bar i{background:linear-gradient(90deg,var(--ms-spark),var(--ms-spark-2))}
 .dim:nth-child(2) .bar i,.dim.ease .bar i{background:linear-gradient(90deg,var(--ms-ease),var(--ms-ease-2))}
 .dim:nth-child(3) .bar i,.dim.staying .bar i{background:linear-gradient(90deg,var(--ms-staying),var(--ms-staying-2))}
-#cOpen{background:var(--ms-card);border:1px solid var(--ms-dusk-line);border-radius:20px;font-size:1.25rem;font-weight:700;color:var(--ms-starlight)}
-#cOpen::after{color:var(--ms-gold);font-family:var(--ms-font)}
-#cOpen:not(:disabled):hover{background:var(--ms-card);border-color:var(--ms-gold)}
+#cOpen,#sOpen{line-height:1.15;letter-spacing:-.01em;background:var(--ms-card);border:1px solid var(--ms-dusk-line);border-radius:20px;font-size:1.25rem;font-weight:700;color:var(--ms-starlight)}
+#cOpen::after,#sOpen::after{color:var(--ms-gold);font-family:var(--ms-font)}
+#cOpen:not(:disabled):hover,#sOpen:not(:disabled):hover{background:var(--ms-card);border-color:var(--ms-gold)}
 .pminor .invitebtn{font-family:var(--ms-font);font-weight:600;color:var(--ms-starlight);text-decoration-color:rgba(239,201,126,.55)}
 .band.rare,.band.strong{background:rgba(239,201,126,.14);color:var(--ms-gold)}
 .emptyart p{font-family:var(--ms-font);color:var(--ms-mist);font-size:1rem}

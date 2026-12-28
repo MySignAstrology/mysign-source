@@ -20,7 +20,7 @@ from typing import List, Literal, Optional
 from pydantic import BaseModel, Field
 
 from engine import models
-from engine.store import load, save
+from engine.store import keys, load, save
 
 MODEL = models.EXTRACT
 PROPOSE_WINDOW = 120          # ~four months of days
@@ -96,7 +96,6 @@ def person_ids(user_id, names):
 def all_episodes(user_id):
     """The live window plus every archived year, oldest first — for search,
     where a callback from eighteen months ago is the whole point."""
-    from engine.store import keys
     years = sorted(k for k in keys(user_id) if re.fullmatch(r"episodes-\d{4}", k))
     out = []
     for k in years:
@@ -228,7 +227,7 @@ def extract_day(user_id, date, checkin, transcript, sky_state):
         "person_ids": person_ids(user_id, e.people),
     }
     learn_people(user_id, e.people)
-    upsert_episode(user_id, episode)
+    upsert_episode(user_id, _without_forgotten(user_id, episode))
     resolve_loops(user_id, e.resolved or [], date)
     if e.tier != "red" and not checkin.get("red"):
         add_loops(user_id, date, [c.model_dump() for c in e.coming_up[:4]])
@@ -514,7 +513,7 @@ def extract_day_heuristic(user_id, date, checkin, transcript, sky_state):
         "person_ids": person_ids(user_id, people),
     }
     learn_people(user_id, people)
-    upsert_episode(user_id, episode)
+    upsert_episode(user_id, _without_forgotten(user_id, episode))
     # No model to judge an answer: a loop asked about that day, and a line of
     # hers that day naming the same thing, is taken as her telling us.
     asked = [loop for loop in load(user_id, "loops", []) or []
@@ -846,6 +845,120 @@ def forget_chat_questions(user_id, chat):
     if len(keep) != len(qs):
         save(user_id, "questions", keep)
     return len(qs) - len(keep)
+
+
+def _without_forgotten(user_id, episode):
+    """A day can be written up again (forget_chat). Words she had the app forget
+    about a person (engine/personmem.forget) must not come back with it."""
+    from engine import personmem
+    keys_by = {cid: set(load(user_id, f"forget-{cid}", []) or []) for cid in episode.get("person_ids") or []}
+    gone = set().union(*keys_by.values())
+    if not gone:
+        return episode
+    # She had this day's summary forgotten for someone: a new wording of it is
+    # still that summary.
+    whole = {cid for cid, ks in keys_by.items() if any(k.startswith(f"day:{episode['date']}:") for k in ks)}
+
+    def dropped(text):
+        return any(personmem._key(source, episode["date"], (text or "").strip()) in gone
+                   for source in ("quote", "day", "chat"))
+    return {**episode,
+            "her_words": [q for q in episode.get("her_words") or [] if not dropped(q)],
+            "summary": personmem.REMOVED if whole or dropped(episode.get("summary")) else episode.get("summary"),
+            "person_ids": [c for c in episode.get("person_ids") or [] if c not in whole]}
+
+
+def forget_chat(user_id, chat):
+    """
+    Delete one chat and what was remembered from it. Returns how many messages went.
+
+    A day's episode is written from every conversation of that day at once, so
+    the chat's part can't be cut out of its summary. The whole episode goes, now,
+    and the rollover writes the day again from whatever is left of it: her daily
+    conversation, her other chats, her check-in. A day with nothing left stays gone.
+
+    Kept: words she also said somewhere else, and the record that a crisis
+    alert or a report happened (ids and times only).
+    """
+    from engine import thread
+    # The messages last: they say which days to clear, so a delete that fails
+    # half way can be tried again and still finds all of it.
+    days = set(thread.dates_in(user_id, chat))
+    dropped = _drop_episodes(user_id, days)
+    _drop_loops(user_id, days, chat)
+    if dropped:
+        _drop_learned_people(user_id, {p for e in dropped for p in e.get("people") or []})
+        _drop_topic_patterns(user_id, {t for e in dropped for t in e.get("topics") or []})
+        # Placement reads may quote her days: any written since the first of these.
+        for kind in keys(user_id):
+            if kind.startswith("placement-") and kind != "placement-feedback" and \
+                    ((load(user_id, kind, None) or {}).get("at") or "9")[:10] >= min(days):
+                save(user_id, kind, None)
+    forget_chat_questions(user_id, chat)
+    n = thread.remove(user_id, chat)
+    if dropped:
+        save(user_id, "rolled_through", None)      # so the next open writes those days again
+    return n
+
+
+def _drop_episodes(user_id, days):
+    dropped = []
+    for kind in [k for k in keys(user_id) if k == "episodes" or re.fullmatch(r"episodes-\d{4}", k)]:
+        eps = load(user_id, kind, []) or []
+        gone = [e for e in eps if e["date"] in days]
+        if gone:
+            dropped += gone
+            save(user_id, kind, [e for e in eps if e["date"] not in days])
+    return dropped
+
+
+def _drop_loops(user_id, days, chat):
+    """Follow-ups noted on those days, unless what she still has from that day
+    names the same thing."""
+    from engine import thread
+    loops = load(user_id, "loops", []) or []
+    left = {}
+
+    def still_said(loop):
+        day = loop.get("said_on")
+        if day not in left:
+            left[day] = [m.get("text") or "" for m in thread.for_date(user_id, day)
+                         if m.get("role") == "user" and m.get("chat") != chat]
+            left[day].append((load(user_id, f"checkin-{day}", None) or {}).get("text") or "")
+        return any(raised_in(line, [loop]) for line in left[day])
+    keep = [loop for loop in loops if loop.get("said_on") not in days or still_said(loop)]
+    if len(keep) != len(loops):
+        save(user_id, "loops", keep)
+
+
+def _drop_learned_people(user_id, names):
+    """Names picked up from those days. Anyone she saved, described or named on
+    another day stays; one she names in what is left is learned again."""
+    prof = load(user_id, "profile", None)
+    if not prof or not names:
+        return
+    known = {(r.get("name") or "").strip().lower() for r in load(user_id, "connections", []) or []}
+    known |= {n.split(" ")[0] for n in known}
+    known |= {p.lower() for e in all_episodes(user_id) for p in e.get("people") or []}
+    gone = {n.lower() for n in names} - known
+    people = prof.get("people") or []
+    keep = [p for p in people if p["name"].lower() not in gone or p.get("relation") or p.get("birth")]
+    if len(keep) != len(people):
+        prof["people"] = keep
+        save(user_id, "profile", prof)
+
+
+def _drop_topic_patterns(user_id, topics):
+    """A pattern about how often she brings something up has to hold without
+    those days. The weekly job finds it again if the rewritten days support it."""
+    from engine import unlocks
+    stored = load(user_id, "patterns", []) or []
+    keep = [p for p in stored
+            if (p.get("outcome") or {}).get("kind") != "topic_present"
+            or str(p["outcome"].get("value")) not in topics or unlocks.reverify(user_id, p)]
+    if len(keep) != len(stored):
+        save(user_id, "patterns", keep)
+
 
 def recurring_themes(user_id, min_count=3, days=120):
     """

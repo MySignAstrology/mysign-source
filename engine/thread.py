@@ -156,6 +156,13 @@ def remove(uid, chat):
     return n
 
 
+def dates_in(uid, chat):
+    """Every day one chat has messages, oldest first."""
+    migrate(uid)
+    return sorted({m["at"][:10] for key in _shards(uid) for m in load(uid, key, []) or []
+                   if m.get("chat") == chat and m.get("at")})
+
+
 def for_date(uid, iso_date):
     """Every message on one day. Used by the nightly write-up."""
     migrate(uid)

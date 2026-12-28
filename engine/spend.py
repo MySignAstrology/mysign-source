@@ -19,6 +19,8 @@ another:
 
   compat     a written read for one person. The only one with a natural
              loop (a new person, or a changed birth time, is a new read).
+  solo       a reading of one saved person on their own (engine/solo.py).
+             The same loop as compat, so the same kind of cap.
   placement  a sun / moon / rising long read. Three points, rewritten as her
              data crosses a mark, so a handful a day is generous.
   natal      the reading itself. Cached for the life of the chart; this only
@@ -39,6 +41,7 @@ DAY = 86400
 
 DAILY = {                 # Plus
     "compat": 15,
+    "solo": 15,
     "placement": 9,
     "natal": 6,
     "memory": 12,
@@ -46,6 +49,7 @@ DAILY = {                 # Plus
 # Free: enough to see what the written reads are, not a way to run up a bill.
 FREE_DAILY = {
     "compat": 3,
+    "solo": 5,
     "placement": 3,
     "natal": 3,
     "memory": 6,
@@ -56,6 +60,8 @@ FREE_DAILY = {
 MESSAGES = {
     "compat": "You've opened a lot of new readings today. The written part for this "
               "one comes tomorrow; every number and detail below is already here.",
+    "solo": "You've read a lot of people today. This is the short version; their "
+             "full one can be written tomorrow.",
     "placement": "That's a lot of long reads for one day. This one gets written "
                  "tomorrow; everything below is its substance.",
     "natal": "Your full written reading is taking a breather today. Everything "

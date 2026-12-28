@@ -454,6 +454,12 @@ html.in-app.scrolling .sky *::after{animation-play-state:paused!important}
 .oneline .yesno .k{margin:0 0 .3rem}
 .oneline .yesno ul{list-style:none;margin:0;padding:0;display:grid;gap:.2rem;font-size:.9rem;color:var(--ink)}
 .oneline .yesno li{line-height:1.35}
+/* v4: the short read behind the line, then the next date (engine/todaycard.py). */
+.oneline .lnread{margin:.9rem 0 0;font-size:1rem;line-height:1.5;color:var(--ink);text-wrap:pretty}
+.oneline .lnnext{margin:1rem 0 0;padding:.85rem 1rem;border-radius:var(--r-sm);background:var(--accent-wash);color:var(--ink)}
+.oneline .lnnext b{display:block;font-size:.8125rem;font-weight:700;color:var(--accent);margin:0 0 .2rem}
+.oneline .lnnext p{margin:0;font-size:1rem;line-height:1.4}
+.oneline .lnnext small{display:block;margin:.35rem 0 0;font-size:.75rem;color:var(--ink-2)}
 .oneline figcaption{margin:.85rem 0 0;font-size:.875rem;color:var(--ink);opacity:.86;line-height:1.45}
 .oneline figcaption button{font:inherit;font-size:.8125rem;font-weight:600;color:var(--ink);text-decoration-color:var(--accent)!important;background:none;border:0;
   padding:.6rem 0;margin-left:.15rem;cursor:pointer;text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px}
@@ -864,7 +870,7 @@ h1,h2,.rd-name,.conn .nm,.greet h1,.hero,.mhead{overflow-wrap:anywhere}
 .gp-what,.gp-you{font-size:1rem;line-height:1.5;margin:.2rem 0 0}
 .gp-x{position:absolute;top:.5rem;right:.6rem;font:inherit;font-size:1.5rem;line-height:1;background:none;border:0;color:var(--ink-2);cursor:pointer;padding:.3rem .5rem}
 /* ---- placement deep-dive ---- */
-#vPlace .back{font:inherit;font-size:.875rem;color:var(--ink-2);background:none;border:0;padding:.4rem 0;cursor:pointer}
+#vPlace .back,#vSolo .back{font:inherit;font-size:.875rem;color:var(--ink-2);background:none;border:0;padding:.4rem 0;cursor:pointer}
 .pl-hero{position:relative;padding:1.2rem 0 .4rem}
 .pl-hero .k{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:none;color:var(--ink-3)}
 .pl-hero h2{font-family:var(--display);font-style:italic;font-weight:500;font-size:clamp(3rem,15vw,4.4rem);line-height:.95;margin:.3rem 0 .4rem}
@@ -1860,15 +1866,19 @@ button.ghost,.pill{background:transparent}
 .wheel .wh-ray{stroke:var(--accent-2);stroke-width:1;fill:none}
 .wheel .wh-ray.top{stroke:var(--accent);stroke-width:1.6}
 .wheel .wh-nm{font-family:var(--head);font-style:italic;font-size:16px;fill:var(--ink)}
-#cOpen{display:flex;justify-content:space-between;align-items:center;text-align:left;background:transparent;color:var(--ink);
+#cOpen,#sOpen{display:flex;justify-content:space-between;align-items:center;text-align:left;background:transparent;color:var(--ink);
   border:1px solid var(--accent-2);font-family:var(--head);font-style:italic;font-weight:400;font-size:1.5rem;letter-spacing:-.01em;padding:1rem 1.2rem}
 /* display:flex above would otherwise beat the hidden attribute, and the button
    stayed on screen with its own form open underneath */
-#cOpen[hidden]{display:none}
-#cOpen::after{content:"+";display:block;position:static;inset:auto;transform:none;background:none;z-index:auto;
+#cOpen[hidden],#sOpen[hidden],#cBox [data-us][hidden]{display:none}
+#cOpen::after,#sOpen::after{content:"+";display:block;position:static;inset:auto;transform:none;background:none;z-index:auto;
   font-family:var(--sans);font-style:normal;font-size:1.4rem;color:var(--accent-2)}
-#cOpen:not(:disabled):hover{filter:none;background:var(--accent-wash)}
+#cOpen:not(:disabled):hover,#sOpen:not(:disabled):hover{filter:none;background:var(--accent-wash)}
 .askbtn{margin:0 0 .9rem}
+#vSolo .back{display:block;width:auto;margin:0;text-align:left}
+.so-signs{display:flex;flex-wrap:wrap;gap:.3rem 1.2rem;margin:.2rem 0 1rem;font-size:.9375rem;color:var(--ink-2)}
+.so-signs b{font-weight:600;color:var(--ink)}
+.so-vibe{font-size:1.0625rem;line-height:1.55;margin:0 0 1.2rem}
 .pminor{display:flex;flex-wrap:wrap;gap:0 1.4rem;margin:-.2rem 0 .3rem}
 .pminor .invitebtn{width:auto;margin:0;padding:.2rem 0;border:0;border-radius:0;background:none;font-size:.9375rem;
   text-decoration:underline;text-decoration-color:var(--rule-2);text-underline-offset:.3em;text-decoration-thickness:1px}
@@ -1956,7 +1966,7 @@ button.ghost,.pill{background:transparent}
 .greet-sub{color:var(--ink-2);font-size:.9375rem;line-height:1.45;margin:.5rem 0 0;max-width:24rem}
 </style>
 <link rel="stylesheet" href="/static/tonight.css?v=11">
-<link rel="stylesheet" href="/static/v2/rebrand.css?v=9">
+<link rel="stylesheet" href="/static/v2/rebrand.css?v=10">
 </head>
 <body>
 <svg class="ml-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
@@ -2250,6 +2260,12 @@ button.ghost,.pill{background:transparent}
       <div id="plBody"></div>
     </section>
 
+    <!-- ============ someone else, on their own ============ -->
+    <section class="view" id="vSolo" aria-live="polite">
+      <button type="button" class="link back" id="soBack">← People</button>
+      <div id="soBody"></div>
+    </section>
+
     <!-- ============ settings ============ -->
     <section class="view" id="vSettings">
       <h2 class="mhead"><em>Settings</em></h2>
@@ -2361,13 +2377,15 @@ button.ghost,.pill{background:transparent}
       <div id="pCompare" class="cmp" hidden></div>
 
       <button class="primary" id="cOpen" style="margin-bottom:.6rem">Who are we checking?</button>
+      <button class="primary" id="sOpen" type="button" style="margin-bottom:.6rem">Read about someone</button>
       <button class="ghost invitebtn askbtn" id="askBtn" type="button">✦ Send a “check our compatibility” link</button>
       <div class="addbox" id="cBox" hidden>
+        <p class="hint" id="cRead" hidden>A reading about them, not the two of you. Hand them the phone when it's ready.</p>
         <div class="field">
           <label for="cName">Their name</label>
           <input type="text" id="cName" autocomplete="off" placeholder="Theo" maxlength="60">
         </div>
-        <div class="field">
+        <div class="field" data-us>
           <label for="cRel">What they are to you</label>
           <input type="text" id="cRel" autocomplete="off" placeholder="talking, five months" maxlength="80">
         </div>
@@ -2381,7 +2399,7 @@ button.ghost,.pill{background:transparent}
             <input type="time" id="cTime">
           </div>
         </div>
-        <div class="row2">
+        <div class="row2" data-us>
           <div class="field">
             <label for="cPrec">How sure is that time?</label>
             <select id="cPrec">
@@ -2811,7 +2829,7 @@ const post = (url, data) => api(url, {method:'POST', headers:{'Content-Type':'ap
    kept or sent — on either path. */
 const Track = (() => {
   const SCREEN = {vAuth:'sign_in', vConsent:'consent', vOnboard:'onboard', vAbout:'about', vReading:'chart',
-                  vPlace:'place', vMe:'me', vToday:'today', vMain:'home', vPeople:'people', vMemory:'memory', vSettings:'settings'};
+                  vPlace:'place', vSolo:'person', vMe:'me', vToday:'today', vMain:'home', vPeople:'people', vMemory:'memory', vSettings:'settings'};
   const IDLE = 30 * 60e3, BEAT = 30e3, STILL = 5 * 60e3, OFF = 'ms_analytics_off';
   const PRIV = navigator.globalPrivacyControl === true ||
                navigator.doNotTrack === '1' || window.doNotTrack === '1';
@@ -3069,12 +3087,12 @@ const Track = (() => {
   };
 })();
 
-const VIEWS = ['vAuth','vConsent','vOnboard','vAbout','vReading','vPlace','vMain','vChats','vMe','vToday','vPeople','vMemory','vSettings'];
+const VIEWS = ['vAuth','vConsent','vOnboard','vAbout','vReading','vPlace','vSolo','vMain','vChats','vMe','vToday','vPeople','vMemory','vSettings'];
 // Moving between tabs is one motion, not a cut: the old page lifts and blurs
 // out, the new one settles in, and the tab pill glides to its new button.
 // Only tab-to-tab — sign-in and onboarding keep their own entrances — and
 // never when she has asked the system for less motion.
-const TABBED = ['vMain','vChats','vMe','vToday','vPeople','vMemory','vSettings','vReading','vPlace'];
+const TABBED = ['vMain','vChats','vMe','vToday','vPeople','vMemory','vSettings','vReading','vPlace','vSolo'];
 // `extra` rides in the history entry, so Back and a reload can rebuild the
 // view: which placement is open, which "about you" list is being edited.
 // A screen glides in drawn, not empty. show(id, extra, fill): the tab lights
@@ -3186,7 +3204,7 @@ const READS_NEXT = ['/api/reading', '/api/sky/events', '/api/sky/prefs', '/api/c
                     '/api/memory/today', '/api/mood', '/api/memory', '/api/memory/people', '/api/memory/unlocks'];
 const warmNext = () => { if (!readingP && !api.signedOut) api.warm(READS_NEXT); try { Psychic.warm(); } catch (e) {} };
 function markTab(id){
-  const tab = id === 'vMain' || id === 'vChats' ? '#tabChat' : id === 'vPeople' ? '#tabPpl' : '#tabMe';
+  const tab = id === 'vMain' || id === 'vChats' ? '#tabChat' : id === 'vPeople' || id === 'vSolo' ? '#tabPpl' : '#tabMe';
   ['#tabMe','#tabPpl','#tabChat'].forEach(x => { $(x).removeAttribute('aria-current'); });
   $(tab).setAttribute('aria-current', 'page');
 }
@@ -3227,6 +3245,7 @@ async function restoreView(st){
     else if (v === 'vMe') openMe();
     else if (v === 'vToday') await openToday();
     else if (v === 'vPlace' && st.p) await openPlacement(st.p);
+    else if (v === 'vSolo' && st.p) await openSolo(st.p);
     else if (v === 'vAbout' && st.mode) await openAbout(st.mode, st.only);
     else if (v === 'vPeople') await show('vPeople', null, renderPeople);
     else if (v === 'vMemory') await show('vMemory', null, renderMemory);
@@ -4137,9 +4156,11 @@ $('#abGroup').onclick = e => {
 
 /* ---------------- today + check-in ---------------- */
 let lineReactPending = false;
+let COPY = '';   // which copy she gets (engine/experiment.py); Today says
 async function renderToday(){
   const t = await api('/api/today');
   if (!t.onboarded) return;
+  COPY = t.copy_variant || COPY;
   $('#abNudge').hidden = !t.about_nudge;
   renderSkyBanner();   // team2/sky: not awaited; the banner never holds up Today
   const phase = t.moon.split(',')[0];
@@ -4159,10 +4180,12 @@ async function renderToday(){
       const yn = (t.line.yes || []).length && (t.line.no || []).length ? `<div class="yesno" data-read="line_lists">
           <div><p class="k">Yes today</p><ul>${t.line.yes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
           <div><p class="k">Not today</p><ul>${t.line.no.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>` : '';
+      const nx = t.line.next;
       box.innerHTML = `<div class="k">Your line</div>
-        <blockquote data-read="line">${esc(t.line.text)}</blockquote>${yn}<figcaption></figcaption>`;
+        <blockquote data-read="line">${esc(t.line.text)}</blockquote>${yn}${t.line.read ? `<p class="lnread" data-read="line_read">${esc(t.line.read)}</p>` : ''}${
+          nx ? `<div class="lnnext" data-read="line_next"><b>${esc(nx.when)}</b><p>${esc(nx.text.charAt(0).toUpperCase() + nx.text.slice(1))}</p><small>${esc(nx.why)}</small></div>` : ''}<figcaption></figcaption>`;
     }
-    box.querySelector('figcaption').innerHTML = `${esc(t.line.why || '')}
+    box.querySelector('figcaption').innerHTML = `${t.line.read ? '' : esc(t.line.why || '')}
         ${(t.headlines || []).length ? '<button type="button" id="skyWhy">See the sky behind it</button>' : ''}
         <button type="button" id="shareLine">Share it</button>`;
     // One tap tells My Sign whether the line landed, and opens the chat on it.
@@ -5564,7 +5587,7 @@ const Psychic = (() => {
    of hand-edited labels could keep up with. Terms: engine/glossary.py. */
 const Gloss = (() => {
   let byWord = null, re = null;
-  const AREAS = '#vReading, #vPlace, #vPeople, #vMemory, #vMain';
+  const AREAS = '#vReading, #vPlace, #vSolo, #vPeople, #vMemory, #vMain';
   const SKIP = 'button, a, input, textarea, select, label, script, style, svg, nav, .gloss, .gloss-pop, ' +
                '.composer, .tabbar, [data-place], [data-nogloss], .msg.user, .chips, h1, h2, .k, .pl-toc, ' +
                '.tagline, #oneline blockquote, .pl-hero, .rd-name, [aria-hidden="true"]';
@@ -6444,7 +6467,7 @@ $('#chatBack').onclick = () => openChats();
 $('#chatTune').onclick = () => Psychic.customize();
 $('#chatDel').onclick = async () => {
   if (!CHAT) return;
-  const ok = await sheet({title: 'Delete this chat?', body: 'Every message in it is erased. Your daily chat and your other chats stay as they are.',
+  const ok = await sheet({title: 'Delete this chat?', body: 'Every message in it is erased, and so is what I remembered from it. Your daily chat and your other chats stay as they are, with anything you also said there.',
     ok: 'Delete', cancel: 'Keep it', danger: true});
   if (!ok) return;
   try { await api('/api/chats/' + CHAT, {method: 'DELETE'}); if (CHAT === luneId) luneId = ''; api.forget(); toast('Chat deleted.'); await openChats(); }
@@ -6778,21 +6801,36 @@ async function appleSubWarning(sub){
     ok: 'I understand, continue', danger: true});
 }
 
-function cToggle(open){
+// One form, two questions: "Check us" (the two of them) or, in read mode,
+// "Read about them" (that person alone, so nothing about the pair is asked).
+let cRead = false;
+const cGoLabel = () => cRead ? 'Read about them' : 'Check us';
+function cToggle(open, read){
+  cRead = !!(open && read);
   $('#cBox').hidden = !open;
+  $('#sOpen').hidden = open;
+  $('#cRead').hidden = !cRead;
+  $('#cBox').querySelectorAll('[data-us]').forEach(x => { x.hidden = cRead; });
+  $('#cGo').textContent = cGoLabel();
   $('#cPaywall').hidden = true;
   $('#cOpen').hidden = open;
   if (open) $('#cName').focus(); else $('#cErr').textContent = '';
 }
 $('#cOpen').onclick = () => cToggle(true);
+$('#sOpen').onclick = () => cToggle(true, true);
 $('#cCancel').onclick = () => {
   ['cName','cRel','cDate','cTime','cCity','cKind'].forEach(id => $('#'+id).value = ''); $('#cPrec').value = 'exact';
   cCity = null; cCheck(); cToggle(false);
 };
 
 $('#cGo').onclick = async () => {
-  $('#cErr').textContent = ''; $('#cGo').disabled = true; $('#cGo').textContent = 'Reading you two…';
+  $('#cErr').textContent = ''; $('#cGo').disabled = true; $('#cGo').textContent = cRead ? 'Adding them…' : 'Reading you two…';
+  const read = cRead;
   try {
+    // Someone already saved is opened, not added a second time.
+    const same = read && lastRows.find(r => r.name.toLowerCase() === $('#cName').value.trim().toLowerCase()
+      && String(r.birth_date || r.born || '').startsWith($('#cDate').value));
+    if (same) { $('#cCancel').onclick(); return openSolo(same.id); }
     const row = await post('/api/connections', {
       name: $('#cName').value.trim(),
       relation: $('#cRel').value.trim() || null,
@@ -6803,15 +6841,17 @@ $('#cGo').onclick = async () => {
       kind: $('#cKind').value || null,
     });
     ['cName','cRel','cDate','cTime','cCity','cKind'].forEach(id => $('#'+id).value = ''); $('#cPrec').value = 'exact';
-    cCity = null; openConn = row.id;
+    cCity = null;
+    if (!read) openConn = row.id;
     cToggle(false);
+    if (read) return openSolo(row.id);
     await renderPeople();
     offerSend(row);
   } catch (e) {
     if (e.status === 402 && e.detail && e.detail.code === 'plus_people') peoplePaywall(e.detail);
-    else $('#cErr').textContent = e.message || "I couldn't save them. Check the details and tap Check us again.";
+    else $('#cErr').textContent = e.message || "I couldn't save them. Check the details and try again.";
   }
-  $('#cGo').textContent = 'Check us'; cCheck();
+  $('#cGo').textContent = cGoLabel(); cCheck();
 };
 
 const dimBar = (k, v) => `<div class="dim"><div class="k"><span>${k}</span><span>${v}</span></div>
@@ -6878,6 +6918,7 @@ const confLine = c => `${c.contacts != null ? `${c.contacts} contacts · ` : ''}
 
 function detailHTML(c){
   return `<div class="detail">
+      <p><button type="button" class="pill" data-solo="${esc(String(c.id))}">Read about ${esc((c.name || '').split(' ')[0])}</button></p>
       <div class="pday loading" id="today-${esc(String(c.id))}" aria-live="polite">${skel(
         [[28], [64, '1.6rem'], [90], [100, '64px'], [70]], "Reading today's sky for the two of you…")}</div>
       <div class="deep" id="deep-${esc(String(c.id))}">${skel([[22, '1.8rem'], [96], [84], [58]], 'Reading the two of you…')}</div>
@@ -6898,6 +6939,9 @@ function feelChip(d, name){
 // anxious about read like a verdict. These are the same cut-offs, in words.
 const BAND_WORDS = {rare: 'Rare', strong: 'Strong', promising: 'Promising', mixed: 'Mixed',
                     effortful: 'Takes work', 'hard going': 'Takes patience'};
+// v4 says what the pair is like instead of marking it down.
+const BAND_V4 = {effortful: 'Slow burn', 'takes work': 'Slow burn', 'hard going': 'Opposites', 'takes patience': 'Opposites'};
+const bandWord = b => (COPY === 'v4' && BAND_V4[b]) || BAND_WORDS[b] || b;
 // What the two of them are like, from the three measures: the strongest and
 // the weakest, said as a sentence about the pair.
 function pairDynamic(d){
@@ -6908,7 +6952,8 @@ function pairDynamic(d){
   if (!ks.length) return '';
   const top = ks.reduce((a, b) => d[b] > d[a] ? b : a), low = ks.reduce((a, b) => d[b] < d[a] ? b : a);
   if (ks.every(k => d[k] >= 65)) return 'Strong on every front. Don’t waste it.';
-  if (ks.every(k => d[k] < 35)) return 'Hard on every front. If you’re still here, you mean it.';
+  if (ks.every(k => d[k] < 35)) return COPY === 'v4' ? 'Nothing alike. You’ll never run out of things to argue about.'
+    : 'Hard on every front. If you’re still here, you mean it.';
   if (d[top] - d[low] < 15) return 'Steady. No big highs, no big lows.';
   return `${HI[top]}, but ${LO[low]}.`;
 }
@@ -6917,7 +6962,7 @@ function connCard(c, open){
   const d = c.dimensions;
   const detail = open ? detailHTML(c) : '';
   const t = c.today;
-  const label = `${c.name}, ${c.band}${t ? `, today ${t.score}, ${t.mood}` : ''}`;
+  const label = `${c.name}, ${COPY === 'v4' ? bandWord(c.band) : c.band}${t ? `, today ${t.score}, ${t.mood}` : ''}`;
   const meta = [c.sun_lon != null ? `<span class="rel sg" title="Sun in ${lonSign(c.sun_lon)}"><span aria-hidden="true">${gl(PLANET, 'Sun')} ${gl(SIGN, lonSign(c.sun_lon))}</span></span>` : '',
                 c.linked ? `<span class="linked">linked</span>` : '',
                 c.relation ? `<span class="rel">${esc(c.relation)}</span>` : '',
@@ -6932,8 +6977,8 @@ function connCard(c, open){
       <span class="who"><span class="nm">${esc(c.name)}</span>
         ${meta ? `<span class="meta">${meta}</span>` : ''}
         ${pairDynamic(d) ? `<span class="dyn">${esc(pairDynamic(d))}</span>` : ''}</span>
-      <span class="band ${esc(c.band).replace(' ','-')}" data-b="${esc(c.band)}">${esc(c.band)}</span>
-      <span class="tier" aria-hidden="true"><span class="tn">${esc(BAND_WORDS[c.band] || c.band)}</span>
+      <span class="band ${esc(c.band).replace(' ','-')}" data-b="${esc(c.band)}">${esc(COPY === 'v4' ? bandWord(c.band) : c.band)}</span>
+      <span class="tier" aria-hidden="true"><span class="tn">${esc(bandWord(c.band))}</span>
         <span class="sc">${c.overall} / 100</span>${todayChip(c.today)}</span></span>
     <span class="dims">${dimBar('spark',d.spark)}${dimBar('ease',d.ease)}${dimBar('staying',d.staying)}</span>
     </button>${detail}</div>`;
@@ -6966,6 +7011,51 @@ async function renderPeople(){
   await renderCompare();
 }
 
+/* ---------------- someone else, on their own ---------------- */
+// Written to them ("you") and never about the pair: no score, nothing she
+// said about them, so the phone can change hands.
+let soId = null;
+const SOLO_READS = new Map();     // one request per person, however often it's opened
+function soloHTML(d){
+  const because = b => b ? `<span class="because">${esc(b)}</span>` : '';
+  const flags = (cls, label, xs) => xs.length ? `<div class="item ${cls}"><h5>${label}</h5><ul>
+      ${xs.map(f => `<li>${esc(f.text)}<small>${esc(f.because)}</small></li>`).join('')}</ul></div>` : '';
+  const missing = d.signs.filter(s => !s.sign).map(s => s.label === 'Rising' ? 'rising sign' : s.label + ' sign');
+  return `<h2 class="mhead"><em>${esc(d.name)}</em></h2>
+    <p class="so-signs">${d.signs.filter(s => s.sign).map(s => `<span>${esc(s.label)} in <b>${esc(s.sign)}</b></span>`).join('')}</p>
+    ${d.tagline ? `<p class="tagline">${esc(d.tagline)}</p>` : ''}
+    ${d.vibe ? `<p class="so-vibe">${esc(d.vibe)}</p>` : ''}
+    ${d.capped && d.message ? `<p class="hint">${esc(d.message)}</p>` : ''}
+    ${d.sections.map(x => `<div class="item" data-key="${esc(x.key)}"><p class="kick">${esc(x.title)}</p>
+      <p style="color:var(--ink);font-size:.95rem">${esc(x.text)}</p>${because(x.because)}</div>`).join('')}
+    ${d.green_flags.length || d.red_flags.length ? `<div class="flags">${flags('g', 'Green flags', d.green_flags)}${flags('r', 'Red flags', d.red_flags)}</div>` : ''}
+    ${d.minor ? `<p class="hint">${esc(d.name)} is under 18, so this one is short and leaves love out.</p>` : ''}
+    ${missing.length ? `<p class="hint">Not shown: ${esc(missing.join(' and '))}. ${missing.length > 1 ? 'Those need' : 'That needs'} a birth time and city.</p>` : ''}
+    <p class="hint">For fun and reflection. ${esc(d.name)} is saved in your People.</p>
+    <button type="button" class="ghost" id="soUs">See the two of you</button>`;
+}
+async function openSolo(cid){
+  soId = cid;
+  show('vSolo', {p: cid});
+  const name = ((lastRows.find(r => String(r.id) === String(cid)) || {}).name || '').split(' ')[0];
+  $('#soBody').innerHTML = msLoad(name ? `Reading ${name}…` : 'Reading their chart…', 'About fifteen seconds the first time.');
+  if (!SOLO_READS.has(cid)) SOLO_READS.set(cid, post(`/api/connections/${encodeURIComponent(cid)}/solo`)
+    .finally(() => SOLO_READS.delete(cid)));
+  let d;
+  try { d = await SOLO_READS.get(cid); }
+  catch (e) {
+    if (soId !== cid) return;
+    $('#soBody').innerHTML = `<p class="wait">${esc(e.message || "That didn't load.")}</p><button type="button" class="ghost" id="soAgain">Try again</button>`;
+    return;
+  }
+  if (soId === cid) $('#soBody').innerHTML = soloHTML(d);    // else: she moved on
+}
+$('#soBack').onclick = () => show('vPeople', null, renderPeople);
+$('#soBody').addEventListener('click', e => {
+  if (e.target.closest('#soUs')) return openPerson(soId);
+  if (e.target.closest('#soAgain')) return openSolo(soId);
+});
+
 /* ---------------- famous couples ---------------- */
 // The public /couples list, scored by the same engine as her people. With an
 // empty list it's something to read straight away; with people, a short row.
@@ -6990,7 +7080,7 @@ async function renderFamous(empty){
     ${empty ? `<p class="lede">${famousList.length} famous couples — now and through history — run through the same compatibility engine as your people, with the why behind every score.</p>` : ''}
     <ul>${picks.map(c => `<li><a href="/couples/${encodeURIComponent(c.slug)}">
       <span class="sc">${c.overall}</span>
-      <span class="nm">${esc(c.names[0])} &amp; ${esc(c.names[1])}<small>${esc(BAND_WORDS[c.band] || c.band)} · ${esc(c.status)}</small></span></a></li>`).join('')}</ul>
+      <span class="nm">${esc(c.names[0])} &amp; ${esc(c.names[1])}<small>${esc(bandWord(c.band))} · ${esc(c.status)}</small></span></a></li>`).join('')}</ul>
     <a class="more" href="/couples">See all ${famousList.length} couples →</a>`;
   box.hidden = false;
 }
@@ -7146,7 +7236,7 @@ function deepHTML(d){
       <button class="primary" data-save-time="${esc(p.id)}">Update</button>
     </div>` : '';
   return `
-    <div class="score"><b>${s.overall}</b><span class="chip">${esc(s.band)}</span>${range}</div>
+    <div class="score"><b>${s.overall}</b><span class="chip">${esc(COPY === 'v4' ? bandWord(s.band) : s.band)}</span>${range}</div>
     <div class="share">
       ${p.linked ? '' : `<button type="button" class="pill" data-send-compat="${esc(String(p.id))}">Send to ${esc((p.name || '').split(' ')[0])}</button>`}
       <button type="button" class="pill" data-share-compat="${esc(String(p.id))}">Post our score</button>
@@ -7276,6 +7366,8 @@ $('#pBody').onclick = async e => {
     catch (err) { return toast(err.message); }
     return loadToday(ms.dataset.moodShare);
   }
+  const solo = e.target.closest('[data-solo]');
+  if (solo) { e.stopPropagation(); return openSolo(solo.dataset.solo); }
   const del = e.target.closest('[data-del]');
   if (del) {
     e.stopPropagation();

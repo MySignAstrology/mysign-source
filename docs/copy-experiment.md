@@ -13,9 +13,11 @@ rewrite) by a hash of their id. Stable across devices and days.
 | Env | Effect |
 |---|---|
 | `MYSIGN_COPY_V3_PCT` | share in v3, 0–100. Default 50. **0 is the instant rollback**, 100 the rollout |
-| `MYSIGN_COPY_FORCE` | `v2` or `v3` for everyone (local runs, tests) |
+| `MYSIGN_COPY_V4_PCT` | share in v4 (below), taken first from everyone. Default **0: nobody** |
+| `MYSIGN_COPY_FORCE` | `v2`, `v3` or `v4` for everyone (local runs, tests) |
 | `MYSIGN_VOICE=v1` | still wins for the chat, as before |
 | `MYSIGN_MODEL_DAYLINE` | model for the written line of the day (default Haiku 5.5) |
+| `MYSIGN_MODEL_TODAY` | model for v4's Today card (default Sonnet 5.5) |
 
 What differs between the arms:
 
@@ -120,3 +122,34 @@ The original plan:
 3. 100 if v3 wins; 0 at any point to roll back. Old prompts stay in the repo.
 4. Monthly: drop the bottom tenth of library lines by "Not really", write new
    ones, re-run `tools/eval_copy.py`.
+
+## v4: scenes, a longer Today card, and dates to look forward to
+
+Built 2026-12-25 and **off** (`MYSIGN_COPY_V4_PCT` is not set, so 0). It was
+chosen blind over v3 by three AI readers judging six invented people. That is a
+reason to try it on people, not a result.
+
+| Surface | What changes |
+|---|---|
+| Today | `engine/todaycard.py`: the line, a 45 to 65 word read behind it, and the next date worth waiting for. Falls back to the v3 library line |
+| Compatibility | `compat_fun.PROMPT_V4`: no score or band in the facts, who acts on whom spelled out, slow-planet contacts everyone their age shares left out. The fallback headline is never a grade, and the app says "Slow burn" and "Opposites" for the two bottom bands |
+| Personality | `profile.PROMPT_V4`: `prompts/voice-v4.md` over `prompts/voice.md`, shorter |
+| Chat, placement reads, pushes | v3's, unchanged |
+
+**The future rule.** The date is astronomy and comes from `engine/ahead.py`; the
+model never writes one. The theme is a reading. The event belongs to the reader:
+`todaycard.check_next` drops anything that promises a person, money, a job or a
+meeting, or says what somebody else will do. Dates are "around", because a slow
+planet is close for weeks. Without a birth time only the part of the month is
+named. The morning after a check-in of 4 or lower there is no countdown.
+
+`engine/readgate.py` drops harm, guessed genders and stay-or-go verdicts from
+the two long reads, after one repair pass.
+
+**Cost.** One Sonnet call a day for each person who opens Today, in place of a
+Haiku one, plus a second call when a slip needs fixing.
+
+**Order:** about 20 real people read v3 and v4 side by side without being told
+which is which (`tools/reader_test.py`); a working astrologer checks the meanings; then 10%, 50%, 100%.
+Watch `todaycard.rejected`, `todaycard.trimmed`, `todaycard.failed`,
+`compat_fun.gated` and `profile.gated`.

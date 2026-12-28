@@ -50,6 +50,10 @@ CHIPS = _env("CHIPS", HAIKU)
 # The line of the day written for one person (engine/dayline.py): one short
 # sentence a day, so the light model, at a fraction of a cent a month each.
 DAYLINE = _env("DAYLINE", HAIKU)
+# The Today card in copy arm v4 (engine/todaycard.py): a line, a short read and
+# the next date. The light model wrote it in jargon, so it runs on Sonnet, at
+# under a cent a day per person who opens the app.
+TODAY = _env("TODAY", SONNET)
 CRISIS = _env("CRISIS", OPUS)
 CRISIS_EFFORT = os.environ.get("MYSIGN_CRISIS_EFFORT", "low")
 

@@ -313,6 +313,25 @@ def morning(now=None, remaining=None, workers=WORKERS):
             "warmed": sum(w == "warmed" for w in warmed), "results": results}
 
 
+def sweep(today=None):
+    """Once a day: birth-time links that should be gone (server.bt_sweep).
+    Never raises; the mornings matter more."""
+    from app import log
+    from app.server import bt_sweep
+    from engine.store import load, save
+    today = str(today or dt.datetime.now(dt.timezone.utc).date())
+    try:
+        if load("_cron", "bt_sweep", None) == today:
+            return None
+        n = bt_sweep()
+        save("_cron", "bt_sweep", today)
+        log.emit("cron.bt_sweep", count=n)
+        return n
+    except Exception as e:
+        log.error("cron.bt_sweep.failed", exc=e)
+        return None
+
+
 def handler(event, context=None):
     """
     EventBridge entrypoint. This function is invoked directly rather than
@@ -334,7 +353,9 @@ def handler(event, context=None):
     if isinstance(event, dict) and event.get("job") == "couples_watch":
         from engine import couples_watch
         return couples_watch.run(remaining=remaining)
-    return morning(remaining=remaining)
+    out = morning(remaining=remaining)
+    sweep()
+    return out
 
 
 if __name__ == "__main__":

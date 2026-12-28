@@ -43,8 +43,11 @@ _P = "|".join(PLANETS)
 _S = "|".join(SIGNS)
 # "Venus in Scorpio", "your Moon, in Pisces", "Mars is in Leo" — up to two words
 # between the planet and "in", so "Venus sitting in Scorpio" still counts.
-_IN_SIGN = re.compile(rf"\b({_P})\b,?(?:\s+\w+){{0,2}}?\s+in\s+({_S})\b", re.I)
-_IN_HOUSE = re.compile(rf"\b({_P})\b,?(?:\s+\w+){{0,2}}?\s+in\s+(?:your\s+|her\s+|the\s+)?"
+# Never across another planet: "Ascendant, Venus in Aquarius" is a list, and says
+# nothing about the Ascendant. "Mercury and Mars in Aries" does claim both.
+_GAP = rf",?(?:(?:\s+(?!(?:{_P})\b)\w+){{0,2}}?|\s+and\s+(?:{_P}))"
+_IN_SIGN = re.compile(rf"\b({_P})\b{_GAP}\s+in\s+({_S})\b", re.I)
+_IN_HOUSE = re.compile(rf"\b({_P})\b{_GAP}\s+in\s+(?:your\s+|her\s+|the\s+)?"
                        r"(\d{1,2})(?:st|nd|rd|th)\s+house\b", re.I)
 
 

@@ -94,6 +94,7 @@ from engine import (  # noqa: E402
     redreply,
     safety,
     salience,
+    solo,
     speech,
     staff,
     store,
@@ -2040,8 +2041,8 @@ def natal_reading(uid: str = Depends(consented)):
         raise HTTPException(400, "Your chart isn't built yet. Add your birth details first.")
     houses, rulers = _tradition(uid)
     arm = experiment.copy_variant(uid)
-    # The rewrite (copy arm v3) writes a new read, kept beside the old one.
-    key = f"reading-{houses}-{rulers}" + ("-v3" if arm == "v3" else "")
+    # Each newer copy arm writes a new read, kept beside the old one.
+    key = f"reading-{houses}-{rulers}" + ("" if arm == "v2" else f"-{arm}")
     cached = load(uid, key, None)
     # Readings cached before the personality read existed are rebuilt, not served
     # half-empty for the life of the account.
@@ -3124,9 +3125,10 @@ def _crisis_response(uid, text, d, tier=None, history=None, ep_before=None, chat
             return
         mid = uuid.uuid4().hex[:8]
         at = _now(uid).isoformat(timespec="seconds")
-        thread.append(uid, {"id": mid, "role": "assistant", "text": reply, "band": None,
-                            "tier": "red", "red_kind": kind, "red_source": source,
-                            "tools": [], "at": at, **tag})
+        if not chat or chats_mod.get(uid, chat):     # not into a chat she just deleted
+            thread.append(uid, {"id": mid, "role": "assistant", "text": reply, "band": None,
+                                "tier": "red", "red_kind": kind, "red_source": source,
+                                "tools": [], "at": at, **tag})
         opsindex.flag(uid, at, "red", mid)
         save(uid, "last_outbound", mid)
         metrics.tag_outbound(uid, mid, reply, "", {"band": "n/a", "score": 0}, "red")
@@ -3508,6 +3510,8 @@ async def message(m: Msg, uid: str = Depends(consented)):
         # She may have deleted her account while this reply was streaming;
         # writing now would recreate items under an id nobody owns.
         if not load(uid, "account", None):
+            return None
+        if cid and not chats_mod.get(uid, cid):     # nor into a chat she just deleted
             return None
         mid = uuid.uuid4().hex[:8]
         at = _now(uid).isoformat(timespec="seconds")
@@ -4433,13 +4437,13 @@ def connection_reading(cid: str, uid: str = Depends(consented)):
     if rep.get("fun") and (rep["fun"].get("voice") or "v2") == arm:
         return {"reading": rep.get("reading"), "fun": rep["fun"]}
     if DEMO:
-        return {"reading": None, "fun": compat_fun.fallback(rep, row["name"])}
+        return {"reading": None, "fun": compat_fun.fallback(rep, row["name"], arm)}
     from engine import spend
     # Metered per user per UTC day (audit H1): a new person, or a changed birth
     # time, is a new read, and nothing else is. Spent, she gets the authored
     # read and a plain line saying the written one comes tomorrow.
     if os.environ.get("ANTHROPIC_API_KEY") and not spend.claim(uid, "compat"):
-        return {"reading": None, "fun": compat_fun.fallback(rep, row["name"]),
+        return {"reading": None, "fun": compat_fun.fallback(rep, row["name"], arm),
                 "capped": True, "message": spend.message("compat")}
     # One call writes the fun read; its "dynamic" doubles as the old prose
     # paragraph so anything still reading `reading` keeps working.
@@ -4454,7 +4458,34 @@ def connection_reading(cid: str, uid: str = Depends(consented)):
         rep["fun"], rep["reading"] = fun, fun.get("dynamic")
         save(uid, f"compat-{cid}", rep)
         return {"reading": rep["reading"], "fun": fun}
-    return {"reading": None, "fun": compat_fun.fallback(rep, row["name"])}
+    return {"reading": None, "fun": compat_fun.fallback(rep, row["name"], arm)}
+
+
+@app.post("/api/connections/{cid}/solo")
+def connection_solo(cid: str, uid: str = Depends(consented)):
+    """Them, on their own: the personality read, written to them. Nothing in
+    it is about her or the two of them, so she can hand over the phone."""
+    row = _row(uid, cid)
+    arm = experiment.copy_variant(uid)
+    key, sig = f"solo-{cid}", solo.sig(row, arm)
+    kept = load(uid, key, None)
+    if kept and kept.get("sig") == sig:
+        return kept["read"]
+    from engine import spend
+    live = bool(os.environ.get("ANTHROPIC_API_KEY")) and not DEMO
+    ut, known = row["birth_ut"], bool(row.get("birth_time_known"))
+    ymd = tuple(int(x) for x in (row.get("birth_date") or "").split("-")) if row.get("birth_date") \
+        else (int(ut[0]), int(ut[1]), int(ut[2]))
+    # Under 18 never reaches the model, so it never spends either.
+    capped = live and not solo.is_minor(ymd) and not spend.claim(uid, "solo")
+    read = solo.build(_their_chart(uid, ut), row["name"], known, ymd, voice=arm,
+                       want_prose=live and not capped)
+    activity.track(uid, "person_read", screen="people", ok=read["generated"])
+    if read["generated"]:           # a failed call is tried again next time
+        save(uid, key, {"sig": sig, "read": read})
+    if capped:
+        read["capped"], read["message"] = True, spend.message("solo")
+    return read
 
 
 @app.patch("/api/connections/{cid}")
@@ -5222,6 +5253,7 @@ def _forget_row(owner_uid, row, rows_left, keep_notes=False):
     in the chat's context unless another saved person has it."""
     cid = row["id"]
     store.delete(owner_uid, f"compat-{cid}")
+    store.delete(owner_uid, f"solo-{cid}")
     if not keep_notes:
         store.delete(owner_uid, f"pulse-{cid}")
     for c in load(owner_uid, "circles", []) or []:
@@ -5587,11 +5619,36 @@ def _bt_state(token):
     return rec, "ok"
 
 
+def _bt_save(token, rec):
+    """Always with its expiry: the store replaces the whole item, so a save
+    without one (marking a link used or cancelled) kept a name and a birth date
+    for ever."""
+    save("_bt_requests", f"bt-{token}", rec, ttl=int(rec["expires"]) + 86400)
+
+
+def bt_sweep(now=None):
+    """
+    Delete links that are past their time or whose owner is gone. Normally there
+    are none: the table's own expiry and _bt_forget see to it. This clears what
+    was left before Dec 2026, and anything a crash leaves. Returns how many.
+    """
+    now, n = now or time.time(), 0
+    for kind in store.keys("_bt_requests"):
+        if "#ctr" in kind:                  # the one-use counter: no personal data, expires
+            continue
+        rec = load("_bt_requests", kind, None)
+        if rec and (rec.get("expires", 0) + 86400 < now
+                    or not load(rec.get("from") or "_", "account", None)):
+            store.delete("_bt_requests", kind)
+            n += 1
+    return n
+
+
 def _bt_revoke_all(uid):
     for t in load(uid, "bt-requests", []) or []:
         rec = load("_bt_requests", f"bt-{t}", None)
         if rec and not rec.get("used"):
-            save("_bt_requests", f"bt-{t}", {**rec, "revoked": True})
+            _bt_save(t, {**rec, "revoked": True})
 
 
 def _bt_forget(uid):
@@ -5624,13 +5681,15 @@ def create_bt_request(request: Request, uid: str = Depends(consented)):
     first = (prof.get("name") or "Your kid").split()[0][:30]
     date_part = prof.get("birth_date") or prof["birth_local"].split(" ")[0]
     now = time.time()
-    save("_bt_requests", f"bt-{token}", {
-        "from": uid, "name": first, "birth_date": date_part, "created": now,
-        "expires": now + BT_DAYS * 86400, "used": False, "revoked": False},
-        ttl=now + (BT_DAYS + 1) * 86400)
+    # Her list first: a link nobody lists is one account deletion can't find.
     mine = [t for t in (load(uid, "bt-requests", []) or [])
-            if load("_bt_requests", f"bt-{t}", None)][-9:]
-    save(uid, "bt-requests", mine + [token])
+            if load("_bt_requests", f"bt-{t}", None)]
+    for t in mine[:-9]:
+        save("_bt_requests", f"bt-{t}", None)       # off the list means gone
+    save(uid, "bt-requests", mine[-9:] + [token])
+    _bt_save(token, {
+        "from": uid, "name": first, "birth_date": date_part, "created": now,
+        "expires": now + BT_DAYS * 86400, "used": False, "revoked": False})
     log.emit("bt_request.created", uid=uid)
     base = public_url(request)          # never the Host header (audit M2)
     url = f"{base}/bt/{token}"
@@ -5660,7 +5719,7 @@ def revoke_bt_request(token: str, uid: str = Depends(consented)):
     rec = load("_bt_requests", _bt_key(token), None)
     if not rec or rec.get("from") != uid:
         raise HTTPException(404, "No such link.")
-    save("_bt_requests", f"bt-{token}", {**rec, "revoked": True})
+    _bt_save(token, {**rec, "revoked": True})
     return {"revoked": True}
 
 
@@ -5779,7 +5838,7 @@ def answer_bt_request(token: str, a: BtAnswer):
             notice = {"kind": "approx", "part": a.approx,
                       "text": (f"The answer is in: you were born sometime in the {a.approx}. Houses stay "
                                "hidden until there's an exact time, which a birth certificate will show.")}
-        save("_bt_requests", f"bt-{token}", {**rec, "used": True, "kind": kind})
+        _bt_save(token, {**rec, "used": True, "kind": kind})
     except Exception:
         _bt_release(token)
         raise
@@ -6073,9 +6132,9 @@ def get_chat(cid: str, uid: str = Depends(consented)):
 def delete_chat(cid: str, uid: str = Depends(consented)):
     if not chats_mod.get(uid, cid):
         raise HTTPException(404, "That chat has been deleted.")
-    n = thread.remove(uid, cid)
-    M.forget_chat_questions(uid, cid)
+    n = M.forget_chat(uid, cid)
     chats_mod.delete(uid, cid)
+    thread.remove(uid, cid)          # a reply that landed in between; later ones find no chat
     log.emit("chat.deleted", uid=uid, messages=n)
     return {"deleted": True}
 

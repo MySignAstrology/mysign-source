@@ -44,7 +44,8 @@ def for_user(uid):
     if VOICE == "v1":
         return "v1"
     from engine import experiment
-    return experiment.copy_variant(uid)
+    # v4 has not been tried on the chat, so it keeps v3's.
+    return "v3" if experiment.is_v3(uid) else "v2"
 
 
 def history_window(voice=None):
