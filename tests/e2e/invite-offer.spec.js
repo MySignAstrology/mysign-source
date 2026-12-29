@@ -33,14 +33,14 @@ test('adding someone offers to send them the score, and Send shares their link',
   await add(page, 'Theo Park');
   await expect(page.locator('#sheet')).toBeVisible();
   await expect(page.locator('#sheetTitle')).toHaveText('Send Theo your score?');
-  await expect(page.locator('#sheetBody')).toContainText(/your score of \d+, nothing else/);
+  await expect(page.locator('#sheetBody')).toContainText(/opens on your score of \d+, no app or sign-up needed/);
   await expect(page.locator('#sheetBody')).toContainText('whoever opens it first can link with you');
   await expect(page.locator('#sheetOk')).toHaveText('Send to Theo');
   await page.click('#sheetOk');
   await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__shared?.url || ''))
-    .toMatch(/\/api\/i\/[A-Za-z0-9_-]{10,}$/);
+    .toMatch(/\/q\/[A-Za-z0-9_-]{10,}$/);
   const sent = await page.evaluate(() => /** @type {any} */ (window).__shared);
-  expect(sent.text).toContain('Add your birth details');
+  expect(sent.text).toContain('no app needed');
   // The card's own button hands back the same waiting link, never a second one.
   await page.evaluate(() => { /** @type {any} */ (window).__shared = null; });
   await page.locator('.conn').filter({ hasText: 'Theo' }).locator('[data-send-compat]').click();

@@ -30,6 +30,10 @@ async function open(page, line, variant) {
   await expect(page.locator('#oneline blockquote')).toHaveText(line.text);
 }
 
+// The page keeps reading ahead after the last check; without this, a read still
+// being answered when the test ends fails it ("Response has been disposed").
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
 test('v4 shows the read and the next date, and nothing runs off the side', async ({ page }, info) => {
   await open(page, V4, 'v4');
   const box = page.locator('#oneline');

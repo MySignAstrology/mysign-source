@@ -8,7 +8,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="My Sign">
 <meta property="og:title" content="{{TITLE}}">
-<meta property="og:description" content="Two birthdays, one honest number. It takes 30 seconds and you don't need the app.">
+<meta property="og:description" content="{{DESC}}">
 <meta property="og:image" content="{{BASE}}/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/fonts/fonts.css?v=3">
@@ -82,6 +82,9 @@ summary small{font-weight:400;color:var(--ink-2)}
 .why li.good::before{content:"✦"}
 .why li.hard::before{content:"✕";color:var(--accent)}
 .why h2,.card h2{font:600 .8rem var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);margin:0 0 .8rem}
+.sent .line{margin-bottom:0}
+.whyq{font-family:var(--display);font-weight:400;font-size:1.6rem;line-height:1.15;margin:1.6rem 0 .3rem;color:var(--ink)}
+.moved{text-align:center;font-size:.92rem}
 .shared{text-align:center;font-size:.9rem;min-height:1.3em;margin-top:.5rem}
 [hidden]{display:none!important}
 </style>
@@ -89,12 +92,24 @@ summary small{font-weight:400;color:var(--ink-2)}
 <link rel="stylesheet" href="/static/web.css?v=6">
 </head>
 <body><div class="sky" aria-hidden="true"><div class="milky"></div><div class="twinkle"></div><i class="meteor"></i></div>
-<main data-state="{{STATE}}">
+<main data-state="{{STATE}}" data-mode="{{MODE}}" data-score="{{SCORE}}">
   <div class="mark"><img class="kit-logo" src="/static/brand/my-sign-logo.svg" alt="My Sign" width="133" height="44"></div>
 
   <section id="open" hidden>
-    <h1><em>{{NAME}}</em> wants to check your compatibility</h1>
-    <p>Add your birthday and see your score in seconds. No app, no sign-up.</p>
+    <div data-not="pair">
+      <h1><em>{{NAME}}</em> wants to check your compatibility</h1>
+      <p>Add your birthday and see your score in seconds. No app, no sign-up.</p>
+    </div>
+    <div data-only="pair">
+      <h1><em>{{NAME}}</em> got this with you</h1>
+      <div class="card sent">
+        <div class="score">{{SCORE}}</div>
+        <div class="band">{{BAND}}</div>
+        <p class="line">{{LINE}}</p>
+      </div>
+      <h2 class="whyq">Want to know why?</h2>
+      <p>Add your birthday and see what pulls you two together and what gets in the way. No app, no sign-up.</p>
+    </div>
     <form class="card" id="f" novalidate>
       <label for="n">Your first name</label>
       <input id="n" type="text" autocomplete="given-name" maxlength="60" placeholder="Maya" required>
@@ -102,8 +117,8 @@ summary small{font-weight:400;color:var(--ink-2)}
       <label for="d">Your birthday</label>
       <input id="d" type="date" required>
 
-      <span class="lab" id="kindL">What are you two?</span>
-      <div class="chips" role="group" aria-labelledby="kindL" id="kind">
+      <span class="lab" id="kindL" data-not="pair">What are you two?</span>
+      <div class="chips" data-not="pair" role="group" aria-labelledby="kindL" id="kind">
         <button type="button" data-v="friend" aria-pressed="true">Friends</button>
         <button type="button" data-v="romantic" aria-pressed="false">Something more</button>
         <button type="button" data-v="family" aria-pressed="false">Family</button>
@@ -127,9 +142,9 @@ summary small{font-weight:400;color:var(--ink-2)}
         <span>Share my name and birth details with {{NAME}}. They'll see them in their My Sign, with our score.</span>
       </label>
       <p class="err" id="err" role="alert"></p>
-      <button class="go" id="go" type="submit" disabled>See our score</button>
+      <button class="go" id="go" type="submit" disabled><span data-not="pair">See our score</span><span data-only="pair">Show me why</span></button>
     </form>
-    <p class="small">Already on My Sign? <a href="/app?invite={{TOKEN}}" id="inApp">Link charts in the app instead</a>.</p>
+    <p class="small" data-not="group">Already on My Sign? <a href="/app?invite={{TOKEN}}" id="inApp">Link charts in the app instead</a>.</p>
     <p class="small">For people {{MIN_AGE}} and over. Nothing is saved unless you tick the box. <a href="/privacy">Privacy</a></p>
   </section>
 
@@ -139,14 +154,17 @@ summary small{font-weight:400;color:var(--ink-2)}
       <div class="score" id="score"></div>
       <div class="band" id="band"></div>
       <p class="line" id="line"></p>
+      <p class="moved" id="moved" hidden></p>
       <ul class="dims" id="dims"></ul>
     </div>
     <div class="card" id="whyCard" hidden>
       <h2>Why</h2>
       <ul class="why" id="why"></ul>
     </div>
-    <p id="doneMsg">{{NAME}} just got it too. Join and you two are linked: the full reading, and how it moves day to day.</p>
-    <a class="go" id="join" href="/app">See the full reading of you two</a>
+    <p data-only="ask">{{NAME}} just got it too. Join and you two are linked: the full reading, and how it moves day to day.</p>
+    <p data-only="pair">Join and you two are linked: the full reading, and how it moves day to day.</p>
+    <p data-only="group">{{NAME}} just got it too. Curious about the rest of you? Make your own chart and read about yourself.</p>
+    <a class="go" id="join" href="/app"><span data-not="group">See the full reading of you two</span><span data-only="group">Read about me</span></a>
     <button class="ghost" id="share" type="button">Send our result</button>
     <button class="ghost" id="post" type="button">Post it to my story</button>
     <p class="shared" id="shared" role="status"></p>
@@ -170,6 +188,10 @@ summary small{font-weight:400;color:var(--ink-2)}
   const main = document.querySelector('main');
   const state = main.dataset.state;
   const token = '{{TOKEN}}';
+  // ask: one person. pair: a score already sent to them. group: a group chat's link.
+  const mode = main.dataset.mode;
+  document.querySelectorAll('[data-only]').forEach(e => { if (e.dataset.only !== mode) e.remove(); });
+  document.querySelectorAll('[data-not]').forEach(e => { if (e.dataset.not === mode) e.remove(); });
   const $ = s => document.querySelector(s);
   const show = id => ['open','done','gone','missing'].forEach(x => { $('#' + x).hidden = x !== id; });
   show(state === 'open' ? 'open' : state);
@@ -184,7 +206,7 @@ summary small{font-weight:400;color:var(--ink-2)}
   };
   ['#n','#d','#t','#ok'].forEach(s => $(s).addEventListener('input', sync));
   $('#ok').addEventListener('change', sync);
-  $('#kind').addEventListener('click', e => {
+  if ($('#kind')) $('#kind').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     kind = b.dataset.v;
     $('#kind').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
@@ -218,6 +240,10 @@ summary small{font-weight:400;color:var(--ink-2)}
     $('#score').textContent = out.score;
     $('#band').textContent = out.band;
     $('#line').textContent = out.line;
+    // Their own birth details can move the number they were sent. Said, not hidden.
+    const was = main.dataset.score;
+    $('#moved').hidden = !was || Number(was) === out.score;
+    $('#moved').textContent = $('#moved').hidden ? '' : `It was ${was} before you added your details.`;
     $('#dims').innerHTML = (out.dimensions || []).map(d => `<li><div class="row">${esc(d.label)} <small>${esc(String(d.score))}</small></div>
       <div class="bar"><i style="width:${Math.max(0, Math.min(100, Number(d.score) || 0))}%"></i></div></li>`).join('');
     $('#why').innerHTML = (out.why || []).map(w => `<li class="${w.tone === 'hard' ? 'hard' : 'good'}">${esc(w.meaning)}</li>`).join('');

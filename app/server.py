@@ -8,6 +8,7 @@ chart and today's transits, salience is scored, context is assembled, memory is
 written. Without ANTHROPIC_API_KEY the server runs in demo mode and answers from
 a small canned set so the whole flow stays exercisable — the header says so.
 """
+import contextlib
 import datetime as dt
 import hashlib
 import html
@@ -58,6 +59,7 @@ from app import (  # noqa: E402
     psychic,
     push,
 )
+from app.events import no_ids  # noqa: E402
 from engine import about as about_mod  # noqa: E402
 from engine import (  # noqa: E402
     accuracy,
@@ -101,6 +103,7 @@ from engine import (  # noqa: E402
     synastry,
     thread,
     tools,
+    topics,
     tradition,
     unlocks,
     voice,
@@ -2010,8 +2013,20 @@ def year_shared(request: Request):
 
 
 # The parts of a reading that are computed text, not model writing.
-READING_FIXED = ("cards", "balance", "standout", "wiring", "personal", "facts",
+READING_FIXED = ("starters", "cards", "balance", "standout", "wiring", "personal", "facts",
                  "sky", "old", "sky_facts")
+
+
+def _may_guess(uid, orb=6.0):
+    """True when something written for them before untimed charts were read
+    carefully may state a Sun or Moon sign, or a Moon link, that isn't theirs."""
+    known = (_profile(uid) or {}).get("birth_time_known", True)
+    return bool(_unsure(uid)) or interpret.moon_linked(_natal(uid), known, orb)
+
+
+def _unsure(uid):
+    """{"Moon": [sign, sign]} for a Sun or Moon her untimed birthday can't settle."""
+    return interpret.unsure_signs(_natal(uid), (_profile(uid) or {}).get("birth_time_known", True))
 
 
 @app.get("/api/starters")
@@ -2048,6 +2063,11 @@ def natal_reading(uid: str = Depends(consented)):
     # half-empty for the life of the account.
     prof = _profile(uid)
     ut = prof["birth_ut"]
+    # A read written before unsettled signs and untimed Moon links were left out
+    # of its facts may state one. It is written again, once, and only for the
+    # people it can be wrong for (its facts only had links within 2 degrees).
+    if cached and cached.get("opening_generated") and not cached.get("sure") and _may_guess(uid, 2.0):
+        cached = None
     if cached and "profile" in cached:
         # Said fresh, not from the cache: a reading cached before the polar
         # fallback was named still says which houses it really used.
@@ -2066,7 +2086,7 @@ def natal_reading(uid: str = Depends(consented)):
             # The profile is the model's when it wrote one; when it didn't, it
             # is authored text like the rest, and gets today's wording too.
             if not cached.get("opening_generated"):
-                cached["profile"] = fresh["profile"]
+                cached["profile"], cached["opening"] = fresh["profile"], fresh["opening"]
         except Exception as e:
             log.error("reading.refresh.failed", exc=e, uid=uid)
         return _with_now(uid, cached)
@@ -2079,6 +2099,7 @@ def natal_reading(uid: str = Depends(consented)):
                       time_known=prof.get("birth_time_known", True),
                       birth_ymd=(ut[0], ut[1], ut[2]),
                       birth_ut=ut, tz=prof.get("tz"), voice=arm)
+    r["sure"] = True
     r["name"] = prof.get("name")
     r["birth"] = prof.get("birth_local")
     r["time_known"] = prof.get("birth_time_known", True)
@@ -2130,7 +2151,11 @@ def _wheel(uid):
         exact = compat.my_precision(prof) == "exact"
         planets = [{"name": k, "lon": v["lon"], "retro": bool(v.get("retrograde"))}
                    for k, v in chart["planets"].items() if k in WHEEL_BODIES]
-        skip = set() if exact else {"Moon"}
+        unsure = _unsure(uid)
+        for q in planets:
+            if q["name"] in unsure:
+                q["either"] = unsure[q["name"]]
+        skip = set() if exact else {"Moon"} | set(unsure)
         lines = [a for a in interpret.natal_aspects(chart)
                  if a["a"] in WHEEL_BODIES and a["b"] in WHEEL_BODIES
                  and a["a"] not in skip and a["b"] not in skip][:14]
@@ -2171,7 +2196,7 @@ def _chapters(uid, w):
         for q in w["planets"]:
             p = chart["planets"][q["name"]]
             m = corpus.placement(q["name"], p["sign"]) or {}
-            q = {**q, "say": m.get("reading", "")}
+            q = {**q, "say": "" if q.get("either") else m.get("reading", "")}
             if exact and p.get("house"):
                 q["house"], q["arena"] = p["house"], corpus.HOUSES[p["house"]]
             planets.append(q)
@@ -2185,7 +2210,7 @@ def _chapters(uid, w):
         slow = {k: v for k, v in tpos.items() if k in CHAPTER_MOVERS}
         targets = set(WHEEL_BODIES) | ({"Ascendant"} if exact else set())
         if not exact:
-            targets.discard("Moon")
+            targets -= {"Moon"} | {q["name"] for q in planets if q.get("either")}
         out["now"] = [{"transit": a["transit"], "natal": a["natal"], "aspect": a["aspect"],
                        "orb": a["orb"], "retro": bool(a["retrograde"]),
                        "verb": corpus.TRANSIT_ASPECTS[a["aspect"]]["verb"]}
@@ -2202,7 +2227,10 @@ def _chapters(uid, w):
 
 def _placement_key(uid, point):
     houses, rulers = _tradition(uid)
-    return f"{placement.cache_key(point, experiment.copy_variant(uid))}-{houses}-{rulers}"
+    # A read kept from before unsettled signs and untimed Moon links were left out
+    # may name one, so those people's reads are kept under a new key.
+    return (f"{placement.cache_key(point, experiment.copy_variant(uid))}-{houses}-{rulers}"
+            + ("-sure" if _may_guess(uid) else ""))
 
 
 def _placement_inputs(uid):
@@ -2851,6 +2879,12 @@ def ops_activity_overview(days: int = 14, op: dict = Depends(ops.need("analyst")
     return activity.overview(days)
 
 
+@app.get("/api/ops/topics")
+def ops_topics(op: dict = Depends(ops.need("analyst"))):
+    operators.audit(op, "activity.topics")
+    return topics.report()
+
+
 @app.get("/api/ops/activity/users")
 def ops_activity_users(days: int = 14, q: Optional[str] = None, stage: Optional[str] = None,
                        cursor: Optional[str] = None, limit: int = activity.PAGE,
@@ -3067,6 +3101,8 @@ class Msg(BaseModel):
     # Which reader is in the room (engine/readers.py): only a key, checked there.
     # It changes her manner on room turns, never the facts or the safety rules.
     reader: Optional[str] = Field(default=None, max_length=12)
+    # A question the app wrote and she only tapped. Only engine/topics.py asks.
+    suggested: bool = False
     # One of her chats (engine/chats.py); absent is the daily conversation.
     chat: Optional[str] = Field(default=None, max_length=16)
 
@@ -3316,8 +3352,22 @@ async def psychic_speak(b: Speak, uid: str = Depends(consented)):
                              headers={"Cache-Control": "no-store"})
 
 
+def _count_topics(uid, text, suggested, request):
+    """Weekly totals of what people ask about (engine/topics.py): no uid goes in
+    and nothing is logged. Nobody who switched usage off, or whose browser asks
+    not to be tracked, and not the team."""
+    try:
+        if (no_ids(request.headers) or staff.is_staff(uid)
+                or not activity.enabled(load(uid, "account", {}) or {})):
+            return
+        names = [c.get("name") for c in _connections(uid) or []]
+        topics.count(text, names, suggested)
+    except Exception as e:           # a count never costs her the reply
+        log.emit("topics.count_failed", error=type(e).__name__)
+
+
 @app.post("/api/message")
-async def message(m: Msg, uid: str = Depends(consented)):
+async def message(m: Msg, request: Request, uid: str = Depends(consented)):
     if not _profile(uid):
         raise HTTPException(400, "Your chart isn't built yet. Add your birth details first.")
     d = _today(uid)
@@ -3455,6 +3505,8 @@ async def message(m: Msg, uid: str = Depends(consented)):
                    source="checkin" if reflect else "line" if react_key
                    else "voice" if m.voice else "typed",
                    **({"kind": reader} if reader else {}))
+    if tier.tier == "green" and not (real_ep or reflect or react_key):
+        _count_topics(uid, text, m.suggested, request)
 
     session = _session(uid, _now(uid))
     thread.append(uid, {"id": uuid.uuid4().hex[:8], "role": "user", "text": text,
@@ -4417,11 +4469,30 @@ def connection_deep(cid: str, uid: str = Depends(consented)):
     """
     row = _row(uid, cid)
     rep = i18n.compat_report(compat.report_for(uid, row), i18n.lang_of(uid))
+    if _fun_guesses(uid, row, rep):
+        rep = {**rep, "fun": None, "reading": None}      # the page asks for a new one
+    elif rep.get("fun") and not _fun_current(uid, rep):
+        # Still true, in the older wording: the page asks for a new one, and
+        # keeps this if it can't be written today.
+        rep = {**rep, "fun_old": True}
     return {"person": {k: row.get(k) for k in
                        ("id", "name", "relation", "kind", "born", "time_precision",
                         "checked_at")} | {"linked": bool(row.get("linked_uid"))},
             **{k: v for k, v in rep.items() if k != "reading"},
             "reading": rep.get("reading")}
+
+
+def _fun_current(uid, rep):
+    """The written read is in the wording this person gets now."""
+    return (rep["fun"].get("voice") or "v2") == experiment.copy_variant(uid)
+
+
+def _fun_guesses(uid, row, rep):
+    """True for a written read kept from before unsettled signs were left out of
+    its facts, when one of the two has one. It may state it, so it is redone once."""
+    return bool(rep.get("fun")) and not rep["fun"].get("sure") and bool(
+        _unsure(uid) or interpret.unsure_signs(_their_chart(uid, row["birth_ut"]),
+                                               row.get("birth_time_known", False)))
 
 
 @app.post("/api/connections/{cid}/reading")
@@ -4432,18 +4503,21 @@ def connection_reading(cid: str, uid: str = Depends(consented)):
     row = _row(uid, cid)
     rep = compat.report_for(uid, row)
     arm = experiment.copy_variant(uid)
-    # A read written in the other voice is kept for whoever it was written for;
-    # someone in the rewrite (v3) gets a new one, once.
-    if rep.get("fun") and (rep["fun"].get("voice") or "v2") == arm:
-        return {"reading": rep.get("reading"), "fun": rep["fun"]}
+    # A read in an older wording is written again, once. Until that works it is
+    # still true, so it is what they keep; one that may state a guess is not.
+    kept = None
+    if rep.get("fun") and not _fun_guesses(uid, row, rep):
+        kept = {"reading": rep.get("reading"), "fun": rep["fun"]}
+        if _fun_current(uid, rep):
+            return kept
     if DEMO:
-        return {"reading": None, "fun": compat_fun.fallback(rep, row["name"], arm)}
+        return kept or {"reading": None, "fun": compat_fun.fallback(rep, row["name"], arm)}
     from engine import spend
     # Metered per user per UTC day (audit H1): a new person, or a changed birth
     # time, is a new read, and nothing else is. Spent, she gets the authored
     # read and a plain line saying the written one comes tomorrow.
     if os.environ.get("ANTHROPIC_API_KEY") and not spend.claim(uid, "compat"):
-        return {"reading": None, "fun": compat_fun.fallback(rep, row["name"], arm),
+        return kept or {"reading": None, "fun": compat_fun.fallback(rep, row["name"], arm),
                 "capped": True, "message": spend.message("compat")}
     # One call writes the fun read; its "dynamic" doubles as the old prose
     # paragraph so anything still reading `reading` keeps working.
@@ -4454,11 +4528,11 @@ def connection_reading(cid: str, uid: str = Depends(consented)):
                               row.get("birth_time_known", False),
                               lang=i18n.lang_of(uid), voice=arm)
     if fun:
-        fun["voice"] = arm
+        fun["voice"], fun["sure"] = arm, True
         rep["fun"], rep["reading"] = fun, fun.get("dynamic")
         save(uid, f"compat-{cid}", rep)
         return {"reading": rep["reading"], "fun": fun}
-    return {"reading": None, "fun": compat_fun.fallback(rep, row["name"], arm)}
+    return kept or {"reading": None, "fun": compat_fun.fallback(rep, row["name"], arm)}
 
 
 @app.post("/api/connections/{cid}/solo")
@@ -4566,6 +4640,7 @@ def _daily(uid, row):
 INVITE_DAYS = 7
 INVITE_MAX_USES = 1      # also what a legacy 25-use link is held to now
 INVITE_OPEN_MAX = 10     # open links per person; each is a door to her chart
+GROUP_MAX_USES = 20      # a group chat's compatibility link: scores only, never a door
 
 
 def _invite_key(token):
@@ -4624,7 +4699,7 @@ def _forget_invites(uid):
             save("_invites", f"inv-{t}", rec, ttl=int(rec.get("expires", time.time())))
 
 
-def _new_invite(uid, prof, pair=None, ask=False):
+def _new_invite(uid, prof, pair=None, ask=False, group=False):
     mine = _my_invites(uid)
     if sum(_invite_open(r) for _, r in mine) >= INVITE_OPEN_MAX:
         raise HTTPException(429, f"You have {INVITE_OPEN_MAX} invite links waiting. "
@@ -4638,6 +4713,8 @@ def _new_invite(uid, prof, pair=None, ask=False):
         rec["pair"] = pair
     if ask:
         rec["ask"] = True       # answerable on the web, without an account (/q/)
+    if group:
+        rec["group"], rec["max_uses"] = True, GROUP_MAX_USES
     # The ttl means the table forgets an unused link on its own (audit M4).
     save("_invites", _invite_key(token), rec, ttl=int(expires))
     save(uid, "invites", [t for t, _ in mine] + [token])
@@ -4652,8 +4729,9 @@ def send_compat(cid: str, request: Request, uid: str = Depends(consented)):
     Send this person the two of you: a one-time invite that also carries her
     first name and the score, because she chose to tell them. Tapping again
     hands back the same waiting link, so one person never holds several doors.
-    The score is all that travels. Their name stays on her side, and the link
-    opens the usual yes-or-no.
+    The score is all that travels. Their name stays on her side. It opens on
+    the web with the score showing and no account asked for; adding their
+    birthday there shows them why (see "compatibility links").
     """
     prof = _profile(uid)
     if not prof:
@@ -4662,7 +4740,7 @@ def send_compat(cid: str, request: Request, uid: str = Depends(consented)):
     if row.get("linked_uid"):
         raise HTTPException(409, "You two are already linked.")
     them = ((row.get("name") or "").split() or ["them"])[0][:30]
-    pair = {"cid": cid, "them": them, "score": row["overall"]}
+    pair = {"cid": cid, "them": them, "score": row["overall"], "band": row["band"]}
     for t, rec in _my_invites(uid):
         if (rec.get("pair") or {}).get("cid") == cid and _invite_open(rec):
             token, first = t, rec["name"]
@@ -4674,10 +4752,9 @@ def send_compat(cid: str, request: Request, uid: str = Depends(consented)):
         token, first = _new_invite(uid, prof, pair)
         funnel.hit(uid, "card_sent")
     base = public_url(request)
-    return {"url": f"{base}/api/i/{token}", "from": first, "them": them, "score": row["overall"],
+    return {"url": f"{base}/q/{token}", "from": first, "them": them, "score": row["overall"],
             "expires_in_days": INVITE_DAYS,
-            "text": f"I got {row['overall']} with you on My Sign. Add your birth details "
-                    f"and see if it holds ✦"}
+            "text": f"I got {row['overall']} with you on My Sign ✦ See why, no app needed:"}
 
 
 def _unfurl(title, desc, target, base):
@@ -4700,8 +4777,8 @@ def _unfurl(title, desc, target, base):
 @app.get("/api/i/{token}", include_in_schema=False)
 def invite_page(token: str, request: Request):
     """
-    What a sent link unfurls to in a chat, then the app. Message previews don't
-    run scripts, so this is the one place the score can show before the tap.
+    Links sent before they moved to /q/, which still work. What one unfurls to
+    in a chat, then the page (a dead one: the app). Message previews don't run scripts, so this is the one place the score can show before the tap.
     Under /api so it reaches this Lambda without a new CloudFront behaviour.
     Reading it changes nothing: previews fetch it too, and a preview must never
     count as an open or use up a one-time link.
@@ -4718,7 +4795,8 @@ def invite_page(token: str, request: Request):
         pair = rec.get("pair") or {}
         if pair:
             title = f"{rec['name']} got {pair['score']} with you on My Sign"
-            desc = "It's half the story until you add your own birth details."
+            desc = "Add your birthday to see why. No app needed."
+            target = f"{base}/q/{token}"
         else:
             title = f"{rec['name']} invited you to link charts on My Sign"
     return _unfurl(title, desc, target, base)
@@ -4747,6 +4825,7 @@ def list_invites(uid: str = Depends(consented)):
                   for a in rec.get("accepted") or []]
         out.append({"token": t, "created": rec.get("created"), "expires": rec.get("expires"),
                     "open": _invite_open(rec), "joined": joined, "ask": bool(rec.get("ask")),
+                    "group": bool(rec.get("group")),
                     "for": (rec.get("pair") or {}).get("them")})
     return {"invites": out}
 
@@ -4772,7 +4851,7 @@ def preview_invite(token: str, request: Request, join: Optional[str] = None):
     the app can say so before asking her to join."""
     inv = _invite(token)
     joining = _join_entry(inv, join)
-    out = {"from": inv["name"], "valid": _invite_open(inv) or bool(joining)}
+    out = {"from": inv["name"], "valid": (_invite_open(inv) and not inv.get("group")) or bool(joining)}
     if joining:
         out["join"] = True          # they answered her link: signing up links them
     pair = inv.get("pair") if out["valid"] else None
@@ -4782,17 +4861,22 @@ def preview_invite(token: str, request: Request, join: Optional[str] = None):
     # The app asks this, a link preview doesn't, so it counts people. Once a
     # link, on a counter of its own: this route is public, and writing the
     # record back here could undo an accept or a cancel that landed meanwhile.
-    if pair and viewer != inv["from"] \
-            and store.incr("_invites", f"opened-{token}", "opened", limit=1,
-                       ttl=int(inv["expires"])) is not None:
-        funnel.tally("card_opened")
-        log.emit("card.opened")
+    if pair and viewer != inv["from"]:
+        _card_opened(token, inv)
     if viewer:
         out["own"] = inv["from"] == viewer
         out["linked"] = any(r.get("linked_uid") == inv["from"] for r in _connections(viewer))
     if not out["valid"]:
-        out["reason"] = "used"
+        out["reason"] = "group" if inv.get("group") else "used"
     return out
+
+
+def _card_opened(token, inv):
+    """A sent score reached someone. Once a link, wherever they opened it."""
+    if store.incr("_invites", f"opened-{token}", "opened", limit=1,
+                  ttl=int(inv["expires"])) is not None:
+        funnel.tally("card_opened")
+        log.emit("card.opened")
 
 
 class Accept(BaseModel):
@@ -4859,6 +4943,11 @@ def accept_invite(token: str, a: Accept, uid: str = Depends(consented)):
                                  "You can say no - nothing is shared until you agree.")
     if inv["from"] == uid:
         raise HTTPException(400, "That's your own invite. Send it to someone else.")
+    if inv.get("group"):
+        # Up to 20 people hold this one. Linking shows a birth date, time and
+        # place, so it stays one person to one link (audit H4).
+        raise HTTPException(404, f"That link only checks a score. Ask {inv['name']} "
+                                 "to send you one of your own to link charts.")
     if not _profile(uid):
         raise HTTPException(400, "Finish your own chart first.")
     if not _profile(inv["from"]):
@@ -4953,6 +5042,16 @@ def accept_invite(token: str, a: Accept, uid: str = Depends(consented)):
 # What the friend gives goes to her People row and nowhere else: no account is
 # made for them, nothing is kept beside the row, and the page shows them only
 # the score, never her chart.
+#
+# Two more links use the same page:
+# - A score she sent (send_compat, the record's `pair`). It opens with the score
+#   already on it, and a birthday shows them why. If the birthday is the one she
+#   saved, their answer sharpens her row; if not, it is a row of its own. What
+#   she filed them under never shows: a friend must not learn from our wording
+#   that they're saved as a crush, so these use the lines that fit any pair.
+# - A group chat's link (`group`): up to GROUP_MAX_USES people each get their
+#   own score. It never links charts, now or after they sign up. She links with
+#   someone from it by sending them their score.
 
 ASK_LINE_KIND = {"romantic": "romantic"}        # check.LINES: everything else reads as friends
 
@@ -4963,11 +5062,14 @@ def _ask_room(uid):
     return len(_connections(uid)) + waiting
 
 
+class AskIn(BaseModel):
+    group: bool = False
+
+
 @app.post("/api/invites/ask")
-def create_ask(request: Request, uid: str = Depends(consented)):
+def create_ask(request: Request, b: Optional[AskIn] = None, uid: str = Depends(consented)):
     """
-    A fresh link every time: each is for one person, so a group chat gets one
-    per friend. The free plan's people cap counts links still waiting, so
+    A fresh link every time: for one person, or for a group chat. The free plan's people cap counts links still waiting, so
     links can't be a way round it. An answer that lands after she has since
     filled her People by hand is still saved: the friend did their part.
     """
@@ -4982,27 +5084,60 @@ def create_ask(request: Request, uid: str = Depends(consented)):
                                   "prices": plan.shown_prices(), "free_people": plan.FREE_PEOPLE})
     if room >= PEOPLE_MAX:
         raise HTTPException(400, "You've reached the limit of 100 people. Remove someone first.")
-    token, first = _new_invite(uid, prof, ask=True)
-    log.emit("ask.created", uid=uid)
+    group = bool(b and b.group)
+    token, first = _new_invite(uid, prof, ask=True, group=group)
+    log.emit("ask.created", uid=uid, group=group)
     activity.track(uid, "ask_link_created", screen="people")
     base = public_url(request)          # never the Host header (audit M2)
     return {"token": token, "url": f"{base}/q/{token}", "from": first,
-            "expires_in_days": INVITE_DAYS,
-            "text": "Let's check our compatibility ✨ It takes 30 seconds, no app needed:"}
+            "expires_in_days": INVITE_DAYS, "max_uses": GROUP_MAX_USES if group else INVITE_MAX_USES,
+            "text": ("Who here is most compatible with me? ✨ It takes 30 seconds, no app needed:" if group
+                     else "Let's check our compatibility ✨ It takes 30 seconds, no app needed:")}
 
 
 def _ask_state(token):
-    """(record, status): 'ok', 'gone' (used, cancelled, expired, or her account
-    is gone) or 'missing'. A plain invite isn't answerable here: 'missing'."""
+    """(record, status): 'ok', 'gone' (used, cancelled, expired, her account is
+    gone, or the two of them linked another way since) or 'missing'. A plain
+    invite isn't answerable here: 'missing'."""
     if not re.fullmatch(r"[A-Za-z0-9_-]{10,40}", token or ""):
         return None, "missing"
     rec = load("_invites", f"inv-{token}", None)
-    if not rec or not rec.get("ask"):
+    if not rec or not (rec.get("ask") or rec.get("pair")):
         return None, "missing"
     if rec.get("expires", 0) < time.time() or not _invite_open(rec) \
             or not _profile(rec["from"]):
         return rec, "gone"
+    if rec.get("pair") and (_pair_row(rec) or {}).get("linked_uid"):
+        return rec, "gone"
     return rec, "ok"
+
+
+def _pair_row(rec):
+    """The person a sent score is about, as she has them saved now."""
+    cid = (rec.get("pair") or {}).get("cid")
+    return next((r for r in _connections(rec["from"]) if r["id"] == cid), None) if cid else None
+
+
+# Family's gentler bands, back to the ones every pair's wording is keyed by.
+_PLAIN_BAND = {v: k for k, v in compat.FAMILY_BANDS.items()}
+
+
+@contextlib.contextmanager
+def _answering(uid):
+    """One answer at a time into one person's People. A group chat's link is
+    answered by several friends in the same minute, and each save writes the
+    whole list back: without this, one of two at once would vanish."""
+    key = f"answering-{_join_hash(uid)}"
+    for _ in range(40):
+        if store.incr("_invites", key, "n", limit=1, ttl=int(time.time()) + 30) is not None:
+            break
+        time.sleep(0.1)
+    else:
+        raise HTTPException(503, "A few people are answering at once. Try again in a moment.")
+    try:
+        yield
+    finally:
+        store.incr("_invites", key, "n", by=-1, ttl=int(time.time()) + 30)
 
 
 _ASK_PAGE = STATIC / "q.html"
@@ -5013,14 +5148,29 @@ def ask_page(token: str, request: Request):
     """
     The friend's page, and what the link unfurls to in a chat: it carries its
     own preview tags, so there is no redirect to lose. Server-rendered with her
-    first name only. Reading it changes nothing — previews fetch it too.
+    first name only, and the score when she sent one. Reading it changes
+    nothing — previews fetch it too.
     """
     rec, st = _ask_state(token)
     base = public_url(request)
+    if rec and rec.get("pair") and auth.current_user(request):
+        # Already on My Sign: the app has their birth details and does the rest,
+        # or says what became of the link.
+        return RedirectResponse(f"{base}/app?invite={token}", status_code=302,
+                                headers={"Cache-Control": "no-store"})
     name = rec["name"] if rec and st == "ok" else ""
-    title = (f"{name} wants to check your compatibility" if name
+    pair = (rec.get("pair") or {}) if name else {}
+    band = _PLAIN_BAND.get(pair.get("band"), pair.get("band"))
+    title = (f"{name} got {pair['score']} with you on My Sign" if pair
+             else f"{name} wants to check your compatibility" if name
              else "Check your compatibility on My Sign")
-    fill = {"{{TITLE}}": html.escape(title), "{{BASE}}": html.escape(base),
+    desc = ("Add your birthday to see why. No app needed." if pair else
+            "Two birthdays, one honest number. It takes 30 seconds and you don't need the app.")
+    fill = {"{{TITLE}}": html.escape(title), "{{BASE}}": html.escape(base), "{{DESC}}": html.escape(desc),
+            "{{MODE}}": "pair" if pair else "group" if name and rec.get("group") else "ask",
+            "{{SCORE}}": str(int(pair["score"])) if pair else "",
+            "{{BAND}}": html.escape(cards.BAND_LABEL.get(band, band or "")),
+            "{{LINE}}": html.escape(checker.line("pair", band)) if band else "",
             "{{NAME}}": html.escape(name), "{{TOKEN}}": html.escape(token if st == "ok" else ""),
             "{{STATE}}": {"ok": "open"}.get(st, st), "{{MIN_AGE}}": str(MIN_AGE)}
     page = _ASK_PAGE.read_text()
@@ -5068,55 +5218,120 @@ def answer_ask(token: str, a: AskAnswer, request: Request):
         raise HTTPException(403, f"My Sign is for people {MIN_AGE} and over.")
     if a.time:
         _bt_parse(a.time)
-    kind = a.kind if a.kind in compat.KINDS else "friend"
-    inviter = rec["from"]
-    row = _saved_row(inviter, _profile(inviter), name, None, a.date, a.time or None,
-                     (a.city or "").strip() or None, given_kind=kind)
-    row["source"] = "link"
+    inviter, pair, group = rec["from"], rec.get("pair"), bool(rec.get("group"))
+    prof = _profile(inviter)
+    timed = bool(a.time and (a.city or "").strip())
+    saved = _pair_row(rec) if pair else None
+    # The same birthday she saved is the person she sent it to; any other is
+    # someone it was passed on to, or a date she had wrong. She sees both.
+    same = bool(saved and saved.get("birth_date") == a.date)
+    # Theirs to pick, except on a score she sent: that one was read as what she
+    # saved them as, and it has to stay the number they were sent.
+    kind = (saved or {}).get("kind") if pair else a.kind
+    kind = kind if kind in compat.KINDS else "friend"
+    if same and not timed:
+        row = saved                         # nothing new to add to what she has
+    else:
+        row = _saved_row(inviter, prof, saved["name"] if same else name,
+                         saved.get("relation") if same else None, a.date, a.time or None,
+                         (a.city or "").strip() or None, given_kind=kind)
+        row["source"] = "link"
 
-    if store.incr("_invites", f"claims-{token}", "claims", limit=INVITE_MAX_USES,
+    first, again = name.split()[0][:30], False
+    join_key = None if group else secrets.token_urlsafe(16)
+    with _answering(inviter):
+        rows = load(inviter, "connections", [], fresh=True)
+        rec = load("_invites", f"inv-{token}", None, fresh=True)
+        if not rec:                         # cancelled while they typed
+            raise HTTPException(410, "This link has already been used or has expired.")
+        if group:
+            # Back, or a second tap: their own score again, not a second them.
+            mine = {e.get("row") for e in rec.get("accepted") or []}
+            had = next((r for r in rows if r["id"] in mine and r.get("birth_date") == a.date
+                        and r["name"].casefold() == name.casefold()), None)
+            if had:
+                store.delete(inviter, f"compat-{row['id']}")
+                row, again = had, True
+        if not again:
+            row = _take_answer(token, rec, rows, row, saved if same else None, first, join_key)
+    if not again:
+        _tell_her(inviter, row, first, pair, same, len(rows) + (0 if same else 1))
+    line_kind = "pair" if pair else ASK_LINE_KIND.get(row["kind"], "friend")
+    band = _PLAIN_BAND.get(row["band"], row["band"]) if pair else row["band"]
+    card = checker.sign({"score": row["overall"], "band": band, "kind": line_kind},
+                        first, rec["name"], auth.secret())
+    base = public_url(request)
+    out = {"ok": True, "from": rec["name"], "name": first, "score": row["overall"],
+           "band": cards.BAND_LABEL.get(band, band) if pair else band,
+           "kind": line_kind if pair else row["kind"],
+           "line": checker.line(line_kind, band),
+           "dimensions": _ask_dimensions(row), # A sent score never reads as a couple's, whatever she has them down as.
+           "why": _ask_why(inviter, row, not pair and row["kind"] == "romantic"),
+           "card": card, "share_url": f"{base}/api/vs/r/{card}"}
+    if join_key:
+        out["join_url"] = f"/app?invite={token}&join={join_key}"
+    return out
+
+
+def _take_answer(token, rec, rows, row, saved, first, join_key):
+    """Claim one use of the link and put the answer in her People: `row` as a
+    new person, or over `saved`, the row the sent score was about, which keeps
+    its id and so her notes. Everything it needs is checked first, and a claim
+    whose save failed is given back."""
+    inviter = rec["from"]
+    gone = HTTPException(410, "This link has already been used or has expired.")
+    limit = GROUP_MAX_USES if rec.get("group") else INVITE_MAX_USES
+    if store.incr("_invites", f"claims-{token}", "claims", limit=limit,
                   ttl=int(rec["expires"])) is None:
-        raise HTTPException(410, "This link has already been used or has expired.")
+        raise gone
     try:
-        rows = _connections(inviter)
-        if len(rows) >= PEOPLE_MAX:
-            raise HTTPException(409, f"{rec['name']}'s People is full, so this can't be "
-                                     "saved. Ask them to make room and send a new link.")
-        save(inviter, "connections", rows + [row])
-        rec = load("_invites", f"inv-{token}", rec)
+        full = HTTPException(409, f"{rec['name']}'s People is full, so this can't be "
+                                  "saved. Ask them to make room and send a new link.")
+        if not saved and len(rows) >= PEOPLE_MAX:
+            raise full
+        # One link that adds twenty people can't be a way round the free cap.
+        if rec.get("group") and not plan.may_add_person(inviter, len(rows)):
+            raise full
+        if saved and row is not saved:
+            store.delete(inviter, f"compat-{row['id']}")
+            row = {**saved, **row, "id": saved["id"]}
+            _apply_report(row, compat.report_for(inviter, row, recompute=True))
+            save(inviter, "connections", [row if r["id"] == row["id"] else r for r in rows])
+        elif not saved:
+            save(inviter, "connections", rows + [row])
         rec["used_by"] = (rec.get("used_by") or []) + [f"link:{row['id']}"]
-        # The friend's way in later: a key only this answer hands out, kept as
-        # a hash. With it, signing up links the two of them (accept_invite).
-        join_key = secrets.token_urlsafe(16)
-        rec.setdefault("accepted", []).append({
-            "uid": None, "row": row["id"], "name": name.split()[0][:30], "join": _join_hash(join_key),
-            "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")})
+        entry = {"uid": None, "row": row["id"], "name": first,
+                 "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
+        if join_key:
+            # The friend's way in later: a key only this answer hands out, kept
+            # as a hash. With it, signing up links the two of them (accept_invite).
+            entry["join"] = _join_hash(join_key)
+        rec.setdefault("accepted", []).append(entry)
         save("_invites", _invite_key(token), rec, ttl=int(rec["expires"]))
     except Exception:
         store.incr("_invites", f"claims-{token}", "claims", by=-1)
         raise
-    M.learn_people(inviter, [name])
+    return row
+
+
+def _tell_her(inviter, row, first, pair, same, count):
+    """Her push, and the counts."""
     if not staff.is_staff(inviter):
-        funnel.tally("ask_answered")
-    log.emit("ask.answered", uid=inviter, kind=row["kind"], precision=row["time_precision"])
-    activity.track(inviter, "person_added", screen="people", kind=row["kind"],
-                   precision=row["time_precision"], count=len(rows) + 1)
-    first = name.split()[0][:30]
+        funnel.tally("card_answered" if pair else "ask_answered")
+    log.emit("ask.answered", uid=inviter, kind=row["kind"], precision=row["time_precision"], sent=bool(pair))
+    if not same:
+        M.learn_people(inviter, [row["name"]])
+        activity.track(inviter, "person_added", screen="people", kind=row["kind"],
+                       precision=row["time_precision"], count=count)
+    said = f"{first} checked your compatibility: {row['overall']}. Tap to see why."
+    if pair:
+        said = (f"{first} opened your score and added their birthday. You two: {row['overall']}." if same
+                else f"{first} answered the link you sent {pair['them']}, with a different birthday "
+                     f"than you saved: {row['overall']}. Tap to see.")
     try:
-        push.send(inviter, "My Sign", f"{first} checked your compatibility: {row['overall']}. "
-                                      "Tap to see why.", url=f"/app?p={row['id']}", kind="notice")
+        push.send(inviter, "My Sign", said, url=f"/app?p={row['id']}", kind="notice")
     except Exception as e:                  # the answer stands without the ping
         log.error("ask.push_failed", exc=e, uid=inviter)
-    line_kind = ASK_LINE_KIND.get(row["kind"], "friend")
-    card = checker.sign({"score": row["overall"], "band": row["band"], "kind": line_kind},
-                        first, rec["name"], auth.secret())
-    base = public_url(request)
-    return {"ok": True, "from": rec["name"], "name": first, "score": row["overall"],
-            "band": row["band"], "kind": row["kind"],
-            "line": checker.line(line_kind, row["band"]),
-            "dimensions": _ask_dimensions(row), "why": _ask_why(inviter, row),
-            "card": card, "share_url": f"{base}/api/vs/r/{card}",
-            "join_url": f"/app?invite={token}&join={join_key}"}
 
 
 def _ask_dimensions(row):
@@ -5126,7 +5341,11 @@ def _ask_dimensions(row):
             for k, lab, note in checker.DIMENSIONS if isinstance(dims.get(k), (int, float))]
 
 
-def _ask_why(inviter, row):
+# Wording for a couple. A cousin who answered isn't told "the attraction is hot".
+_ROMANCE = re.compile(r"attract|chemistry|desir|physical|romantic|beautiful|wanted", re.I)
+
+
+def _ask_why(inviter, row, romantic):
     """The strongest easy contact and the strongest hard one, as what they mean
     for the two of them. Only the meaning: the planets would start to spell out
     her chart, and this page never shows it. The report is the one just saved
@@ -5136,6 +5355,8 @@ def _ask_why(inviter, row):
     except Exception as e:                  # the score stands without its reasons
         log.error("ask.why_failed", exc=e, uid=inviter)
         return []
+    if not romantic:
+        contacts = [c for c in contacts if not _ROMANCE.search(c.get("meaning") or "")]
     sure = [c for c in contacts if c.get("certainty") == "certain"] or contacts
     good = next((c for c in sure if c.get("harmony", 0) > 0 and c.get("meaning")), None)
     hard = next((c for c in sure if c.get("harmony", 0) < 0 and c.get("meaning")), None)
@@ -5148,9 +5369,12 @@ def ask_opened(token: str, request: Request):
     page but never run it, so this is the count of friends who actually opened
     the link. Once per link, and a count with nothing attached."""
     rec, st = _ask_state(token)
-    if st == "ok" and _public_ok(request, "qopen", 60) \
-            and store.incr("_invites", f"qopen-{token}", "opened", limit=1,
-                           ttl=int(rec["expires"])) is not None:
+    if st != "ok" or not _public_ok(request, "qopen", 60):
+        return {"ok": True}
+    if rec.get("pair"):
+        _card_opened(token, rec)
+    elif store.incr("_invites", f"qopen-{token}", "opened", limit=1,
+                    ttl=int(rec["expires"])) is not None:
         funnel.tally("q_opened")
         log.emit("ask.opened")
     return {"ok": True}

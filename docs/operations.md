@@ -102,7 +102,7 @@ media tool only. Analyst and safety can be given it too; admins always have it.
 | Role | Can use |
 | --- | --- |
 | `social` | the social media tool, as an editor; nothing of the app |
-| `analyst` | `GET /api/ops/me`, `/activity/overview`, `/funnel`, `/report`, `/report/{name}` (`?from=&to=&compare=1`, `.csv`; see analytics.md §7), `/health` — totals only, nobody in particular |
+| `analyst` | `GET /api/ops/me`, `/activity/overview`, `/topics` (what people ask about: finished weeks, topics with 5+ messages), `/funnel`, `/report`, `/report/{name}` (`?from=&to=&compare=1`, `.csv`; see analytics.md §7), `/health` — totals only, nobody in particular |
 | `safety` | analyst + `/roster`, `/flagged`, `/activity/users`, `/activity/user/{uid}` (journey), `/user/{uid}` (conversation — **only** with a red flag or a report, for every role) |
 | `admin` | safety + `POST /plan`, `GET/POST /operators`, `DELETE /operators/{uid}`, `GET /audit` |
 

@@ -888,9 +888,18 @@ async function renderFunnel(){
 }
 
 /* ---------------------------------------------------------- engagement */
+function topicsCard(q){
+  if (!q) return '';
+  const notes = [q.hidden ? `${N(q.hidden)} more ${q.hidden === 1 ? 'topic has' : 'topics have'} fewer than ${N(q.floor)}.` : '',
+    isNum(q.suggested) ? `Not counted above: ${N(q.suggested)} taps on questions the app suggested.` : ''].filter(Boolean).join(' ');
+  return `<div class="card section" id="topics"><div class="ch"><h2>What people ask about</h2>
+      <span class="muted" style="font-size:.82rem">${isNum(q.messages) ? `${N(q.messages)} messages, ` : ''}last ${N(q.weeks)} full weeks</span></div>
+    ${q.topics.length ? bars(q.topics.map(x => ({label: x.label, count: x.messages}))) : '<div class="empty">Not enough yet. Topics appear once a week is over and a topic has at least ' + N(q.floor) + ' messages.</div>'}
+    <p class="hint">${notes} A message can touch more than one topic. Weekly totals only: no words and no accounts. The dates above don’t change this card.</p></div>`;
+}
 async function renderEngagement(){
-  const [a, fe, t, us, o] = await Promise.all([rep('active'), rep('features'), rep('time'), rep('usage'),
-    cached(`activity/overview?days=${Math.min(rangeDays(), 90)}`)]);
+  const [a, fe, t, us, o, topics] = await Promise.all([rep('active'), rep('features'), rep('time'), rep('usage'),
+    cached(`activity/overview?days=${Math.min(rangeDays(), 90)}`), cached('topics').catch(() => null)]);
   const at = a.totals || {}, ap = prevT(a), tt = t.totals || {}, tp = prevT(t);
   const feats = get(fe, 'totals.features') || [];
   const pf = new Map((prevT(fe).features || []).map(r => [r.feature, r]));
@@ -913,6 +922,7 @@ async function renderEngagement(){
       ${segTable(feats.map(r => ({...r, prevUses: (pf.get(r.feature) || {}).uses})),
         {key: 'label', metric: feats.some(r => isNum(r.users)) ? 'users' : 'uses', label: 'Feature', max: 20,
          cols: [['users', 'People'], ['uses', 'Uses'], ['uses_per_user', 'Uses / person', N1], ['share', 'Share of active', P]]})}</div>
+    ${topicsCard(topics)}
     <h2>Time in the app</h2>
     ${t.unavailable || empty(t) ? na('Time in the app', t.unavailable ? NA_WHY : 'No sessions in this range.') : `
     <div class="grid kpis">
@@ -1322,7 +1332,7 @@ function renderPlan(nav){
 
 /* -------------------------------------------------------------- audit */
 const AUDIT_LABEL = {'conversation.open':'Opened a conversation', 'conversation.refused':'Tried an unflagged conversation',
-  'journey.view':'Viewed a journey', 'activity.users':'Listed people', 'activity.overview':'Viewed the overview',
+  'journey.view':'Viewed a journey', 'activity.users':'Listed people', 'activity.overview':'Viewed the overview', 'activity.topics':'Viewed question topics',
   'roster':'Viewed the roster', 'flagged':'Viewed the flagged queue', 'funnel':'Viewed the funnel',
   'plan.grant':'Granted a plan', 'operator.set':'Added or changed an operator', 'operator.remove':'Removed an operator',
   'operators.list':'Listed operators', 'audit.view':'Viewed the audit log', 'denied':'Refused: role too low',

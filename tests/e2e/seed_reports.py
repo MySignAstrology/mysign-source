@@ -12,6 +12,7 @@ import random
 import sys
 
 from app import reports
+from engine import topics
 
 DAYS = int(sys.argv[1]) if len(sys.argv) > 1 else 120
 R = random.Random(7)
@@ -173,6 +174,12 @@ def main():
         for name, data in day_data(day, i):
             reports.put(name, day.isoformat(), data, final=final)
         reports.put("retention", day.isoformat(), retention(day), final=final)
+    week = today - dt.timedelta(days=7)
+    for text, n in (("are we compatible?", 24), ("why am i like this", 17), ("ok thanks", 11), ("money", 3)):
+        for _ in range(n):
+            topics.count(text, day=week)
+    for _ in range(9):
+        topics.count("", suggested=True, day=week)
     print(f"seeded {DAYS} days of rollups")
 
 

@@ -2043,7 +2043,7 @@ button.ghost,.pill{background:transparent}
           <li>I'll check in each morning, and you can write to me any time.</li>
           <li><strong>I keep what you tell me</strong> so I can refer back to it later. That's the whole point &mdash; an app that forgets you is just a horoscope.</li>
           <li>Your messages are used to make this work for you, and for nothing else. No ads, no selling your data, no third-party trackers.</li>
-          <li>We see <strong>which screens you open and which buttons you tap</strong> &mdash; never what you type &mdash; so we can fix what's confusing. We keep that for 90 days. You can switch it off in Settings.</li>
+          <li>We see <strong>which screens you open and which buttons you tap</strong> so we can fix what's confusing, and keep that for 90 days. We also count what people ask about as anonymous weekly totals (like &ldquo;12 about love&rdquo;), never your words. You can switch it off in Settings.</li>
           <li>You can delete everything, whenever you want, from Settings. It actually deletes.</li>
           <li><strong>Nobody on our team reads your conversations</strong> — except if something you write suggests you could be in danger or that you're under 18, when a person is alerted and may read them, or if you report a reply, which lets us read your recent conversation.</li>
           <li><strong>I'm not a therapist and not a crisis service.</strong> If things get heavy, I'll give you a real line for where you are.</li>
@@ -2339,7 +2339,7 @@ button.ghost,.pill{background:transparent}
           <small id="cycleSub">Adds a “period” tag to check-ins, so you can see how your cycle sits with your moods. Off by default.</small></span>
           <button class="ghost" id="cycleBtn" type="button" role="switch" aria-checked="false" aria-busy="true" disabled>…</button></div>
         <div class="srow" id="usageRow"><span class="l">Show us where you get stuck
-          <small id="usageSub">Shares which screens you open and which buttons you tap, never what you type.</small></span>
+          <small id="usageSub">Shares which screens you open and which buttons you tap, and adds your questions to anonymous weekly topic totals (like “12 about love”). Never your words.</small></span>
           <button class="ghost" id="usageBtn" type="button" role="switch" aria-checked="false" aria-busy="true" disabled>…</button></div>
         <div class="srow" id="glossRow"><span class="l">Explain astrology words
           <small>Underlines terms like "rising sign" or "transit". Tap one to see what it means for you.</small></span>
@@ -4753,7 +4753,11 @@ function fitInput(){
   input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px';
   input.style.overflowY = input.scrollHeight > input.clientHeight + 1 ? 'auto' : 'hidden';
 }
-input.addEventListener('input', () => {
+// Whether the words in the box are hers or a suggestion she tapped (setting the
+// box from code fires an untrusted event). An edited suggestion is hers.
+let ownWords = false;
+input.addEventListener('input', e => {
+  ownWords = e.isTrusted;
   fitInput();
   $('#send').disabled = !input.value.trim();
 });
@@ -4778,18 +4782,19 @@ let sending = false, sendSeq = 0;
 const outbox = [];
 async function send(){
   const text = input.value.trim(); if (!text) return;
+  const opts = ownWords ? {} : {suggested: true}; ownWords = false;
   // One reply at a time — but a message sent mid-reply is queued, not dropped:
   // it's taken out of the box straight away (so typing the next one can't
   // overwrite it) and goes the moment the current reply finishes.
   if (sending) {
-    outbox.push(text);
+    outbox.push([text, opts]);
     input.value = ''; input.style.height = 'auto'; $('#send').disabled = true;
     toast(outbox.length === 1 ? "Sending that as soon as I've finished this one."
                               : `${outbox.length} waiting — they'll go in order.`);
     return;
   }
   input.value = '';
-  await run(text);
+  await run(text, opts);
 }
 async function run(text, opts){
   sending = true;
@@ -4803,14 +4808,14 @@ function settleSend(seq){
   if (seq !== sendSeq || !sending) return;
   sending = false;
   $('#send').disabled = !input.value.trim();
-  if (outbox.length) run(outbox.shift());
+  if (outbox.length) run(...outbox.shift());
 }
 async function sendInner(text, opts){
   opts = opts || {};
   input.style.height = 'auto'; $('#send').disabled = true;
   // Put her words back if they never reached the server. A check-in reply's
   // words were never in the box, so there is nothing to give back.
-  const giveBack = () => { if (!opts.checkin && !opts.line && !input.value) { input.value = text; input.dispatchEvent(new Event('input')); } };
+  const giveBack = () => { if (!opts.checkin && !opts.line && !input.value) { input.value = text; input.dispatchEvent(new Event('input')); ownWords = !opts.suggested; } };
   if ($('#todayStart')) $('#todayStart').remove();
   $('#thread').querySelectorAll('.opener').forEach(x => x.remove());
   clearChips();
@@ -4830,7 +4835,7 @@ async function sendInner(text, opts){
       body: JSON.stringify(opts.checkin ? {text: 'checkin', checkin: true}
                          : opts.line ? {text: 'line', line: opts.line}
                          : opts.voice ? {text, voice: true, ...(opts.reader ? {reader: opts.reader} : {}), ...(CHAT ? {chat: CHAT} : {})}
-                         : CHAT ? {text, chat: CHAT, ...(CHAT_LUNE ? {reader: Psychic.persona()} : {})} : {text})});
+                         : {text, ...(opts.suggested ? {suggested: true} : {}), ...(CHAT ? {chat: CHAT, ...(CHAT_LUNE ? {reader: Psychic.persona()} : {})} : {})})});
   } catch (e) {
     pending.textContent = "Your message never left your phone. It's back in the box: send it again when you're online.";
     giveBack();
@@ -5705,6 +5710,7 @@ function plAnatomy(st){
   const asp = st.aspects.length ? st.aspects.map(a => `<div class="pl-asp${a.tension ? ' t' : ''}">
       <div><b>${esc(a.aspect)} ${esc(a.other)}${a.other_sign ? ' in ' + esc(a.other_sign) : ''}</b>
       ${a.meaning ? `<small>${esc(a.meaning)}</small>` : ''}</div><span class="o">${a.orb}°</span></div>`).join('')
+    : st.moon_links_unknown ? '<p>Your Moon moves too far in a day to say which planets it links to, so without a birth time those are left out.</p>'
     : '<p>Nothing else in your chart checks this part of you. It runs on its own terms, and people notice.</p>';
   return `<div class="pl-grid">
     <div class="pl-card card"><p class="lab">The sign</p><h4>${esc(st.sign)}</h4><p>${esc(kb.image)}</p>
@@ -5931,6 +5937,8 @@ function renderTodayWheel(t){
 }
 const PLANET_ROLE = {Mercury:'how you talk', Venus:'how you love', Mars:'how you fight', Jupiter:'where you get lucky',
   Saturn:'where you get tested', Uranus:'where you rebel', Neptune:'where you dream', Pluto:'where you change'};
+// A Sun or Moon that changed sign on a birthday with no birth time: both signs, never one.
+const natalSign = q => q.either ? q.either.join(' or ') : lonSign(q.lon);
 function renderPlanets(r){
   const el = $('#rdPlanets'), rows = ((r.wheel || {}).planets || []).filter(q => PLANET_ROLE[q.name]);
   if (!rows.length) { el.innerHTML = ''; return; }
@@ -5999,7 +6007,7 @@ function chapBody(r, k){
         chapLine(`${gl(PLANET, top.a)} ${gl(ASPECT, top.aspect)} ${gl(PLANET, top.b)}`, top.say + (top.orb < 1 ? ' Almost exact.' : ''))}</div>` : ''}`;
   }
   const q = k === 'Ascendant' ? {lon: w.asc} : w.planets.find(x => x.name === k),
-    sign = lonSign(q.lon), c = (r.cards || []).find(x => x.label === name && !x.missing),
+    sign = natalSign(q), c = (r.cards || []).find(x => x.label === name && !x.missing),
     pc = (r.personal || []).find(x => x.planet === k);
   const short = q.arena && q.arena.split(',')[0].length <= 20 ? ' · ' + esc(q.arena.split(',')[0]) : '';
   let text;
@@ -6011,10 +6019,10 @@ function chapBody(r, k){
   const now = (w.now || []).filter(a => a.natal === k).slice(0, 3);
   const place = {Sun: 'sun', Moon: 'moon', Ascendant: 'rising'}[k];
   return `<p class="role">${CHAP_ROLE[k]}</p><h2>${name} <i>in ${sign}.</i></h2>
-    <p class="pos"><b>${lonDeg(q.lon)}° ${sign}</b>${q.house ? ` · ${nth(q.house)} house${short}` : ''}${
+    <p class="pos"><b>${q.either ? 'It changed sign the day you were born' : `${lonDeg(q.lon)}° ${sign}`}</b>${q.house ? ` · ${nth(q.house)} house${short}` : ''}${
       q.retro ? ' · <b class="hot">℞</b> backwards at birth' : ''}</p>
     ${text}
-    ${place && c ? `<button type="button" class="link" data-place="${place}">Read the whole story →</button>` : ''}
+    ${place && c && !c.unsure ? `<button type="button" class="link" data-place="${place}">Read the whole story →</button>` : ''}
     <div class="sec"><p class="lab">what it talks to in your chart</p>${mine.length
       ? mine.map(a => { const o = a.a === k ? a.b : a.a; return chapLine(`${CHAP_GLYPH(k)} ${gl(ASPECT, a.aspect)} ${CHAP_GLYPH(o)}`, a.say); }).join('')
       : chapLine('—', 'Nothing else checks this part of you. It runs on its own terms.')}</div>
@@ -6081,7 +6089,7 @@ function renderWheel(r){
   const big = (r.cards || []).filter(x => !x.missing).map(x => `${x.label} in ${x.value}`).join(', ');
   el.innerHTML = wheelSvg(w) + `<figcaption>${w.time_known
     ? 'The sky the moment you were born. Solid lines pull against each other; dashed lines flow.'
-    : 'The sky the day you were born. Add a birth time and it gains your rising sign and houses.'}</figcaption>`;
+    : `The sky the day you were born. ${w.planets.some(q => q.either) ? `The ${w.planets.filter(q => q.either).map(q => q.name).join(' and ')} changed sign that day, so its place here is a midday guess. ` : ''}Add a birth time and it gains your rising sign and houses.`}</figcaption>`;
   el.setAttribute('aria-label', 'Your birth chart, drawn as a wheel' + (big ? ': ' + big : '') + '.');
   el.hidden = false;
 }
@@ -6144,8 +6152,8 @@ async function fillReading(){
 
   const PLACE = {Sun:'sun', Moon:'moon', Rising:'rising'};
   $('#rdBig3').innerHTML = r.cards.map(c => `
-    <div class="b3${c.missing ? ' missing' : ' tap'}" data-glyph="${gl(SIGN, c.value)}"
-      ${!c.missing && PLACE[c.label] ? `data-place="${PLACE[c.label]}" role="button" tabindex="0"
+    <div class="b3${c.missing ? ' missing' : c.unsure ? '' : ' tap'}" data-glyph="${gl(SIGN, c.value)}"
+      ${!c.missing && !c.unsure && PLACE[c.label] ? `data-place="${PLACE[c.label]}" role="button" tabindex="0"
         aria-label="Read everything about your ${esc(c.label)} in ${esc(c.value)}"` : ''}>
       ${plateUrl(c.value) ? `<i class="plate" aria-hidden="true" style="--plate:${plateUrl(c.value)}"></i>` : ''}
       ${planetHTML(c.value) ? `<span class="b3-planet">${planetHTML(c.value)}</span>` : ''}
@@ -6154,8 +6162,8 @@ async function fillReading(){
       <div class="v">${esc(c.value)}<small>${esc(c.sub)}${houseHint(c.sub)}</small></div>
       <p>${esc(c.body)}</p>
       <p class="note">${esc(c.note)}</p>
-      ${!c.missing && PLACE[c.label] ? `<span class="more" aria-hidden="true">Read the whole story →</span>` : ''}
-      ${c.missing && !r.time_known ? `<button type="button" class="pill fix" data-addtime>Add my birth time</button>` : ''}
+      ${!c.missing && !c.unsure && PLACE[c.label] ? `<span class="more" aria-hidden="true">Read the whole story →</span>` : ''}
+      ${(c.missing || c.unsure) && !r.time_known ? `<button type="button" class="pill fix" data-addtime>Add my birth time</button>` : ''}
     </div>`).join('');
   $('#rdBig3').querySelectorAll('[data-place]').forEach(card => {
     const go = e => { if (e.target.closest('button')) return; openPlacement(card.dataset.place); };
@@ -6348,6 +6356,7 @@ function switchDraft(to){
   drafts.set(CHAT || '', input.value);
   input.value = drafts.get(to || '') || '';
   input.dispatchEvent(new Event('input'));
+  ownWords = !!input.value;      // a draft is something she wrote
 }
 const firstName = n => (n || '').trim().split(/\s+/)[0];
 const chatTitle = c => { const n = (c.people || []).map(p => firstName(p.name)).filter(Boolean);
@@ -6916,8 +6925,16 @@ const niceDay = iso => iso ? new Date(iso.slice(0, 10) + 'T12:00').toLocaleDateS
 const confLine = c => `${c.contacts != null ? `${c.contacts} contacts · ` : ''}${esc(c.confidence)} chart
         · checked ${esc(niceDay(c.checked_at))}`;
 
+// Sending comes first on an open card: it used to sit under the day and the
+// two-week outlook, several screens below the score it sends.
 function detailHTML(c){
+  const first = esc((c.name || '').split(' ')[0]), id = esc(String(c.id));
   return `<div class="detail">
+      <div class="share">
+        ${c.linked ? '' : `<button type="button" class="pill" data-send-compat="${id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0-4 4m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Send to ${first}</button>`}
+        <button type="button" class="pill" data-share-compat="${id}">Post our score</button>
+        <label><input type="checkbox" data-share-initials> Initials only</label>
+      </div>
       <p><button type="button" class="pill" data-solo="${esc(String(c.id))}">Read about ${esc((c.name || '').split(' ')[0])}</button></p>
       <div class="pday loading" id="today-${esc(String(c.id))}" aria-live="polite">${skel(
         [[28], [64, '1.6rem'], [90], [100, '64px'], [70]], "Reading today's sky for the two of you…")}</div>
@@ -7237,17 +7254,12 @@ function deepHTML(d){
     </div>` : '';
   return `
     <div class="score"><b>${s.overall}</b><span class="chip">${esc(COPY === 'v4' ? bandWord(s.band) : s.band)}</span>${range}</div>
-    <div class="share">
-      ${p.linked ? '' : `<button type="button" class="pill" data-send-compat="${esc(String(p.id))}">Send to ${esc((p.name || '').split(' ')[0])}</button>`}
-      <button type="button" class="pill" data-share-compat="${esc(String(p.id))}">Post our score</button>
-      <label><input type="checkbox" data-share-initials> Initials only</label>
-    </div>
     <div class="edit" style="grid-template-columns:1fr">
       <div class="field"><label>Reading this as</label>
         <select data-kind="${esc(p.id)}" aria-label="Read this relationship as">${Object.entries(KIND_LABEL).map(([k, v]) =>
           `<option value="${k}" ${k === s.kind ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
     </div>
-    <div class="fun" data-fun>${d.fun ? funHTML(d.fun) : msLoad('Reading the two of you…')}</div>
+    <div class="fun" data-fun>${d.fun && !(d.fun_old && !FUN_ASKED.has(p.id)) ? funHTML(d.fun) : msLoad('Reading the two of you…')}</div>
     ${d.uncertainty.map(u => `<p class="caveat">${esc(u)}</p>`).join('')}
     <details class="receipts"><summary>The full breakdown</summary>
     <h4>Theme by theme</h4>${themes}
@@ -7293,7 +7305,9 @@ async function loadDeep(cid){
   const same = JSON.stringify(d);
   if (memo && memo.same === same) return;
   box.innerHTML = deepHTML(d);
-  if (!d.fun) {
+  // `fun_old`: written, but in an older wording. A new one is asked for once,
+  // and the old one stays if that fails.
+  if (!d.fun || (d.fun_old && !FUN_ASKED.has(cid))) {
     const el = box.querySelector('[data-fun]');
     if (FUN_ASKED.has(cid)) {
       if (el) el.innerHTML = '<p class="reading wait">The written reading isn\'t available right now, but the full breakdown below has everything.</p>';
@@ -7301,7 +7315,8 @@ async function loadDeep(cid){
       FUN_ASKED.add(cid);
       const r = await post(`/api/connections/${cid}/reading`).catch(() => null);
       if (!el || !el.isConnected) return;
-      if (r && r.fun) el.innerHTML = (r.capped && r.message ? `<p class="reading wait">${esc(r.message)}</p>` : '') + funHTML(r.fun);
+      const f = (r && r.fun) || d.fun;
+      if (f) el.innerHTML = (r && r.capped && r.message ? `<p class="reading wait">${esc(r.message)}</p>` : '') + funHTML(f);
       else el.innerHTML = '<p class="reading wait">The written reading isn\'t available right now, but the full breakdown below has everything.</p>';
       return;          // after a write: nothing to keep until it is read again
     }
@@ -7558,13 +7573,13 @@ function toggleCard(card){
 /* ---------------- invites ---------------- */
 // A link on its own, not a picture with a link: several chat apps keep only the
 // picture when handed both, and without the link nobody can answer. The score
-// shows in the chat through the link's preview (/api/i/<token>).
+// shows in the chat through the link's preview (/q/<token>).
 async function sendCompat(cid){
   let s;
   try { s = await post(`/api/connections/${encodeURIComponent(cid)}/send`); } catch (e) { return toast(e.message); }
   renderInvites();
   const r = await sheet({title: `Send this to ${s.them}?`,
-    body: `They’ll see your first name and your score of ${s.score}, nothing else. Send it just to them: whoever opens it first can link with you and see your chart (birth date, time and place). It works once, for ${s.expires_in_days} days, and you can cancel it in People.`,
+    body: `It opens on your score of ${s.score}, no app or sign-up needed. If they add their birthday, they see why. Send it just to them: whoever opens it first can link with you and see your chart (birth date, time and place). It works once, for ${s.expires_in_days} days, and you can cancel it in People.`,
     input: {value: s.url, label: 'Link'}, ok: navigator.share ? 'Send' : 'Copy link', cancel: 'Not now'});
   if (r === null) return;
   return shareLink(s.url, s.text);
@@ -7583,7 +7598,7 @@ async function offerSend(row){
     const them = ((row.name || '').split(' ')[0] || 'them').slice(0, 30);
     Track.event('screen', 'send_offer');
     const r = await sheet({title: `Send ${them} your score?`,
-      body: `${them} sees your first name and your score of ${row.overall}, nothing else, and can add their birth details to see if it holds. Send it just to them: whoever opens it first can link with you and see your chart (birth date, time and place). It works once, and you can cancel it in People.`,
+      body: `It opens on your score of ${row.overall}, no app or sign-up needed. If ${them} adds a birthday, they see why. Send it just to them: whoever opens it first can link with you and see your chart (birth date, time and place). It works once, and you can cancel it in People.`,
       ok: `Send to ${them}`, cancel: 'Not now'});
     if (r === null) {
       Track.event('tap', 'send_offer_later');
@@ -7609,21 +7624,23 @@ $('#inviteBtn').onclick = async () => {
   return shareLink(inv.url, `${inv.from} invited you to link charts on My Sign ✦`);
 };
 
-// "Check our compatibility": a link they answer on the web, no account. Each
-// tap makes a new one, because each works for one person (app/server.py,
-// compatibility links); they land in People and she gets a push.
+// "Check our compatibility": a link they answer on the web, no account. One for
+// a person, or one for a whole group chat (app/server.py, compatibility links);
+// they land in People and she gets a push. Made only once she says send, so
+// looking at this and closing it leaves no link waiting.
 $('#askBtn').onclick = async () => {
+  const r = await sheet({title: 'Check your compatibility with someone',
+    body: 'They add their birthday, you both see the score, and they land in your People. No app or sign-up needed. A link for one person also lets them link with you and see your chart (birth date, time and place). A group link never does. You can cancel it in People.',
+    toggle: {label: 'It’s for a group chat (up to 20 people can answer)', checked: false},
+    ok: navigator.share ? 'Send' : 'Copy link', cancel: 'Not now'});
+  if (!r) return;
   let a;
-  try { a = await post('/api/invites/ask'); }
+  try { a = await post('/api/invites/ask', {group: r.toggle}); }
   catch (e) {
     if (e.status === 402 && e.detail && e.detail.code === 'plus_people') return peoplePaywall(e.detail);
     return toast(e.message);
   }
   renderInvites();
-  const r = await sheet({title: 'Check your compatibility with someone',
-    body: `Send this to one person. They add their birthday on the web, no app needed, see your score, and land in your People. You’ll get a notification when they do. It works once, for ${a.expires_in_days} days, and you can cancel it in People. For a group chat, make one link per friend.`,
-    input: {value: a.url, label: 'Link'}, ok: navigator.share ? 'Send' : 'Copy link', cancel: 'Not now'});
-  if (r === null) return;
   return shareLink(a.url, a.text);
 };
 
@@ -7651,7 +7668,7 @@ async function renderInvites(){
   const day = t => new Date(t * 1000).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
   box.innerHTML = `<ul>${list.map(i => `<li>
       <span>${i.joined.length ? `${i.ask ? 'Checked' : 'Joined'}: ${i.joined.map(j => esc(j.name)).join(', ')}`
-                              : `${i.for ? `Sent to ${esc(i.for)}` : i.ask ? 'Compatibility link waiting' : 'Link waiting'} · expires ${esc(day(i.expires))}`}</span>
+                              : `${i.for ? `Sent to ${esc(i.for)}` : i.group ? 'Group link waiting' : i.ask ? 'Compatibility link waiting' : 'Link waiting'} · expires ${esc(day(i.expires))}`}${i.group && i.open && i.joined.length ? ` · open until ${esc(day(i.expires))}` : ''}</span>
       ${i.open ? `<button type="button" class="ghost" data-inv-cancel="${esc(i.token)}">Cancel link</button>` : ''}
     </li>`).join('')}</ul>`;
 }
@@ -7700,7 +7717,8 @@ async function noteInvite(){
     dropInvite();
     // Stays on the sign-in screen: a toast is gone before she's read the page.
     // A gone link can't tell us she's signed in, so it also keeps its toast.
-    const why = inv && inv.reason === 'used' ? `That invite has already been used. Ask ${inv.from} for a new link.` : inv && inv.gone;
+    const why = inv && inv.reason === 'group' ? `That link only checks a score. Ask ${inv.from} to send you one of your own.`
+      : inv && inv.reason === 'used' ? `That invite has already been used. Ask ${inv.from} for a new link.` : inv && inv.gone;
     if (why) {
       bar.hidden = false;
       bar.innerHTML = `${esc(why)}<br><small>You can still make your own chart below.</small>`;
@@ -8168,7 +8186,7 @@ function paintUsage(on){
   $('#usageBtn').textContent = on ? 'On' : 'Off';
   $('#usageBtn').setAttribute('aria-checked', on ? 'true' : 'false');
   $('#usageSub').textContent = on
-    ? 'Shares which screens you open and which buttons you tap, never what you type.'
+    ? 'Shares which screens you open and which buttons you tap, and adds your questions to anonymous weekly topic totals (like “12 about love”). Never your words.'
     : 'Off. Nothing about how you use the app is kept, and anything already collected is deleted.';
 }
 $('#usageBtn').onclick = async () => {
@@ -8420,10 +8438,17 @@ async function pushNudge(moment = 'checkin'){
   if (st.permission === 'granted') return false;
   // Told no before we ever asked (a reinstall, say): Settings is the way in.
   if (!asked && st.permission !== 'prompt') return false;
+  // No answer (offline, or the page is closing): not asked, so it comes next time.
+  const n = await api('/api/notify').catch(() => null);
+  if (!n) return false;
+  notify = n;
+  // Counted only now, with nothing left to wait for before the sheet: counted
+  // any earlier, closing the app in between spent an ask nobody saw. Another
+  // moment, or another sheet, may have got here first.
+  if (!$('#sheet').hidden || (pushAsked() || {n: 0}).n !== (asked ? asked.n : 0)) return false;
   localStorage.setItem(PUSH_ASK, JSON.stringify({n: (asked ? asked.n : 0) + 1, at: Date.now()}));
   localStorage.setItem('ms_install_seen', '1');
   Track.tap(asked ? 'push_prompt_again' : 'push_prompt_shown');
-  notify = await api('/api/notify').catch(() => notify);
   const when = `${timeLabel(notify.time)}, your time`;
   if (st.permission === 'denied') {
     const go = await sheet({title: 'Your line, every morning?',

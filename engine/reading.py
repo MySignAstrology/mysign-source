@@ -256,6 +256,9 @@ def _facts(a, name=None):
 
 
 def _fallback_opening(a):
+    # Only reached when the profile has no opening of its own.
+    if I.unsure(a):
+        return I.ELEMENT_NOTE[a["element"]]
     b = a["big3"]
     rising = f" {I.RISING[b['rising']['sign']]}" if b["rising"] else ""
     return (f"{I.SUN[b['sun']['sign']]}{rising}\n\n"
@@ -266,6 +269,7 @@ def _fallback_opening(a):
 # in the world to answer. Each one is gated on a placement actually being there,
 # so nobody is offered a question about a house they have nothing in.
 def _starters(a):
+    gone = I.unsure(a)
     b, out = a["big3"], []
     houses = {s["where"] for s in a["stelliums"] if s["kind"] == "house"}
     sun_h, moon_h = b["sun"]["house"], b["moon"]["house"]
@@ -285,6 +289,7 @@ def _starters(a):
     # hers. And in plain words — "TrueNode" is our internal name.
     angles = {"Ascendant", "Midheaven"}
     sq = next((t for t in a["tight_aspects"] if t["aspect"] == "square"
+               and not gone & {t["a"], t["b"]}
                and not {t["a"], t["b"]} <= angles), None)
     if sq:
         name = {"TrueNode": "North Node"}
@@ -299,6 +304,18 @@ def _starters(a):
 
     out.append("What should I know about today?")
     return out[:4]
+
+
+def _either(label, signs, text):
+    """The card for a Sun or Moon that changed sign on an untimed birthday: both
+    signs and both lines, in the order of the day, and neither one picked."""
+    first, last = signs[0], signs[-1]
+    what = {"Sun": "What you're built around", "Moon": "How you handle feelings"}[label]
+    return {"label": label, "value": f"{first} or {last}", "sub": "not certain", "unsure": True,
+            "body": f"Earlier that day it was in {first}: {text[first]} "
+                    f"Later it had moved into {last}: {text[last]}",
+            "note": f"{what}. The {label} changed sign on your birthday, so only your birth "
+                    "time can say which one is yours."}
 
 
 def starters(chart, time_known=True, birth_ymd=None, rulerships=None):
@@ -316,7 +333,7 @@ def build(chart, name=None, want_prose=True, time_known=True, birth_ymd=None,
           rulerships=None, birth_ut=None, tz=None, voice="v2"):
     a = I.analyze(chart, time_known=time_known, birth_ymd=birth_ymd,
                   rulerships=rulerships)
-    b = a["big3"]
+    b, unsure = a["big3"], I.unsure(a)
     sky = None
     if birth_ut:
         try:
@@ -330,24 +347,18 @@ def build(chart, name=None, want_prose=True, time_known=True, birth_ymd=None,
 
     sun_h, moon_h = b["sun"]["house"], b["moon"]["house"]
     cards = [
+        _either("Sun", a["sun_signs"], I.SUN) if "Sun" in unsure else
         {"label": "Sun", "value": b["sun"]["sign"],
-         "sub": (f"{_ordinal(sun_h)} house" if sun_h
-                 else ("" if a.get("sun_sign_certain", True) else "not certain")),
+         "sub": f"{_ordinal(sun_h)} house" if sun_h else "",
          "body": I.SUN[b["sun"]["sign"]],
          "note": (f"What you're built around. It shows up most in {I.HOUSE[sun_h]}."
-                  if sun_h else
-                  ("What you're built around." if a.get("sun_sign_certain", True) else
-                   "What you're built around — but the Sun changed sign on your birthday, "
-                   "so without a time you're on the cusp, and this one could go either way."))},
+                  if sun_h else "What you're built around.")},
+        _either("Moon", a["moon_signs"], I.MOON) if "Moon" in unsure else
         {"label": "Moon", "value": b["moon"]["sign"],
-         "sub": (f"{_ordinal(moon_h)} house" if moon_h
-                 else ("" if a["moon_sign_certain"] else "not certain")),
+         "sub": f"{_ordinal(moon_h)} house" if moon_h else "",
          "body": I.MOON[b["moon"]["sign"]],
          "note": (f"How you handle feelings. It shows up most in {I.HOUSE[moon_h]}."
-                  if moon_h else
-                  ("How you handle feelings." if a["moon_sign_certain"] else
-                   "How you handle feelings — but the Moon changed sign on your birthday, "
-                   "so without a time this one is a coin flip."))},
+                  if moon_h else "How you handle feelings.")},
     ]
     if b["rising"]:
         cards.append({"label": "Rising", "value": b["rising"]["sign"], "sub": "1st house",
@@ -424,8 +435,9 @@ def build(chart, name=None, want_prose=True, time_known=True, birth_ymd=None,
             "title": "What I can't tell you yet",
             "body": "Without a birth time I can't know your " +
                     ", ".join(a["unknown"][:-1]) + ", or " + a["unknown"][-1] +
-                    ". Signs and aspects barely move in a day, so they still hold. "
-                    "Houses change every couple of hours, so I've left them out rather than guess.",
+                    ". The planets barely move in a day, so their signs and links still hold. "
+                    "The Moon moves fast and houses change every couple of hours, so I've left "
+                    "out the Moon's links to other planets, and every house, rather than guess.",
         })
 
     # Essential dignity — the first thing a practitioner checks, and absent
@@ -439,7 +451,7 @@ def build(chart, name=None, want_prose=True, time_known=True, birth_ymd=None,
         # Dignity is a claim about the sign. With the Moon's sign a coin flip
         # it would be "Moon in Capricorn — working uphill" about a Moon that
         # may be in Sagittarius.
-        if name == "Moon" and not a["moon_sign_certain"]:
+        if name in unsure:
             continue
         d = corpus.dignity(name, pl["sign"])
         if d:
@@ -489,6 +501,8 @@ def build(chart, name=None, want_prose=True, time_known=True, birth_ymd=None,
     # sentence twice; the second asks for the other wording.
     wiring, said = [], set()
     for t in a["tight_aspects"]:
+        if unsure & {t["a"], t["b"]}:
+            continue
         body = corpus.link_for_you(t["a"], t["b"], t["aspect"])
         if body in said:
             body = corpus.link_for_you(t["a"], t["b"], t["aspect"], variant=1)

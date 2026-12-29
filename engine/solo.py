@@ -14,7 +14,6 @@ Two things differ from her own read:
   someone under 18 gets authored lines only, with nothing about love, wanting
   or a "toxic trait".
 """
-import copy
 import hashlib
 import json
 
@@ -35,29 +34,13 @@ def is_minor(birth_ymd, today=None):
     return _age(birth_ymd, today) < ADULT
 
 
-def _sure(chart, a):
-    """The chart and its analysis without the points the birthday can't settle."""
-    unsure = {p for p, ok in (("Sun", a.get("sun_sign_certain", True)),
-                              ("Moon", a.get("moon_sign_certain", True))) if not ok}
-    if unsure:
-        chart, a = copy.deepcopy(chart), copy.deepcopy(a)
-        for p in unsure:
-            chart["planets"].pop(p, None)
-        a["tight_aspects"] = [t for t in a["tight_aspects"] if not unsure & {t["a"], t["b"]}]
-        a["stelliums"] = [s for s in a["stelliums"] if not unsure & set(s["planets"])]
-    return chart, a, unsure
-
-
 def _authored(chart, a, known, unsure, minor):
-    """The authored read, minus every line resting on a point we can't vouch for."""
+    """The authored read, without what isn't for this person."""
     out = profile.fallback(chart, a, known)
-    sun = a["big3"]["sun"]["sign"]
     if unsure:
-        for k, _t in profile.SECTIONS:
-            if out.get(k) and any(f"{p} in " in out[k]["because"] for p in unsure):
-                out[k] = None
-        out["tagline"] = None        # it names the Moon; the signs are listed anyway
-        out["vibe"] = None if "Sun" in unsure else I.SUN[sun]
+        out["tagline"] = None        # the signs are listed anyway
+        if "Sun" in unsure:
+            out["vibe"] = None
     if minor:
         for k in ("toxic_trait", "in_love", "when_mad", "at_work"):
             out[k] = None
@@ -68,10 +51,10 @@ def _authored(chart, a, known, unsure, minor):
 def build(chart, name, known, birth_ymd, voice="v2", want_prose=True, today=None, client=None):
     a = I.analyze(chart, time_known=known, birth_ymd=birth_ymd)
     minor = is_minor(birth_ymd, today)
-    sure_chart, sure_a, unsure = _sure(chart, a)
+    unsure = I.unsure(a)            # profile leaves these out of what it writes
     out = None
     if want_prose and not minor:
-        out = profile.generate(sure_chart, sure_a, known, None, name, client=client, voice=voice)
+        out = profile.generate(chart, a, known, None, name, client=client, voice=voice)
     generated = out is not None
     out = out or _authored(chart, a, known, unsure, minor)
     b = a["big3"]

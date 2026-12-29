@@ -170,6 +170,10 @@ def _ordinal(n):
 
 def facts(chart, analysis, time_known, sky=None, name=None):
     """Everything the model may draw on, one placement per line."""
+    # A Sun or Moon that changed sign on an untimed birthday is left out: listed
+    # here, it was written up as fact.
+    whole = chart
+    chart, analysis, unsure = I.sure(chart, analysis)
     b = analysis["big3"]
     L = [f"NAME: {name or 'unknown'}",
          f"BIRTH TIME: {'known' if time_known else 'unknown — no rising sign, no houses'}"]
@@ -199,11 +203,13 @@ def facts(chart, analysis, time_known, sky=None, name=None):
         v = sky["venus_mercury"]["Venus"]
         if not v["in_suns_glare"]:
             L.append(f"Venus was the {v['star']} at birth")
-        t = classical.temperament(chart, chart["planets"]["Sun"]["lon"],
+        t = classical.temperament(whole, whole["planets"]["Sun"]["lon"],
                                   sky["moon"]["elongation"], time_known)
         L.append(f"Temperament (Lilly): {t['temperament']}"
                  + (f", leaning {t['leaning']}" if t["leaning"] else ""))
         for st in sky.get("stars", []):
+            if st["point"] in unsure:
+                continue
             L.append(f"Fixed star {st['star']} conjunct {st['point']}")
     return "\n".join(L)
 
@@ -429,13 +435,16 @@ VIBE_MIX = {
 
 
 def fallback(chart, analysis, time_known):
-    """The same shape from authored text, for demo mode and failed calls."""
+    """The same shape from authored text, for demo mode and failed calls. A line
+    resting on a Sun or Moon the birthday can't settle is left out."""
+    unsure = I.unsure(analysis)
+    sun_ok, moon_ok = "Sun" not in unsure, "Moon" not in unsure
     b = analysis["big3"]
     cards = {c["planet"]: c for c in personal.cards(chart, time_known)}
     sun, moon = b["sun"]["sign"], b["moon"]["sign"]
     venus, mars, merc = cards.get("Venus"), cards.get("Mars"), cards.get("Mercury")
     strong = [p for p in ("Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn")
-              if corpus.dignity(p, chart["planets"][p]["sign"]) in ("domicile", "exalted")]
+              if p not in unsure and corpus.dignity(p, chart["planets"][p]["sign"]) in ("domicile", "exalted")]
 
     def item(text, because):
         return {"text": text, "because": because}
@@ -444,6 +453,8 @@ def fallback(chart, analysis, time_known):
         sp = strong[0]
         sp_sign = chart["planets"][sp]["sign"]
         superpower = item(SUPERPOWER[(sp, sp_sign)], f"{sp} in {sp_sign}")
+    elif unsure:
+        superpower = None
     else:
         superpower = item(SUPERPOWER_MIX[(I.ELEMENT[sun], I.ELEMENT[moon])],
                           f"Sun in {sun}, Moon in {moon}")
@@ -451,17 +462,22 @@ def fallback(chart, analysis, time_known):
     rising_sign = b["rising"]["sign"] if time_known and b.get("rising") else None
     rising = f", {rising_sign} rising" if rising_sign else ""
     seen_by = (f"{rising_sign} rising" if rising_sign else f"Sun in {sun}")
+    named = ", ".join([f"{sun} Sun"] * sun_ok + [f"{moon} Moon"] * moon_ok)
+    love = (venus or {}).get("title", "all heart")
     return {
-        "tagline": f"{sun} Sun, {moon} Moon{rising} — {(venus or {}).get('title', 'all heart').lower()}.",
-        "vibe": VIBE_MIX[(I.ELEMENT[sun], I.ELEMENT[moon])],
+        "tagline": f"{named}{rising} — {love.lower()}." if named else f"{love}.",
+        # The mix needs both; with one of them, that one's own line.
+        "vibe": (VIBE_MIX[(I.ELEMENT[sun], I.ELEMENT[moon])] if not unsure else
+                 I.SUN[sun] if sun_ok else I.MOON[moon] if moon_ok else
+                 (venus or {}).get("body")),
         "superpower": superpower,
-        "toxic_trait": item(TOXIC_TRAITS[sun], f"Sun in {sun}"),
+        "toxic_trait": item(TOXIC_TRAITS[sun], f"Sun in {sun}") if sun_ok else None,
         "in_love": item(venus["body"], f"Venus in {venus['sign']}") if venus else None,
         "when_mad": item(mars["body"], f"Mars in {mars['sign']}") if mars else None,
         "at_work": item(merc["body"], f"Mercury in {merc['sign']}") if merc else None,
         "misread": item(f"{SEEN[rising_sign or sun]} {UNDER[moon]}",
-                        f"{seen_by}, Moon in {moon}"),
-        "needs": item(NEEDS[moon], f"Moon in {moon}"),
+                        f"{seen_by}, Moon in {moon}") if not unsure else None,
+        "needs": item(NEEDS[moon], f"Moon in {moon}") if moon_ok else None,
         "green_flags": [], "red_flags": [],
     }
 

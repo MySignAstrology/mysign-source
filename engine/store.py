@@ -86,7 +86,7 @@ def _write(p, obj, ttl):
         raise
 
 
-def _file_load(user_id, kind, default):
+def _file_load(user_id, kind, default, fresh=False):
     got = _read(_p(user_id, kind))
     if got is None or _expired(got[1]):
         return default

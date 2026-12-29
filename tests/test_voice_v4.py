@@ -307,3 +307,10 @@ def test_the_reader_test_is_blind_and_scores(monkeypatch):
     assert R.score([("Maya", "a b b"), ("Who", "AAA")], {"Maya": "ABA"}) == {"today": [1, 1], "top": [1, 1], "read": [0, 1]}
     monkeypatch.setattr(todaycard, "generate", lambda *a, **k: None)
     assert R.write("Maya", CHART, True, BIRTH[:3], DAY) is None
+
+
+def test_production_puts_both_functions_on_v4():
+    """The web app and the morning push must agree on whose copy a person gets."""
+    import pathlib
+    stack = (pathlib.Path(__file__).parent.parent / "deploy" / "mysign_stack.py").read_text()
+    assert stack.count('"MYSIGN_COPY_V4_PCT": "100"') == stack.count('"MYSIGN_COPY_V3_PCT": "100"') == 2

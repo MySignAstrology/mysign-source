@@ -25,6 +25,7 @@ import re
 import time
 
 from engine import grounding, models
+from engine import interpret as I
 
 MODEL = models.DAYLINE
 MAX_CHARS = 110
@@ -144,7 +145,10 @@ def facts(natal, headlines, why, name=None, checkin=None, ends=None):
     if name:
         L.append(f"NAME: {name} (don't use it in the line)")
     time_known = bool(natal.get("time_known", True)) if isinstance(natal, dict) else True
+    unsure = I.unsure_signs(natal, time_known) if isinstance(natal, dict) else {}
     for planet in ("Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"):
+        if planet in unsure:
+            continue            # it changed sign that day: naming one would be a guess
         p = (natal.get("planets") or {}).get(planet) if natal else None
         if not p:
             continue

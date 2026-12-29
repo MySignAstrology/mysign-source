@@ -168,7 +168,10 @@ def chart_view(natal, time_known=True):
     if not natal:
         return None
     planets = {}
+    unsure = I.unsure_signs(natal, time_known)
     for name in PLANETS:
+        if name in unsure:
+            continue
         p = natal["planets"][name]
         text = f"{name} in {p['sign']}"
         if time_known and p.get("house"):

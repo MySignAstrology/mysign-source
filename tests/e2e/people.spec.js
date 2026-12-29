@@ -93,12 +93,8 @@ test('a used score link explains itself to whoever opens it', async ({ browser }
   // A stranger with no account: told, and it's still there once a toast would be gone.
   const stranger = await anon.newPage();
   await stranger.goto(link);
-  const bar = stranger.locator('#inviteBar');
-  await expect(bar).toContainText('already been used');
-  await expect(bar).toContainText('Maya');
-  await stranger.waitForTimeout(3500);
-  await expect(bar).toBeVisible();
-  expect(new URL(stranger.url()).search).toBe('');
+  await expect(stranger.locator('#gone')).toContainText('already used');
+  await expect(stranger.locator('#gone .go')).toHaveAttribute('href', '/check');
 
   // The one who joined, tapping their message again.
   const theo = await tctx.newPage();

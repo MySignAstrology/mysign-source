@@ -13,7 +13,7 @@ rewrite) by a hash of their id. Stable across devices and days.
 | Env | Effect |
 |---|---|
 | `MYSIGN_COPY_V3_PCT` | share in v3, 0–100. Default 50. **0 is the instant rollback**, 100 the rollout |
-| `MYSIGN_COPY_V4_PCT` | share in v4 (below), taken first from everyone. Default **0: nobody** |
+| `MYSIGN_COPY_V4_PCT` | share in v4 (below), taken first from everyone. Default 0; **production is 100**, and **0 is the instant rollback** to v3 |
 | `MYSIGN_COPY_FORCE` | `v2`, `v3` or `v4` for everyone (local runs, tests) |
 | `MYSIGN_VOICE=v1` | still wins for the chat, as before |
 | `MYSIGN_MODEL_DAYLINE` | model for the written line of the day (default Haiku 5.5) |
@@ -125,7 +125,9 @@ The original plan:
 
 ## v4: scenes, a longer Today card, and dates to look forward to
 
-Built 2026-12-25 and **off** (`MYSIGN_COPY_V4_PCT` is not set, so 0). It was
+Built 2026-12-25. **On for everyone from the first deploy after 2026-12-27
+(Som's call)**, set for both functions in `deploy/mysign_stack.py`. Set it to 0
+there, or on the two functions directly, to go back to v3. It was
 chosen blind over v3 by three AI readers judging six invented people. That is a
 reason to try it on people, not a result.
 
@@ -149,7 +151,7 @@ the two long reads, after one repair pass.
 **Cost.** One Sonnet call a day for each person who opens Today, in place of a
 Haiku one, plus a second call when a slip needs fixing.
 
-**Order:** about 20 real people read v3 and v4 side by side without being told
+**The original order**, skipped for the rollout but still worth doing: about 20 real people read v3 and v4 side by side without being told
 which is which (`tools/reader_test.py`); a working astrologer checks the meanings; then 10%, 50%, 100%.
 Watch `todaycard.rejected`, `todaycard.trimmed`, `todaycard.failed`,
 `compat_fun.gated` and `profile.gated`.

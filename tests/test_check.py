@@ -66,7 +66,8 @@ def test_a_friend_is_weighed_differently_and_an_ex_as_the_romance_it_was():
 
 def test_every_kind_has_a_line_for_every_band_that_fits_the_card():
     bands = {"rare", "strong", "promising", "mixed", "effortful", "hard going"}
-    assert set(check.LINES) == set(check.KINDS)
+    # "pair" is a score someone was sent: never a choice on /check.
+    assert set(check.LINES) == {*check.KINDS, "pair"}
     for lines in check.LINES.values():
         assert set(lines) == bands
     for text in [*(t for ls in check.LINES.values() for t in ls.values()), check.SAME_SKY]:

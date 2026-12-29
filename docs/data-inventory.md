@@ -168,8 +168,11 @@ check-in, four messages, one connection, one rollover. **Note that
 | `_auth / sms-day-{date}#ctr` | all texts today vs `MYSIGN_SMS_DAILY_CAP` (500). No identifiers | 3 days TTL | n/a (anonymous) |
 | `_auth / users` | **legacy** roster list (present in prod) | until emptied | uid removed |
 | `_set#users / {uid}` | roster, one item per user | until deletion | yes |
+| `_invites / inv-{token}` | one invite, compatibility or sent-score link: sender's uid and first name, expiry, who used it (first name, People row, a hash of their sign-up key). A sent score also holds the row id, the first name she saved, the score and its band. A group link (`group`, up to 20 answers) holds no sign-up keys. Never a birth date | 7-day TTL | yes, with the sender's account |
+| `_invites / {opened,qopen,claims}-{token}#ctr`, `answering-{hash}#ctr` | opened once, uses claimed, and a 30-second lock while an answer is saved. No names; the lock's key is a hash of the uid | 7 days / 30 s | no, ages out |
 | `_study / funnel-{date}` | integer counts per funnel step (legacy, read-modify-write; read, no longer written). No uids | forever, ~150 B/day | n/a (anonymous) |
 | `_study / funnel-{date}#ctr` | the same counts, atomic. `funnel.report()` sums both | forever, ~150 B/day | n/a (anonymous) |
+| `_study / topics-{year}-W{week}#ctr` | weekly message totals per topic (`engine/topics.py`), plus `messages` and `suggested`. No uids, no text | 400-day TTL, ~200 B/week | n/a (anonymous) |
 | `_activity / _act#{date}#ctr` | per-day counters: total events, `people` (distinct active users), `screen:<id>`, `tap:<id>`, `server:<id>`. No uids | 90-day TTL, ~2 KB/day | n/a (anonymous) |
 | `_report / {report}#{date}` | daily rollup summaries written by `deploy/rollups` (analytics.md §7): counts and rates, segments under 5 people folded into "(other)". No uids or anon_ids | forever, 9 items/day, usually a few KB each (capped at 350 KB) | n/a (anonymous) |
 | `_ops / op-{uid}` + `_set#operators / {uid}` | console operators: `role`, `label` (free text an admin typed, ≤80 chars), `added_by`, `added_at`, `changed_by/at` | until removed by an admin | **no** — an operator's own account deletion leaves the row; it grants nothing without a live session |

@@ -123,6 +123,9 @@ def structure(chart, point, time_known=True, rulerships=None):
         other = a["b"] if a["a"] == name else a["a"]
         if other in ("TrueNode",) or (not time_known and other in ("Ascendant", "Midheaven")):
             continue
+        # The Moon can be seven degrees from where noon puts it.
+        if not time_known and "Moon" in (name, other):
+            continue
         if a["orb"] > (6 if point != "rising" else 5):
             continue
         meaning = (corpus.aspect_between(name, other, a["aspect"])
@@ -150,12 +153,16 @@ def structure(chart, point, time_known=True, rulerships=None):
         "ruler_chain": (_dispositors(chart, sign, rulerships)
                         if houses_ok or point != "rising" else []),
         "aspects": aspects,
+        "moon_links_unknown": not time_known,
         "house_kb": KB.HOUSE.get(house) if houses_ok and house else None,
         "late_or_early": ("This is an early degree, so the sign's qualities feel fresh and still arriving"
                           if lon % 30 < 3 else
                           "This is a late degree, so the sign's qualities are fully ripe and already leaning toward the next sign"
                           if lon % 30 >= 27 else None),
     }
+    if not houses_ok:
+        # Noon's houses are nobody's: the chain is signs only.
+        out["ruler_chain"] = [{**c, "house": None} for c in out["ruler_chain"]]
     if point == "moon" and not time_known and chart.get("jd"):
         _moon_range(out, chart)
     if point == "rising":
@@ -593,8 +600,12 @@ def facts_text(st, chart, analysis, sky_l, classical_l):
         lines.append(f"Aspect: {s['planet']} {a['aspect']} {other} (orb {a['orb']}°)."
                      + (f" {a['meaning']}" if a.get("meaning") else ""))
     b = analysis["big3"]
-    lines.append(f"The rest of her big three: Sun in {b['sun']['sign']}, Moon in {b['moon']['sign']}"
-                 + (f", {b['rising']['sign']} rising" if b.get("rising") else "") + ".")
+    unsure = I.unsure(analysis)
+    big = [f"{p} in {b[p.lower()]['sign']}" for p in ("Sun", "Moon") if p not in unsure]
+    if b.get("rising"):
+        big.append(f"{b['rising']['sign']} rising")
+    if big:
+        lines.append(f"The rest of her big three: {', '.join(big)}.")
     lines.append(f"Chart balance: mostly {analysis['element']}, mostly {analysis['modality']}.")
     lines += [f"Sky at birth: {x['title']}. {x['body']}" for x in sky_l]
     lines += [f"Classical ({c.get('source', '')}): {c.get('title', '')}. {c.get('body', '')}"
@@ -735,7 +746,13 @@ def build(chart, analysis, point, *, episodes=(), patterns=(), sky=None, time_kn
     if point == "rising" and not time_known:
         return {"point": point, "unavailable": True,
                 "why": "Without a birth time there is no rising sign — it changes every two hours."}
-    st = structure(chart, point, time_known, rulerships)
+    unsure = I.unsure(analysis)
+    if point.capitalize() in unsure:
+        signs = analysis[f"{point}_signs"]
+        return {"point": point, "unavailable": True,
+                "why": f"The {point.capitalize()} moved from {signs[0]} to {signs[-1]} on the day you were born. "
+                       "Without a birth time there is no telling which one is yours."}
+    st = structure(I.sure(chart, analysis)[0], point, time_known, rulerships)
     her = her_data(list(episodes), chart, point, patterns)
     sky_l = sky_items(sky, point, birth_ut, time_known)
     cls = classical_items(chart, sky, time_known, point)

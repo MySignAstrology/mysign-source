@@ -297,6 +297,10 @@ def stars(jd, natal_chart, time_known):
            if k in ("Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn")}
     if time_known:
         pts.update({k: v["lon"] for k, v in natal_chart["angles"].items()})
+    # A star on a Sun or Moon that may be in the next sign is not a finding.
+    from engine.interpret import unsure_signs
+    for p in unsure_signs(natal_chart, time_known):
+        pts.pop(p, None)
     hits = []
     for star in STARS:
         try:

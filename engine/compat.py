@@ -46,7 +46,9 @@ PRECISIONS = tuple(PRECISION)
 #    are normalised against their own reference distribution
 #    (engine/synastry.py REFERENCE "none"/"partial_b"); they used to borrow
 #    "partial" and read about fourteen points low.
-REPORT_VERSION = 5
+REPORT_VERSION = 6
+# Written reads made from this report version on still hold (report_for).
+READS_HOLD_FROM = 5
 STABLE = 0.95         # holds across (nearly) the whole window
 LIKELY = 0.70         # holds across most of it
 KEEP = 0.50           # below this a contact is a guess, and is left out
@@ -691,7 +693,8 @@ def deep(a, b, kind="romantic", precision_a="exact", precision_b="exact",
                (_overlays(sb, sa, "yours_in_theirs") if angles_b else [])
 
     composite = _composite(sa[0], sb[0], angles_a and angles_b,
-                           moon_stable=_composite_moon_stable(sa, sb))
+                           moon_stable=_composite_moon_stable(sa, sb),
+                           moon_fixed="unknown" not in (precision_a, precision_b))
     stay = score["dimensions"]["staying"]
     if composite["signs"]["Sun"] in DURABLE and stay < 50:
         composite["sun"] += (f" Staying power scores {stay}, though, so lasting is "
@@ -719,6 +722,7 @@ def deep(a, b, kind="romantic", precision_a="exact", precision_b="exact",
         # 4: house overlays count both ways, so the score no longer depends on
         #    who added whom; drawn in her house system. Older reports recompute
         #    the next time they are read (report_for).
+        # 6: the shared chart's Moon makes no links without both birth times.
         "version": REPORT_VERSION,
         "houses": tradition.house_system(houses),
         "score": score,
@@ -780,7 +784,9 @@ HOUSE_MEANS = {
 }
 
 
-def _composite(a, b, with_angles, moon_stable=True):
+def _composite(a, b, with_angles, moon_stable=True, moon_fixed=True):
+    """`moon_stable`: its sign holds across the birth-time window. `moon_fixed`:
+    its degree does too, so its links to other points can be stated."""
     pts = {}
     for name in list(S.POINTS) + ["TrueNode"]:
         if name in a["planets"] and name in b["planets"]:
@@ -793,7 +799,7 @@ def _composite(a, b, with_angles, moon_stable=True):
     names = list(pts)
     for i, x in enumerate(names):
         for y in names[i + 1:]:
-            if x == "TrueNode" or y == "TrueNode":
+            if x == "TrueNode" or y == "TrueNode" or (not moon_fixed and "Moon" in (x, y)):
                 continue
             sep = _sep(pts[x], pts[y])
             for asp, angle, orb in S.ASPECTS:
@@ -813,6 +819,7 @@ def _composite(a, b, with_angles, moon_stable=True):
         "sun": COMPOSITE_SUN[signs["Sun"]],
         "moon": COMPOSITE_MOON[signs["Moon"]] if moon_stable else None,
         "moon_certain": moon_stable,
+        "moon_fixed": moon_fixed,
         "rising": signs.get("Ascendant"),
         "aspects": key[:8],
     }
@@ -905,7 +912,7 @@ def _now(composite, day):
     sky = positions(j)
     targets = {k: v for k, v in composite["positions"].items()
                if k in ("Sun", "Moon", "Venus", "Mars", "Ascendant")}
-    if not composite.get("moon_certain"):
+    if not composite.get("moon_certain") or not composite.get("moon_fixed", True):
         targets.pop("Moon", None)
     out = []
     for t in TRANSIT_SLOW:
@@ -1053,7 +1060,7 @@ def their_precision(row):
         "exact" if row.get("birth_time_known") else "unknown")
 
 
-def inputs_sig(prof, row):
+def inputs_sig(prof, row, version=REPORT_VERSION):
     """
     Everything the written read depends on, hashed: both birth instants, what
     the relationship is, and how sure each time is. The read is a model call
@@ -1066,7 +1073,7 @@ def inputs_sig(prof, row):
     basis = [prof.get("birth_ut"), row.get("birth_ut"),
              row.get("kind") or infer_kind(row.get("relation")),
              my_precision(prof), their_precision(row),
-             tradition.house_system(prof.get("houses")), REPORT_VERSION]
+             tradition.house_system(prof.get("houses")), version]
     return hashlib.sha256(json.dumps(basis, sort_keys=True).encode()).hexdigest()[:24]
 
 
@@ -1090,10 +1097,20 @@ def report_for(uid, row, recompute=False):
                name_b=row.get("name", "them"), houses=houses)
     rep["kind"] = row.get("kind")
     rep["inputs"] = inputs_sig(prof, row)
-    if old and old.get("fun") and old.get("inputs") == rep["inputs"]:
+    if old and old.get("fun") and _read_holds(old, rep, prof, row):
         rep["fun"], rep["reading"] = old["fun"], old.get("reading")
     save(uid, key, rep)
     return rep
+
+
+def _read_holds(old, rep, prof, row):
+    """Whether the written read still fits the rebuilt report: same inputs, and
+    never told about a transit to a shared Moon the new report won't place."""
+    v = old.get("version") or 0
+    if v < READS_HOLD_FROM or old.get("inputs") != inputs_sig(prof, row, v):
+        return False
+    return rep["composite"]["moon_fixed"] or not any(
+        n["point"] == "Moon" for n in old.get("now") or [])
 
 
 def _contact_for_model(c, row):

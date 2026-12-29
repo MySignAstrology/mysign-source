@@ -44,7 +44,7 @@ def build(chart, time_known, birth_ymd):
         "signs": signs,
         "time_known": time_known,
         "sections": [{"key": k, "title": titles[k], **out[k]} for k in picked],
-        "locked": [t for k, t in profile.SECTIONS if k not in picked and out.get(k)],
+        "locked": [t for k, t in profile.SECTIONS if k not in picked],
     }
 
 

@@ -35,14 +35,14 @@ DEFS = (f'<defs><radialGradient id="sky" cx="50%" cy="30%" r="85%">'
         f'<stop offset="1" stop-color="{OX}" stop-opacity="0"/></radialGradient></defs>')
 
 
-def _frame(w, h, inner, foot="MY SIGN"):
+def _frame(w, h, inner, foot="MY SIGN", foot_size=16):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
             f'viewBox="0 0 {w} {h}">{FONTS}{DEFS}'
             f'<rect width="{w}" height="{h}" rx="28" fill="url(#sky)"/>'
             f'<rect width="{w}" height="{h}" rx="28" fill="url(#ember)"/>'
             f'<g transform="translate({w-88},40) scale(.4)" fill="{CHAMP}">{MARK}</g>'
             f'{inner}'
-            f'<text x="48" y="{h-40}" font-family="{MONO}" font-size="16" '
+            f'<text x="48" y="{h-40}" font-family="{MONO}" font-size="{foot_size}" '
             f'letter-spacing="3" fill="{INK2}">{foot}</text></svg>')
 
 
@@ -58,10 +58,11 @@ def chart_card(name, big3, birth_line, tradition=None):
     rows = ""
     for i, (label, value, sub) in enumerate(big3):
         y = 250 + i * 118
+        size = 56 if len(value) <= 16 else 44      # "Sagittarius or Capricorn" has to fit
         rows += (f'<text x="48" y="{y}" font-family="{MONO}" font-size="16" '
                  f'letter-spacing="3" fill="{CHAMP}">{escape(label).upper()}</text>'
                  f'<text x="48" y="{y+52}" font-family="{SERIF}" '
-                 f'font-size="56" fill="{INK}">{escape(value)}</text>')
+                 f'font-size="{size}" fill="{INK}">{escape(value)}</text>')
         if sub:
             rows += (f'<text x="48" y="{y+84}" font-family="{SANS}" font-size="20" '
                      f'fill="{INK2}">{escape(sub)}</text>')
@@ -275,7 +276,7 @@ def compat_card(me, them, score, band, estimate=False, line=None):
         f'<text x="{w // 2}" y="{cy + 310}" text-anchor="middle" font-family="{MONO}" font-size="30" '
         f'letter-spacing="6" fill="{BLUSH}">{escape(BAND_LABEL.get(band, str(band))).upper()}</text>'
         f'{lines}{note}')
-    return _frame(w, h, inner, foot=SKY_FOOT + " · mysignapp.com")
+    return _frame(w, h, inner, foot="CHECK YOURS: mysignapp.com/check", foot_size=28)
 
 
 def pair_card(me, them, date_line, score, delta, mood, headline):
@@ -319,7 +320,7 @@ def pair_card(me, them, date_line, score, delta, mood, headline):
         f'<text x="{w // 2}" y="900" text-anchor="middle" font-family="{SERIF}" font-style="italic" '
         f'font-size="48" fill="{BLUSH}">{escape(mood or "")}</text>'
         f'{lines}')
-    return _frame(w, h, inner, foot=SKY_FOOT + " · mysignapp.com")
+    return _frame(w, h, inner, foot="CHECK YOURS: mysignapp.com/check", foot_size=28)
 
 
 # team2/memory: the pattern she found in her own data.

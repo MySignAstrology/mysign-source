@@ -11,6 +11,8 @@ fortune-telling, and needs a working astrologer's pass before launch — that is
 the "second moat" the spec calls for and it cannot be shortcut by an engineer
 with a reference book.
 """
+import copy
+
 from engine import tradition
 from engine.chart import SIGNS, jd_ut, positions
 
@@ -158,6 +160,45 @@ def sign_steady(jd_centre, body):
     return len(seen) == 1, seen
 
 
+def unsure(a):
+    """The points whose sign the birthday alone can't settle: {"Sun", "Moon"},
+    one of them, or neither. Always empty with a birth time."""
+    return {p for p, ok in (("Sun", a.get("sun_sign_certain", True)),
+                            ("Moon", a.get("moon_sign_certain", True))) if not ok}
+
+
+def unsure_signs(chart, time_known=True):
+    """{"Moon": ["Sagittarius", "Capricorn"]} for each point that changed sign on
+    an unknown-time birth day, in the order it passed through them."""
+    if time_known or not chart or not chart.get("jd"):
+        return {}
+    found = {p: sign_steady(chart["jd"], p) for p in ("Sun", "Moon")}
+    return {p: signs for p, (steady, signs) in found.items() if not steady}
+
+
+def moon_linked(chart, time_known=True, orb=6.0):
+    """True when an untimed chart's noon Moon makes a link this close, which is
+    what anything written before those were left out may have stated."""
+    return not time_known and bool(chart) and any(
+        "Moon" in (t["a"], t["b"]) for t in natal_aspects(chart, orb))
+
+
+def sure(chart, a):
+    """
+    (chart, analysis, unsure points) with every point the birthday can't settle
+    taken out, for anything that writes about a person. A sign left in the facts
+    is a sign that gets stated. The caller's own chart is left alone.
+    """
+    gone = unsure(a)
+    if gone:
+        chart, a = copy.deepcopy(chart), copy.deepcopy(a)
+        for p in gone:
+            chart["planets"].pop(p, None)
+        a["tight_aspects"] = [t for t in a["tight_aspects"] if not gone & {t["a"], t["b"]}]
+        a["stelliums"] = [s for s in a["stelliums"] if not gone & set(s["planets"])]
+    return chart, a, gone
+
+
 def analyze(chart, time_known=True, birth_ymd=None, rulerships=None):
     """
     Everything the reading is allowed to claim.
@@ -183,20 +224,24 @@ def analyze(chart, time_known=True, birth_ymd=None, rulerships=None):
     }
 
     moon_certain = sun_certain = True
-    moon_signs = [planets["Moon"]["sign"]]
+    moon_signs, sun_signs = [planets["Moon"]["sign"]], [planets["Sun"]["sign"]]
     if not time_known:
         if chart.get("jd"):
             moon_certain, moon_signs = sign_steady(chart["jd"], "Moon")
-            sun_certain, _ = sign_steady(chart["jd"], "Sun")
+            sun_certain, sun_signs = sign_steady(chart["jd"], "Sun")
         elif birth_ymd:
             moon_certain, lo, hi = moon_sign_certain(*birth_ymd)
             moon_signs = [lo] if moon_certain else [lo, hi]
+    # A sign that may not be hers is not evidence for anything below.
+    guessed = {p for p, ok in (("Sun", sun_certain), ("Moon", moon_certain)) if not ok}
 
     # Weighted: the personal planets and the angles carry a chart, the outers
     # describe a generation.
     elements, modalities = {}, {}
     for name, p in planets.items():
         if name in ("TrueNode", "Chiron"):
+            continue
+        if name in guessed:
             continue
         w = 2 if name in PERSONAL else 1
         elements[ELEMENT[p["sign"]]] = elements.get(ELEMENT[p["sign"]], 0) + w
@@ -218,7 +263,7 @@ def analyze(chart, time_known=True, birth_ymd=None, rulerships=None):
         # A Moon that could be in either of two signs is not evidence for a
         # stellium in one of them: "3 planets in Capricorn: Moon, Uranus,
         # Neptune" was two planets and a coin flip.
-        if name == "Moon" and not moon_certain:
+        if name in guessed:
             continue
         by_sign.setdefault(p["sign"], []).append(name)
 
@@ -241,7 +286,10 @@ def analyze(chart, time_known=True, birth_ymd=None, rulerships=None):
              and (a["a"] in PERSONAL + ANGLES or a["b"] in PERSONAL + ANGLES)]
     if not time_known:
         # The angles move all day; an aspect to one of them means nothing here.
-        tight = [a for a in tight if a["a"] not in ANGLES and a["b"] not in ANGLES]
+        # Nor does one to the Moon, even when its sign holds: it can be seven
+        # degrees from where noon puts it, and these are within two.
+        moves = {*ANGLES, "Moon"}
+        tight = [a for a in tight if not moves & {a["a"], a["b"]}]
     tight = tight[:5]
 
     if not time_known:
@@ -259,6 +307,7 @@ def analyze(chart, time_known=True, birth_ymd=None, rulerships=None):
         # Every sign the Moon passes through across her birth day, in order.
         "moon_signs": moon_signs,
         "sun_sign_certain": sun_certain,
+        "sun_signs": sun_signs,
         "unknown": [] if time_known else [
             "rising sign", "every house placement", "the chart ruler",
             "which planets are angular",

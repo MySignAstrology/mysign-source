@@ -15,6 +15,13 @@ async function toSettings(page) {
 async function shell(page, { available = true, permission = 'prompt', on = false, allow = true, token = true } = {}) {
   await page.addInitScript(({ available, permission, on, allow, token }) => {
     window.Capacitor = { isNativePlatform: () => true };
+    // aWeekLater(): the time passes between two openings, never under an open app.
+    if (sessionStorage.getItem('__later')) {
+      sessionStorage.removeItem('__later');
+      const a = JSON.parse(localStorage.getItem('ms_push_ask'));
+      a.at -= 8 * 864e5;
+      localStorage.setItem('ms_push_ask', JSON.stringify(a));
+    }
     const w = /** @type {any} */ (window);
     // Like a real iPhone, it remembers its answer across reloads.
     const saved = JSON.parse(sessionStorage.getItem('__push') || 'null');
@@ -203,11 +210,7 @@ test.describe('The invitation to turn notifications on, in the iPhone app', () =
   const again = page => page.evaluate(() => /** @type {any} */ (window).installNudge());
   /** Wind her last answer back eight days, then open the app again. */
   async function aWeekLater(page) {
-    await page.evaluate(() => {
-      const a = JSON.parse(localStorage.getItem('ms_push_ask'));
-      a.at -= 8 * 864e5;
-      localStorage.setItem('ms_push_ask', JSON.stringify(a));
-    });
+    await page.evaluate(() => sessionStorage.setItem('__later', '1'));
     await page.reload();
   }
   const firstAsk = 'Get your line every morning.';
@@ -268,6 +271,45 @@ test.describe('The invitation to turn notifications on, in the iPhone app', () =
     await toSettings(page);
     await expect(page.locator('#pushBtn')).toHaveText('Turn on');      // Settings is still the way in
     expect(await calls(page)).toEqual([]);
+  });
+
+  test('closed before the ask is on screen: it was not asked, so it comes next time', async ({ page }) => {
+    await shell(page);
+    await signIn(page, 'push-invite-closed', { installOffer: true });
+    await onboard(page);
+    await expect(page.locator('#sheetTitle')).toHaveText(firstAsk, { timeout: 10_000 });
+    await page.click('#sheetCancel');
+    // The server is slow to say what time her line comes, and she leaves.
+    let slow = true, waiting;
+    const reached = new Promise(ok => { waiting = ok; });
+    await page.route('**/api/notify', async r => {
+      if (!slow) return r.continue();
+      if (await page.evaluate(() => Date.now() - JSON.parse(localStorage.getItem('ms_push_ask')).at > 7 * 864e5
+          || JSON.parse(localStorage.getItem('ms_push_ask')).n > 1).catch(() => false)) waiting();
+      // never answered
+    });
+    await aWeekLater(page);
+    await reached;
+    await page.waitForTimeout(500);
+    await expect(page.locator('#sheet')).toBeHidden();
+    expect((await asked(page)).n).toBe(1);
+    slow = false;
+    await page.reload();
+    await expect(page.locator('#sheetTitle')).toHaveText(firstAsk, { timeout: 15_000 });
+    expect((await asked(page)).n).toBe(2);
+  });
+
+  test('two moments at once make one ask', async ({ page }) => {
+    await shell(page);
+    await signIn(page, 'push-invite-twice', { installOffer: true });
+    await onboard(page);
+    await page.evaluate(() => { const w = /** @type {any} */ (window); w.installNudge(); w.installNudge(); });
+    await expect(page.locator('#sheetTitle')).toHaveText(firstAsk, { timeout: 10_000 });
+    expect((await asked(page)).n).toBe(1);
+    await page.click('#sheetCancel');
+    await page.waitForTimeout(3000);                                  // past the moment the chart asks
+    await expect(page.locator('#sheet')).toBeHidden();
+    expect((await asked(page)).n).toBe(1);
   });
 
   test('Don’t Allow on iOS: a week later the one more ask offers the iPhone’s Settings', async ({ page }) => {

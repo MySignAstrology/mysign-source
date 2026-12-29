@@ -121,6 +121,8 @@ test('live fallback: every tab renders, badges say so, unavailable is a placehol
   await tour(page, SHOTS ? 'live' : '');
   await page.click('nav.tabs a[data-tab="retention"]');
   await expect(page.locator('.na', { hasText: 'Not available until analytics is deployed' })).toBeVisible();
+  await page.click('nav.tabs a[data-tab="engagement"]');
+  await expect(page.locator('#topics')).toContainText('Not enough yet');
   await page.click('nav.tabs a[data-tab="health"]');
   await expect(page.locator('.na', { hasText: 'Not available here' })).toBeVisible();
   // Users: both people are listed (the index is written on sign-up), newest first.
@@ -209,6 +211,11 @@ test('rollups: range presets, custom range, compare deltas, CSV, retention group
   await expect(page.locator('td.k', { hasText: 'Paid ad' })).toBeVisible();
   await page.click('nav.tabs a[data-tab="engagement"]');
   await expect(page.locator('figcaption', { hasText: 'App events per day' })).toBeVisible();
+  const asked = page.locator('#topics');
+  await expect(asked.locator('.hbar').first()).toContainText('Compatibility');
+  await expect(asked.locator('.hbar')).toHaveCount(3);
+  await expect(asked).toContainText('1 more topic has fewer than 5.');
+  await expect(asked).toContainText('9 taps on questions the app suggested');
   for (const h of ['Events by hour', 'Events by weekday', 'Server events'])
     await expect(page.locator('h2', { hasText: h }).first()).toBeVisible();
   await clean(page);

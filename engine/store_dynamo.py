@@ -93,8 +93,11 @@ def _query(pk, **kw):
         kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
 
 
-def load(user_id, kind, default):
-    r = table().get_item(Key={"pk": user_id, "sk": kind}).get("Item")
+def load(user_id, kind, default, fresh=False):
+    """`fresh` reads past replication lag: for a read-modify-write under a lock,
+    where a write from a moment ago has to be seen."""
+    kw = {"ConsistentRead": True} if fresh else {}
+    r = table().get_item(Key={"pk": user_id, "sk": kind}, **kw).get("Item")
     if not r or _expired(r):
         return default
     return json.loads(r["v"])

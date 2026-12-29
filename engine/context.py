@@ -23,6 +23,7 @@ from engine import (
     voice,
 )
 from engine import memory as M
+from engine.interpret import unsure_signs
 from engine.localtime import AUTHORITATIVE_FROM
 from engine.salience import aspect_key, score_day
 from engine.store import load
@@ -72,7 +73,13 @@ def chart_lines(natal_chart, prof):
     src = ephemeris.SOURCE
     L = [f"HER CHART (computed — {src['engine']}, {src['data']}; "
          f"tropical zodiac, {houses} houses)"]
+    unsure = unsure_signs(natal_chart, known)
     for name, v in natal_chart["planets"].items():
+        if name in unsure:
+            # Never the noon sign: a line naming one is a line that gets quoted.
+            L.append(f"  {name.upper()} SIGN UNCERTAIN: {' or '.join(unsure[name])} depending on "
+                     "the birth time. Say so rather than picking one.")
+            continue
         label = "North Node" if name == "TrueNode" else name
         where = f" — {_ordinal(v['house'])} house" if known and v.get("house") else ""
         L.append(f"  {label} {v['label']}{where}" + ("  [Rx at birth]" if v.get("retrograde") else ""))
@@ -86,16 +93,6 @@ def chart_lines(natal_chart, prof):
     else:
         L.append("  BIRTH TIME: unknown — charted at noon. No rising sign, no "
                  "Midheaven, no houses: never name one.")
-        moon = natal_chart["planets"].get("Moon")
-        if moon:
-            # Half a day either way at the Moon's own speed. Near a cusp that
-            # is the difference between two Moon signs, and she should know.
-            reach = abs(moon.get("speed", 13.2)) / 2
-            lo = SIGN_NAMES[int(((moon["lon"] - reach) % 360) // 30)]
-            hi = SIGN_NAMES[int(((moon["lon"] + reach) % 360) // 30)]
-            if lo != hi:
-                L.append(f"  MOON SIGN UNCERTAIN: {lo} or {hi} depending on the "
-                         "birth time. Say so rather than picking one.")
     year = (prof.get("birth_ut") or [None])[0]
     if known and year and year < AUTHORITATIVE_FROM:
         # Before 1970 tzdb is a reconstruction, not a record (US local daylight

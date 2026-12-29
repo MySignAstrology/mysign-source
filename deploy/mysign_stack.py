@@ -258,8 +258,11 @@ class MySignStack(Stack):
                 "AWS_LWA_PORT": "8000",      # the adapter; bare PORT is deprecated in LWA 1.x
                 "MYSIGN_TABLE": table.table_name,
                 "MYSIGN_SECRET_ARN": secret.secret_arn,
-                # Copy arm v3 share (engine/experiment.py). 0 rolls everyone back.
+                # Copy arms (engine/experiment.py, docs/copy-experiment.md). v4 is
+                # taken first: 0 there puts everyone back on v3, the copy before it.
+                # Both functions must agree, or the push and Today would differ.
                 "MYSIGN_COPY_V3_PCT": "100",
+                "MYSIGN_COPY_V4_PCT": "100",
             },
         )
         table.grant_read_write_data(fn)
@@ -325,8 +328,11 @@ class MySignStack(Stack):
             environment={
                 "MYSIGN_TABLE": table.table_name,
                 "MYSIGN_SECRET_ARN": secret.secret_arn,
-                # Copy arm v3 share (engine/experiment.py). 0 rolls everyone back.
+                # Copy arms (engine/experiment.py, docs/copy-experiment.md). v4 is
+                # taken first: 0 there puts everyone back on v3, the copy before it.
+                # Both functions must agree, or the push and Today would differ.
                 "MYSIGN_COPY_V3_PCT": "100",
+                "MYSIGN_COPY_V4_PCT": "100",
             },
         )
         table.grant_read_write_data(cron)

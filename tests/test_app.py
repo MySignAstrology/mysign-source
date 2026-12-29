@@ -1667,7 +1667,7 @@ def test_a_cached_reading_still_gets_todays_wording(c):
     stale = load(uid, key, None)
     assert stale, "the reading was not cached"
     stale["standout"] = [{"title": "Mars in Scorpio — strongly placed", "body": "old"}]
-    stale["opening"] = "the model's own opening"
+    stale["opening"], stale["opening_generated"] = "the model's own opening", True
     save(uid, key, stale)
     again = c.get("/api/reading").json()
     assert again["standout"] == first["standout"]

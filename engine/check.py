@@ -53,6 +53,16 @@ LINES = {
         "effortful": "Below ordinary. You knew. Your friends knew.",
         "hard going": "Well below ordinary. Frame this and keep it next to your phone.",
     },
+    # A score someone was sent (app/server.py, compatibility links). It fits any
+    # two people, so it never says what the sender has them down as.
+    "pair": {
+        "rare": "Most pairs never get this close.",
+        "strong": "Well above an ordinary pair.",
+        "promising": "A little above an ordinary pair.",
+        "mixed": "About what an ordinary pair gets.",
+        "effortful": "Below an ordinary pair. Real work, some real reward.",
+        "hard going": "Well below an ordinary pair. At least now it's in writing.",
+    },
 }
 SAME_SKY = "Born within hours of each other. This number can't tell you two apart."
 

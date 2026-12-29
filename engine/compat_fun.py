@@ -17,6 +17,7 @@ import os
 import re
 
 from engine import compat, grounding, models, readgate
+from engine import interpret as I
 
 MODEL = models.READING
 
@@ -170,10 +171,10 @@ def prompt_for(voice):
 
 
 def _person_lines(owner, chart, time_known):
-    L = []
+    L, unsure = [], I.unsure_signs(chart, time_known)
     for planet in ("Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"):
         p = chart["planets"].get(planet)
-        if p:
+        if p and planet not in unsure:
             L.append(f"{owner} {planet} in {p['sign']}")
     if time_known:
         L.append(f"{owner} rising sign {chart['angles']['Ascendant']['sign']}")

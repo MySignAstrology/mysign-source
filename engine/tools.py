@@ -28,6 +28,7 @@ from engine.chart import (
     positions,
 )
 from engine.ephemeris import BASE, FLAGS
+from engine.interpret import unsure_signs
 from engine.store import load
 from engine.swecompat import swe
 
@@ -235,6 +236,9 @@ def get_natal(uid, nat, **_):
         # A noon chart's angles are not hers; the tool used to hand them over.
         "angles": {k: v["label"] for k, v in nat["angles"].items()} if known else {},
     }
+    for p, signs in unsure_signs(nat, known).items():
+        out["placements"][p] = {"at": f"{' or '.join(signs)}, depending on the birth time: say so, never pick one",
+                                "house": None, "retrograde": False}
     if not known:
         out["birth_time"] = ("unknown — no rising sign, Midheaven or houses; the Moon's "
                              "degree is a range across the birth day")

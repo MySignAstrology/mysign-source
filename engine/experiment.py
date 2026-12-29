@@ -14,8 +14,8 @@ runs and tests. Nothing here is stored: changing the percentage moves people
 between arms the next time they open the app.
 
 MYSIGN_COPY_V4_PCT is v4's own share, taken first from everyone; the rest are
-split between v2 and v3 as before. It defaults to 0: v4 reaches nobody until
-real readers have picked it over v3 (docs/copy-experiment.md).
+split between v2 and v3 as before. It defaults to 0 here; production sets it in
+deploy/mysign_stack.py (100 since 27 Dec 2026).
 MYSIGN_COPY_FORCE takes v4 too.
 """
 import hashlib

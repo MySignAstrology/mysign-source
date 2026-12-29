@@ -352,14 +352,14 @@ def test_a_sent_link_shows_her_name_and_score_and_nothing_about_them():
     a = person("send-a@x.com", name="Maya Rose")
     row = saved(a, "Theo Lane")
     sent = a.post(f"/api/connections/{row['id']}/send").json()
-    assert sent["url"].endswith(f"/api/i/{token_of(sent)}") and sent["score"] == row["overall"]
+    assert sent["url"].endswith(f"/q/{token_of(sent)}") and sent["score"] == row["overall"]
     anon = TestClient(server.app)
     assert anon.get(f"/api/invites/{token_of(sent)}").json() == \
         {"from": "Maya", "valid": True, "score": row["overall"]}
-    page = anon.get(sent["url"].replace(sent["url"].split("/api/")[0], ""), follow_redirects=False)
+    page = anon.get(f"/api/i/{token_of(sent)}", follow_redirects=False)      # links from before /q/
     assert page.status_code == 200 and page.headers["cache-control"] == "no-store"
     assert f"Maya got {row['overall']} with you" in page.text
-    assert f"/app?invite={token_of(sent)}" in page.text and 'content="noindex"' in page.text
+    assert f"/q/{token_of(sent)}" in page.text and 'content="noindex"' in page.text
     for leak in ("Theo", "Lane", "1997", "Chicago", "Rose"):
         assert leak not in page.text, leak
 
