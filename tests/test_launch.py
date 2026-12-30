@@ -226,8 +226,10 @@ def test_history_never_carries_an_empty_turn(c, monkeypatch):
         yield ("done", {"text": "ok.", "grounding": block, "tools_used": [],
                         "stopped": "end_turn"})
     monkeypatch.setattr(server.agent, "run", fake)
-    sys.modules.setdefault("anthropic", type(sys)("anthropic"))
-    sys.modules["anthropic"].Anthropic = lambda: None
+    # Put back afterwards: left in place, every later test had no AI client.
+    fake_sdk = type(sys)("anthropic")
+    fake_sdk.Anthropic = lambda: None
+    monkeypatch.setitem(sys.modules, "anthropic", fake_sdk)
     _send(c, "hello")
     assert all(h["content"].strip() for h in seen["history"])
 

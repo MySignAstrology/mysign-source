@@ -455,6 +455,7 @@ html.in-app.scrolling .sky *::after{animation-play-state:paused!important}
 .oneline .yesno ul{list-style:none;margin:0;padding:0;display:grid;gap:.2rem;font-size:.9rem;color:var(--ink)}
 .oneline .yesno li{line-height:1.35}
 /* v4: the short read behind the line, then the next date (engine/todaycard.py). */
+.oneline .lnsend{margin:1rem 0 .2rem}
 .oneline .lnread{margin:.9rem 0 0;font-size:1rem;line-height:1.5;color:var(--ink);text-wrap:pretty}
 .oneline .lnnext{margin:1rem 0 0;padding:.85rem 1rem;border-radius:var(--r-sm);background:var(--accent-wash);color:var(--ink)}
 .oneline .lnnext b{display:block;font-size:.8125rem;font-weight:700;color:var(--accent);margin:0 0 .2rem}
@@ -591,11 +592,12 @@ html.in-app.scrolling .sky *::after{animation-play-state:paused!important}
 .chips button:hover{border-color:var(--accent);background:var(--accent-wash)}
 .chips button:active{transform:scale(.97)}
 .chips button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-/* Who she is talking to, said plainly at the start and every three hours
-   (New York GBL Art. 47; California SB 243). */
-.aidisclose{align-self:center;text-align:center;max-width:22rem;margin:.2rem auto .4rem;
-  font-size:1rem;font-weight:700;line-height:1.4;
-  color:var(--ink);padding:.6rem .9rem;border:1px dashed var(--rule-2);border-radius:var(--r-sm)}
+/* Who she is talking to: small, under the message box, and on screen for as
+   long as the chat is (New York GBL Art. 47; California SB 243). */
+.aidisclose{margin:-.15rem auto 0;text-align:center;text-wrap:balance;
+  font-size:.6875rem;line-height:1.35;color:var(--ink-3)}
+.aidisclose[hidden]{display:none}
+.thread .earlier{align-self:center;min-height:2.75rem;padding:.4rem .9rem}
 .msg .tools{font-size:.75rem;color:var(--ink-3);margin-top:.55rem;padding-top:.5rem;border-top:1px solid var(--rule);font-style:italic}
 .dots{display:inline-flex;gap:.28rem;align-items:center;height:1.2em}
 .dots i{width:6px;height:6px;border-radius:50%;background:var(--glow);animation:b 1.3s var(--ease) infinite}
@@ -2319,7 +2321,7 @@ button.ghost,.pill{background:transparent}
             <option value="sky">What the sky is doing</option></select></div>
         <!-- team2/habit: name a person in the morning notification -->
         <div class="srow" id="pushPeopleRow"><span class="l">Mention my people in the morning notification
-          <small id="pushPeopleSub">When the sky affects someone’s day, I’ll name them and say why.</small></span>
+          <small id="pushPeopleSub">About once a week, under your own line.</small></span>
           <button class="ghost" id="pushPeopleBtn" type="button" role="switch" aria-checked="false" aria-busy="true" disabled>…</button></div>
         <!-- /team2/habit -->
         <div class="srow"><span class="l">Your plan
@@ -2495,6 +2497,7 @@ button.ghost,.pill{background:transparent}
       <button type="button" class="orbbtn" id="orbOpen" aria-label="Speak to your reader"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Speak</button>
       <button id="send" disabled aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>Send</button>
     </div>
+    <p class="aidisclose" id="aiNote" role="note" hidden></p>
     <nav class="tabbar" id="tabbar" aria-label="Sections" hidden>
       <button hidden class="navbtn" id="navHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg><span>Today</span></button>
       <button hidden class="navbtn" id="navChart"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5m0 8v5M3 12h5m8 0h5"/></svg><span>Chart</span></button>
@@ -2767,6 +2770,7 @@ async function apiCall(url, opts){
   opts.headers = Object.assign({'X-Tz': TZ}, opts.headers || {});
   const r = await fetch(url, opts);
   let body = null;
+  if (r.ok && opts.onPart && (r.headers.get('content-type') || '').includes('event-stream')) return asWritten(r, opts.onPart);
   try { body = await r.json(); } catch(e) {}
   // A session that lapses mid-use used to leave every screen quietly empty.
   // Say what happened and put the sign-in back in front of her.
@@ -2780,6 +2784,45 @@ async function apiCall(url, opts){
   if (!r.ok) throw Object.assign(new Error(errorText(body, r)), {status:r.status, detail:body && body.detail});
   return body;
 }
+
+// A read that arrives while it is being written (server: _as_written): each
+// part goes to onPart, and the finished read is the answer, as with plain JSON.
+async function asWritten(r, onPart){
+  const reader = r.body.getReader(), dec = new TextDecoder();
+  let buf = '';
+  try {
+    while (true) {
+      const {done, value} = await reader.read(); if (done) break;
+      buf += dec.decode(value, {stream: true});
+      const frames = buf.split('\n\n'); buf = frames.pop();
+      for (const f of frames) {
+        const ev = (f.match(/^event: (.+)$/m) || [])[1], dt = (f.match(/^data: (.+)$/m) || [])[1];
+        if (!ev || !dt) continue;
+        const d = JSON.parse(dt);
+        if (ev === 'part') { try { onPart(d); } catch (e) {} }
+        else if (ev === 'done') return d;
+        else throw Object.assign(new Error(d.message), {told: true});
+      }
+    }
+  } catch (e) { if (e.told) throw e; }
+  finally { apiForget(); }       // the write is over now, not when it began
+  throw new Error('The connection dropped before this was finished. Try again in a moment.');
+}
+const postLive = (url, onPart) => api(url + '?live=1', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}', onPart});
+// Draws a longer version of what is already there: what hasn't changed stays put,
+// so nothing she is reading blinks or fades in again. Compared with what was
+// last drawn, not with the page: a headline gets its sparkle added afterwards.
+function grow(box, html){
+  const t = document.createElement('template'); t.innerHTML = html;
+  const next = [...t.content.children];
+  next.forEach((n, i) => {
+    const now = box.children[i];
+    n.drawnFrom = n.outerHTML;
+    if (!now) box.append(n); else if (now.drawnFrom !== n.drawnFrom) now.replaceWith(n);
+  });
+  while (box.children.length > next.length) box.lastElementChild.remove();
+}
+const STILL_WRITING = '<p class="hint" data-writing>Still writing the rest…</p>';
 
 // FastAPI's 422 detail is a list of objects, which printed as "[object Object]".
 const RAW_ERRORS = {
@@ -3215,6 +3258,7 @@ function showNow(id, restoring){
   Track.screen(id);
   const chat = id === 'vMain';
   $('#composer').style.display = chat ? 'flex' : 'none';
+  $('#aiNote').hidden = !chat;
   const inApp = TABBED.includes(id);
   $('#foot').style.display = inApp ? 'block' : 'none';
   $('#tabbar').hidden = !inApp;
@@ -4182,12 +4226,13 @@ async function renderToday(){
           <div><p class="k">Not today</p><ul>${t.line.no.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>` : '';
       const nx = t.line.next;
       box.innerHTML = `<div class="k">Your line</div>
-        <blockquote data-read="line">${esc(t.line.text)}</blockquote>${yn}${t.line.read ? `<p class="lnread" data-read="line_read">${esc(t.line.read)}</p>` : ''}${
+        <blockquote data-read="line">${esc(t.line.text)}</blockquote>
+        <button type="button" class="pill lnsend" id="sendLine">Send this to someone</button>${yn}${t.line.read ? `<p class="lnread" data-read="line_read">${esc(t.line.read)}</p>` : ''}${
           nx ? `<div class="lnnext" data-read="line_next"><b>${esc(nx.when)}</b><p>${esc(nx.text.charAt(0).toUpperCase() + nx.text.slice(1))}</p><small>${esc(nx.why)}</small></div>` : ''}<figcaption></figcaption>`;
     }
     box.querySelector('figcaption').innerHTML = `${t.line.read ? '' : esc(t.line.why || '')}
         ${(t.headlines || []).length ? '<button type="button" id="skyWhy">See the sky behind it</button>' : ''}
-        <button type="button" id="shareLine">Share it</button>`;
+        <button type="button" id="shareLine">Share as a picture</button>`;
     // One tap tells My Sign whether the line landed, and opens the chat on it.
     // Free once a day, like the check-in reply; the server writes the words.
     let react = box.querySelector('.lnreact');
@@ -4218,6 +4263,7 @@ async function renderToday(){
     }
     const why = $('#skyWhy');
     if (why) why.onclick = async () => { if (!$('#vToday').classList.contains('on')) await openToday(); $('#today').scrollIntoView({behavior: smoothScroll(), block:'start'}); };
+    $('#sendLine').onclick = () => sendLine(t.line.text);
     // A story-sized card of the line, with the transit as the receipt.
     $('#shareLine').onclick = () => shareCard('/api/card/line.svg', 'my-sign-line.svg', $('#shareLine'));
   }
@@ -4628,18 +4674,12 @@ function addReport(el, id){
   el.appendChild(b);
 }
 
-// Said at the start of every conversation and again every three hours of
-// use: she is talking to software. Required in New York and California for
-// an app that remembers her and talks about how she is.
+// Under the message box for the whole of every conversation, so it is there at
+// the start and still there three hours in: she is talking to software.
+// Required in New York and California for an app that remembers her and talks
+// about how she is.
 const AI_NOTICE = 'My Sign is an AI \u2014 a computer program, not a person. It can\u2019t feel human emotion.';
-const AI_EVERY = 3 * 60 * 60 * 1000;
-let aiShownAt = 0;
-function discloseAI(before){
-  const n = document.createElement('p');
-  n.className = 'aidisclose'; n.setAttribute('role', 'note'); n.textContent = AI_NOTICE;
-  if (before) before.before(n); else $('#thread').prepend(n);
-  aiShownAt = Date.now();
-}
+$('#aiNote').textContent = AI_NOTICE;
 
 function showChips(list){
   clearChips();
@@ -4667,6 +4707,49 @@ function revealAboveDock(el, smooth){
 }
 function clearChips(){ const c = $('#chips'); if (c) c.remove(); }
 
+// She comes back to a fresh page, not to the end of a long scroll: what was
+// said before this sitting waits behind "Show earlier messages". Only the view
+// changes; My Sign still remembers all of it. A sitting ends after half an hour
+// of quiet, so changing tabs or reloading never hides an answer she just got,
+// and a crisis reply stays in sight for a day.
+const SITTING = 30 * 60 * 1000, EARLIER_STEP = 10;
+function splitSitting(list){
+  const at = m => Date.parse(m.at) || 0;
+  let i = list.length, next = Date.now();
+  while (i > 0 && next - at(list[i - 1]) < SITTING) next = at(list[--i]);
+  const red = list.findIndex(m => m.tier === 'red' && Date.now() - at(m) < 24 * 60 * 60 * 1000);
+  if (red >= 0) i = Math.min(i, Math.max(0, red - 1));     // with the message it answered
+  return [list.slice(0, i), list.slice(i)];
+}
+function drawMsg(m){
+  const d = bubble(m.role === 'user' ? 'user' : 'bot', m.text,
+    {band: m.band, tier: m.tier, tools: m.tools, quiet: true, id: m.id});
+  if (d.classList.contains('bot')) Gloss.wrapIn(d);
+  return d;
+}
+// Draws a conversation into the empty thread; returns the messages on show.
+function drawThread(list, fold){
+  const [earlier, shown] = fold ? splitSitting(list) : [[], list];
+  if (earlier.length) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'link earlier'; b.textContent = 'Show earlier messages';
+    // A few at a time, the latest first, and the page stays where she was.
+    b.onclick = () => {
+      const T = $('#thread'), below = b.nextElementSibling;
+      const from = below && below.getBoundingClientRect().top;
+      T.setAttribute('aria-live', 'off');            // not read out all at once
+      const first = earlier.splice(-EARLIER_STEP).map(m => {
+        const d = drawMsg(m); T.insertBefore(d, below); return d; })[0];
+      if (below) window.scrollBy({top: below.getBoundingClientRect().top - from, behavior: 'instant'});
+      if (!earlier.length) { b.remove(); first.tabIndex = -1; first.focus({preventScroll: true}); }
+      setTimeout(() => T.setAttribute('aria-live', 'polite'), 500);
+    };
+    $('#thread').append(b);
+  }
+  shown.forEach(drawMsg);
+  return shown;
+}
+
 async function renderThread(){
   const s = await api('/api/state');
   const chat = CHAT ? await api('/api/chats/' + CHAT).catch(() => null) : null;
@@ -4677,15 +4760,11 @@ async function renderThread(){
   renderGreet(s.name);
   setFooter(s);
   $('#thread').innerHTML = '';
-  discloseAI();
-  (s.thread || []).forEach(m =>
-    bubble(m.role === 'user' ? 'user' : 'bot', m.text,
-           {band:m.band, tier:m.tier, tools:m.tools, quiet:true, id:m.id}));
-  $('#thread').querySelectorAll('.msg.bot').forEach(Gloss.wrapIn);
-  const last = (s.thread || []).slice(-1)[0];
+  const shown = drawThread(s.thread || [], true);
+  const last = shown.slice(-1)[0];
   if (last && last.role === 'assistant' && last.chips) showChips(last.chips);
   // An empty conversation is a blank box nobody types into. My Sign goes first.
-  if (!(s.thread || []).length) {
+  if (!shown.length) {
     const name = s.name ? `There you are, ${s.name}. ` : 'There you are. ';
     const o = bubble('bot', s.checkin
       ? `${name}You checked in at ${s.checkin.time} with a ${s.checkin.mood}. What's behind it? Or ask me the thing you came here for.`
@@ -4693,7 +4772,7 @@ async function renderThread(){
       {quiet: true});
     o.classList.add('opener');
   }
-  await renderStarters(!(s.thread || []).length);
+  await renderStarters(!shown.length);
   // Once per page: when no starter is short enough there is no timer, and
   // this used to fetch the reading again on every visit to Today.
   if (!placeholderTimer && !rotatePlaceholder.tried) {
@@ -4820,7 +4899,6 @@ async function sendInner(text, opts){
   $('#thread').querySelectorAll('.opener').forEach(x => x.remove());
   clearChips();
   const mineEl = bubble('user', text);
-  if (Date.now() - aiShownAt >= AI_EVERY) discloseAI(mineEl);
   const pending = bubble('bot', '');
   pending.innerHTML = `<span class="dots msdots">${msMark('xs')}</span>`;
   // The psychic's room listens in: it reads the reply as it streams and the
@@ -6498,12 +6576,10 @@ async function renderChatThread(s, c){
   else $('#chatHeadTitle').textContent = chatTitle(c);
   $('#chatHeadSub').textContent = CHAT_LUNE ? 'Your planet' : chatCount(c);
   $('#thread').innerHTML = '';
-  discloseAI();
-  (c.thread || []).forEach(m =>
-    bubble(m.role === 'user' ? 'user' : 'bot', m.text,
-           {band: m.band, tier: m.tier, tools: m.tools, quiet: true, id: m.id}));
-  $('#thread').querySelectorAll('.msg.bot').forEach(Gloss.wrapIn);
-  const last = (c.thread || []).slice(-1)[0];
+  // Lune's one chat goes on for good, so it opens fresh too; a chat about
+  // someone is opened to pick it up again, and opens at its latest message.
+  const shown = drawThread(c.thread || [], CHAT_LUNE);
+  const last = shown.slice(-1)[0];
   if (last && last.role === 'assistant' && last.chips) showChips(last.chips);
   const names = (c.people || []).map(p => firstName(p.name)).filter(Boolean);
   const list = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
@@ -6511,23 +6587,23 @@ async function renderChatThread(s, c){
   if (CHAT_LUNE) {
     // Always at the top of her chat: the planet. Tap it and talk.
     const hero = document.createElement('div');
-    hero.className = 'chathero lunehero' + ((c.thread || []).length ? ' small' : ' opener');
+    hero.className = 'chathero lunehero' + (shown.length ? ' small' : ' opener');
     const nm = esc(Psychic.name());
-    hero.innerHTML = `<button type="button" class="lh-planet" aria-label="Talk to ${nm} out loud">${lunePlanet((c.thread || []).length ? 'md' : 'lg')}</button>
-      ${(c.thread || []).length ? '' : `<h3>Hi, I'm <span data-ps-name>${esc(Psychic.name())}</span></h3>
+    hero.innerHTML = `<button type="button" class="lh-planet" aria-label="Talk to ${nm} out loud">${lunePlanet(shown.length ? 'md' : 'lg')}</button>
+      ${shown.length ? '' : `<h3>Hi, I'm <span data-ps-name>${esc(Psychic.name())}</span></h3>
       <p>Your planet${SIGN_EL[mine] ? `, born from your ${esc(mine)} Sun` : ''}. Text me here, or tap me and talk out loud.</p>`}
       <div class="lh-acts"><button type="button" class="ghost" data-talk><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Talk out loud</button>
         <button type="button" class="ghost" data-tune>Customize</button></div>
-      ${(c.thread || []).length ? '' : `<div class="ch-asks" aria-label="Questions to start with">${
+      ${shown.length ? '' : `<div class="ch-asks" aria-label="Questions to start with">${
         ['What is my planet telling me today?', 'What am I like in love?', 'What should I focus on this week?', 'What do people misread about me?']
           .map(q => `<button type="button">${esc(q)}<i aria-hidden="true">→</i></button>`).join('')}</div>`}`;
     hero.querySelector('.lh-planet').onclick = hero.querySelector('[data-talk]').onclick = () => Psychic.open('chat');
     hero.querySelector('[data-tune]').onclick = () => Psychic.customize();
     hero.querySelectorAll('.ch-asks button').forEach(x => { x.onclick = () => { input.value = x.textContent.replace('→', '').trim(); input.dispatchEvent(new Event('input')); send(); }; });
     $('#thread').prepend(hero);
-    if (!(c.thread || []).length) return;
+    if (!shown.length) return;
   }
-  if (!(c.thread || []).length) {
+  if (!shown.length) {
     const qs = names.length === 1
       ? [`Are ${names[0]} and I a good match?`, `What does ${names[0]} need from me?`, `How are ${names[0]} and I today?`, `Why do ${names[0]} and I clash?`]
       : names.length
@@ -7032,8 +7108,8 @@ async function renderPeople(){
 // Written to them ("you") and never about the pair: no score, nothing she
 // said about them, so the phone can change hands.
 let soId = null;
-const SOLO_READS = new Map();     // one request per person, however often it's opened
-function soloHTML(d){
+const SOLO_READS = new Map();     // {p, part}: one request per person, however often it's opened
+function soloHTML(d, writing){
   const because = b => b ? `<span class="because">${esc(b)}</span>` : '';
   const flags = (cls, label, xs) => xs.length ? `<div class="item ${cls}"><h5>${label}</h5><ul>
       ${xs.map(f => `<li>${esc(f.text)}<small>${esc(f.because)}</small></li>`).join('')}</ul></div>` : '';
@@ -7046,6 +7122,7 @@ function soloHTML(d){
     ${d.sections.map(x => `<div class="item" data-key="${esc(x.key)}"><p class="kick">${esc(x.title)}</p>
       <p style="color:var(--ink);font-size:.95rem">${esc(x.text)}</p>${because(x.because)}</div>`).join('')}
     ${d.green_flags.length || d.red_flags.length ? `<div class="flags">${flags('g', 'Green flags', d.green_flags)}${flags('r', 'Red flags', d.red_flags)}</div>` : ''}
+    ${writing ? STILL_WRITING : ''}
     ${d.minor ? `<p class="hint">${esc(d.name)} is under 18, so this one is short and leaves love out.</p>` : ''}
     ${missing.length ? `<p class="hint">Not shown: ${esc(missing.join(' and '))}. ${missing.length > 1 ? 'Those need' : 'That needs'} a birth time and city.</p>` : ''}
     <p class="hint">For fun and reflection. ${esc(d.name)} is saved in your People.</p>
@@ -7055,17 +7132,24 @@ async function openSolo(cid){
   soId = cid;
   show('vSolo', {p: cid});
   const name = ((lastRows.find(r => String(r.id) === String(cid)) || {}).name || '').split(' ')[0];
-  $('#soBody').innerHTML = msLoad(name ? `Reading ${name}…` : 'Reading their chart…', 'About fifteen seconds the first time.');
-  if (!SOLO_READS.has(cid)) SOLO_READS.set(cid, post(`/api/connections/${encodeURIComponent(cid)}/solo`)
-    .finally(() => SOLO_READS.delete(cid)));
+  $('#soBody').innerHTML = msLoad(name ? `Reading ${name}…` : 'Reading their chart…', 'About half a minute the first time. You’ll see it as it’s written.');
+  let job = SOLO_READS.get(cid);
+  if (!job) {
+    job = {part: null};
+    SOLO_READS.set(cid, job);
+    job.p = postLive(`/api/connections/${encodeURIComponent(cid)}/solo`, part => {
+      job.part = part;
+      if (soId === cid) grow($('#soBody'), soloHTML(part, true));
+    }).finally(() => SOLO_READS.delete(cid));
+  } else if (job.part) grow($('#soBody'), soloHTML(job.part, true));
   let d;
-  try { d = await SOLO_READS.get(cid); }
+  try { d = await job.p; }
   catch (e) {
     if (soId !== cid) return;
     $('#soBody').innerHTML = `<p class="wait">${esc(e.message || "That didn't load.")}</p><button type="button" class="ghost" id="soAgain">Try again</button>`;
     return;
   }
-  if (soId === cid) $('#soBody').innerHTML = soloHTML(d);    // else: she moved on
+  if (soId === cid) grow($('#soBody'), soloHTML(d));    // else: she moved on
 }
 $('#soBack').onclick = () => show('vPeople', null, renderPeople);
 $('#soBody').addEventListener('click', e => {
@@ -7259,7 +7343,7 @@ function deepHTML(d){
         <select data-kind="${esc(p.id)}" aria-label="Read this relationship as">${Object.entries(KIND_LABEL).map(([k, v]) =>
           `<option value="${k}" ${k === s.kind ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
     </div>
-    <div class="fun" data-fun>${d.fun && !(d.fun_old && !FUN_ASKED.has(p.id)) ? funHTML(d.fun) : msLoad('Reading the two of you…')}</div>
+    <div class="fun" data-fun>${d.fun && !(d.fun_old && !FUN_ASKED.has(p.id)) ? funHTML(d.fun) : msLoad('Reading the two of you…', 'About half a minute the first time. You’ll see it as it’s written.')}</div>
     ${d.uncertainty.map(u => `<p class="caveat">${esc(u)}</p>`).join('')}
     <details class="receipts"><summary>The full breakdown</summary>
     <h4>Theme by theme</h4>${themes}
@@ -7313,10 +7397,12 @@ async function loadDeep(cid){
       if (el) el.innerHTML = '<p class="reading wait">The written reading isn\'t available right now, but the full breakdown below has everything.</p>';
     } else {
       FUN_ASKED.add(cid);
-      const r = await post(`/api/connections/${cid}/reading`).catch(() => null);
+      const r = await postLive(`/api/connections/${cid}/reading`, part => {
+        if (el && el.isConnected && part.fun) grow(el, funHTML(part.fun) + STILL_WRITING);
+      }).catch(() => null);
       if (!el || !el.isConnected) return;
       const f = (r && r.fun) || d.fun;
-      if (f) el.innerHTML = (r && r.capped && r.message ? `<p class="reading wait">${esc(r.message)}</p>` : '') + funHTML(f);
+      if (f) grow(el, (r && r.capped && r.message ? `<p class="reading wait">${esc(r.message)}</p>` : '') + funHTML(f));
       else el.innerHTML = '<p class="reading wait">The written reading isn\'t available right now, but the full breakdown below has everything.</p>';
       return;          // after a write: nothing to keep until it is read again
     }
@@ -7655,6 +7741,23 @@ async function shareLink(url, text){
     setTimeout(() => { try { $('#sheetInput').select(); } catch (_) {} }, 80);
     await sheet({title: 'Copy your invite link', body: 'Copying didn’t work here. The link is selected below: press and hold (or right-click) to copy it.',
                  input: {value: url, label: 'Invite link'}, ok: 'Done', cancel: 'Close'});
+  }
+}
+
+// Today's line to one friend, as words they can answer. It carries the line and
+// the website, nothing else: no invite, no chart, no name.
+async function sendLine(line){
+  const text = `My Sign says this is me today: “${line}” Be honest, is it?`;
+  // The iPhone app's page is bundled, so its own address opens nowhere else.
+  const url = (WRAPPED ? 'https://mysignapp.com' : location.origin) + '/?from=line';
+  try {
+    if (navigator.share) await navigator.share({title: 'My Sign', text, url});
+    else { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Copied. Paste it to them.'); }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;          // she closed the share sheet
+    setTimeout(() => { try { $('#sheetInput').select(); } catch (_) {} }, 80);
+    await sheet({title: 'Copy today’s line', body: 'Copying didn’t work here. It’s selected below: press and hold (or right-click) to copy it.',
+                 input: {value: `${text} ${url}`, label: 'Today’s line'}, ok: 'Done', cancel: 'Close'});
   }
 }
 
@@ -8297,8 +8400,8 @@ function paintPushPeople(on){
   $('#pushPeopleBtn').textContent = on ? 'On' : 'Off';
   $('#pushPeopleBtn').setAttribute('aria-checked', on ? 'true' : 'false');
   $('#pushPeopleSub').textContent = on
-    ? 'When the sky affects someone’s day, I’ll name them and say why.'
-    : 'Off. The morning note talks only about your own sky.';
+    ? 'About once a week, under your own line.'
+    : 'Off. The morning notification is only about you.';
 }
 $('#pushPeopleBtn').onclick = async () => {
   const on = $('#pushPeopleBtn').getAttribute('aria-checked') !== 'true';

@@ -21,7 +21,7 @@ for (const works of [true, false]) {
       const done = works && asked;
       await r.fulfill({ json: { ...d, fun: fun(done ? 'New words.' : 'Old words.'), ...(done ? {} : { fun_old: true }) } });
     });
-    await page.route(`**/api/connections/${id}/reading`, async r => {
+    await page.route(`**/api/connections/${id}/reading*`, async r => {
       asked++;
       await new Promise(ok => setTimeout(ok, 400));
       return works ? r.fulfill({ json: { reading: 'New words.', fun: fun('New words.') } }) : r.fulfill({ status: 500, json: {} });

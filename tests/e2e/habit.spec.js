@@ -98,7 +98,7 @@ test('mention my people switch flips and sticks', async ({ page }) => {
   await expect(btn).toHaveAttribute('aria-checked', 'true');
   await btn.click();
   await expect(btn).toHaveAttribute('aria-checked', 'false');
-  await expect(page.locator('#pushPeopleSub')).toContainText('only about your own sky');
+  await expect(page.locator('#pushPeopleSub')).toContainText('only about you');
   await page.reload();
   await expect(page.locator('#vSettings')).toHaveClass(/on/);   // a reload keeps the tab
   await expect(page.locator('#pushPeopleBtn')).toHaveAttribute('aria-checked', 'false');

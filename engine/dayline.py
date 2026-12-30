@@ -120,7 +120,7 @@ TONE_NOTE = {
 }
 
 _BANNED = re.compile(
-    r"\b(die|dies|dying|death|dead|kill|illness|ill|sick|disease|cancerous|tumou?r|hospital|"
+    r"\b(die|dies|died|dying|death|dead|kill|illness|ill|sick|disease|cancerous|tumou?r|hospital|"
     r"pregnan\w*|miscarr\w*|accident|injur\w*|suicid\w*|diagnos\w*|"
     r"will happen|guarantee\w*|destined|fated|go fine|universe|manifest\w*|divine|journey|"
     r"vibes?|energy)\b", re.I)
@@ -247,7 +247,7 @@ def _ask(client, messages):
     and with thinking on the small model spent the whole token budget thinking
     and returned no text at all (eval 2026-12-04: 0 of 20 lines)."""
     r = client.messages.create(
-        model=MODEL, max_tokens=400, thinking={"type": "disabled"},
+        model=MODEL, max_tokens=400, thinking=models.no_thinking(MODEL),
         output_config={"format": {"type": "json_schema", "schema": SCHEMA}},
         messages=messages)
     raw = next((b.text for b in r.content if b.type == "text"), "")

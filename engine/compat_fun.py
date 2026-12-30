@@ -16,7 +16,7 @@ import json
 import os
 import re
 
-from engine import compat, grounding, models, readgate
+from engine import compat, grounding, models, partial, readgate
 from engine import interpret as I
 
 MODEL = models.READING
@@ -228,31 +228,31 @@ def facts(report, name, mine, theirs, my_time_known, their_time_known, voice="v2
     return "\n".join(L)
 
 
-def _gated(text):
+def _gated(text, quiet=False):
     """v4's extra gate: logged by reason, never with the words."""
     why = readgate.problem(text, pair=True)
-    if why:
+    if why and not quiet:
         from app import log
         log.emit("compat_fun.gated", level="warn", reason=why)
     return why
 
 
-def _clean(out, fact_text, voice="v2"):
+def _clean(out, fact_text, voice="v2", quiet=False):
     dropped = []
 
     def ok(text):
         good, bad = grounding.check(text, fact_text)
         if not good:
             dropped.extend(bad)
-        return good and not (voice == "v4" and _gated(text))
+        return good and not (voice == "v4" and _gated(text, quiet))
 
     for k, _t in SECTIONS:
-        if not ok(f"{out[k]['text']} {out[k]['because']}"):
+        if out[k] and not ok(f"{out[k]['text']} {out[k]['because']}"):
             out[k] = None
     for k in ("green_flags", "watch_outs"):
         out[k] = [i for i in out[k] if ok(f"{i['text']} {i['because']}")][:3]
     for k in ("headline", "dynamic"):
-        if not ok(out[k]):
+        if out[k] and not ok(out[k]):
             out[k] = None
     return out, dropped
 
@@ -263,7 +263,9 @@ LANG_NOTE = {"es": "\n\nWrite every field in Spanish (Latin American, tú). Keep
 
 
 def generate(report, name, mine, theirs, my_time_known, their_time_known, client=None,
-             lang="en", voice="v2"):
+             lang="en", voice="v2", on_part=None):
+    """The written pair read, or None. `on_part` is called with the read so far,
+    in the same shape, as each part of it lands and passes the checks."""
     if client is None:
         if not os.environ.get("ANTHROPIC_API_KEY"):
             return None
@@ -273,11 +275,17 @@ def generate(report, name, mine, theirs, my_time_known, their_time_known, client
     prompt = (prompt_for(voice).format(name=name, facts=fact_text)
               + LANG_NOTE.get(lang, ""))
 
-    def ask(more=()):
+    def show(got):
+        part = {k: got.get(k) for k in SCHEMA["properties"]}
+        for k in ("green_flags", "watch_outs"):
+            part[k] = part[k] or []
+        on_part(shape(_clean(part, fact_text, voice, quiet=True)[0], report))
+
+    def ask(more=(), on_text=None):
         """The model's JSON text, or None for anything but a clean finish."""
         try:
-            r = client.messages.create(
-                model=MODEL, max_tokens=16000,
+            return partial.text(
+                client, on_text, model=MODEL, max_tokens=16000,
                 thinking={"type": "adaptive"},
                 output_config={"effort": "medium",
                                "format": {"type": "json_schema", "schema": SCHEMA}},
@@ -286,11 +294,8 @@ def generate(report, name, mine, theirs, my_time_known, their_time_known, client
             from app import log
             log.error("compat_fun.failed", exc=e)
             return None
-        if r.stop_reason != "end_turn":
-            return None
-        return next((b.text for b in r.content if b.type == "text"), "")
 
-    raw = ask()
+    raw = ask(on_text=partial.watcher(show) if on_part else None)
     try:
         out = json.loads(raw or "")
     except ValueError:

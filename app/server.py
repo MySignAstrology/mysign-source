@@ -9,14 +9,17 @@ written. Without ANTHROPIC_API_KEY the server runs in demo mode and answers from
 a small canned set so the whole flow stays exercisable — the header says so.
 """
 import contextlib
+import contextvars
 import datetime as dt
 import hashlib
 import html
 import json
 import os
 import pathlib
+import queue
 import re
 import secrets
+import threading
 import time
 import uuid
 from typing import List, Optional
@@ -4495,11 +4498,46 @@ def _fun_guesses(uid, row, rep):
                                                row.get("birth_time_known", False)))
 
 
+def _as_written(uid, work):
+    """
+    A read sent while it is being written: a `part` event each time there is
+    more of it, then `done` with exactly what the plain request would answer.
+    `work(show)` runs in a thread of its own, so a page that is closed halfway
+    still leaves a finished read behind; a comment every few seconds keeps the
+    connection open while the model thinks.
+    """
+    out = queue.Queue()
+
+    def run():
+        try:
+            out.put(("done", work(lambda part: out.put(("part", part)))))
+        except Exception as e:
+            log.error("read.live.failed", exc=e, uid=uid)
+            out.put(("error", {"message": "That didn't go through on my end. Give it a few seconds and tap again."}))
+
+    # The thread keeps this request's context, so the cost lands on her month.
+    ctx = contextvars.copy_context()
+
+    def stream():
+        threading.Thread(target=ctx.run, args=(run,), daemon=True).start()
+        while True:
+            try:
+                event, data = out.get(timeout=5)
+            except queue.Empty:
+                yield ": writing\n\n"
+                continue
+            yield _sse(event, data)
+            if event != "part":
+                return
+    return StreamingResponse(stream(), media_type="text/event-stream")
+
+
 @app.post("/api/connections/{cid}/reading")
-def connection_reading(cid: str, uid: str = Depends(consented)):
+def connection_reading(cid: str, live: bool = False, uid: str = Depends(consented)):
     """The written reading, generated once and kept with the report. Only a
     finished one is kept — a truncated paragraph cached forever is how the
-    natal reading first went wrong."""
+    natal reading first went wrong. `live` sends it as it is written; iPhone
+    builds from before that ask without it and get one JSON answer."""
     row = _row(uid, cid)
     rep = compat.report_for(uid, row)
     arm = experiment.copy_variant(uid)
@@ -4523,22 +4561,30 @@ def connection_reading(cid: str, uid: str = Depends(consented)):
     # paragraph so anything still reading `reading` keeps working.
     prof = _profile(uid)
     theirs = _their_chart(uid, row["birth_ut"])
-    fun = compat_fun.generate(rep, row["name"], _natal(uid), theirs,
-                              prof.get("birth_time_known", True),
-                              row.get("birth_time_known", False),
-                              lang=i18n.lang_of(uid), voice=arm)
-    if fun:
-        fun["voice"], fun["sure"] = arm, True
-        rep["fun"], rep["reading"] = fun, fun.get("dynamic")
-        save(uid, f"compat-{cid}", rep)
-        return {"reading": rep["reading"], "fun": fun}
-    return kept or {"reading": None, "fun": compat_fun.fallback(rep, row["name"], arm)}
+    mine, lang = _natal(uid), i18n.lang_of(uid)
+
+    def write(show=None):
+        fun = compat_fun.generate(rep, row["name"], mine, theirs,
+                                  prof.get("birth_time_known", True),
+                                  row.get("birth_time_known", False),
+                                  lang=lang, voice=arm,
+                                  **({"on_part": lambda f: show({"fun": f})} if show else {}))
+        if fun:
+            fun["voice"], fun["sure"] = arm, True
+            rep["fun"], rep["reading"] = fun, fun.get("dynamic")
+            # Forgotten while it was being written: nothing to keep it for.
+            if any(r["id"] == cid for r in _connections(uid)):
+                save(uid, f"compat-{cid}", rep)
+            return {"reading": rep["reading"], "fun": fun}
+        return kept or {"reading": None, "fun": compat_fun.fallback(rep, row["name"], arm)}
+    return _as_written(uid, write) if live and os.environ.get("ANTHROPIC_API_KEY") else write()
 
 
 @app.post("/api/connections/{cid}/solo")
-def connection_solo(cid: str, uid: str = Depends(consented)):
+def connection_solo(cid: str, live: bool = False, uid: str = Depends(consented)):
     """Them, on their own: the personality read, written to them. Nothing in
-    it is about her or the two of them, so she can hand over the phone."""
+    it is about her or the two of them, so she can hand over the phone. `live`
+    as in connection_reading."""
     row = _row(uid, cid)
     arm = experiment.copy_variant(uid)
     key, sig = f"solo-{cid}", solo.sig(row, arm)
@@ -4546,20 +4592,26 @@ def connection_solo(cid: str, uid: str = Depends(consented)):
     if kept and kept.get("sig") == sig:
         return kept["read"]
     from engine import spend
-    live = bool(os.environ.get("ANTHROPIC_API_KEY")) and not DEMO
+    can_write = bool(os.environ.get("ANTHROPIC_API_KEY")) and not DEMO
     ut, known = row["birth_ut"], bool(row.get("birth_time_known"))
     ymd = tuple(int(x) for x in (row.get("birth_date") or "").split("-")) if row.get("birth_date") \
         else (int(ut[0]), int(ut[1]), int(ut[2]))
     # Under 18 never reaches the model, so it never spends either.
-    capped = live and not solo.is_minor(ymd) and not spend.claim(uid, "solo")
-    read = solo.build(_their_chart(uid, ut), row["name"], known, ymd, voice=arm,
-                       want_prose=live and not capped)
-    activity.track(uid, "person_read", screen="people", ok=read["generated"])
-    if read["generated"]:           # a failed call is tried again next time
-        save(uid, key, {"sig": sig, "read": read})
-    if capped:
-        read["capped"], read["message"] = True, spend.message("solo")
-    return read
+    capped = can_write and not solo.is_minor(ymd) and not spend.claim(uid, "solo")
+    chart = _their_chart(uid, ut)
+
+    def write(show=None):
+        read = solo.build(chart, row["name"], known, ymd, voice=arm,
+                          want_prose=can_write and not capped, on_part=show)
+        activity.track(uid, "person_read", screen="people", ok=read["generated"])
+        # A failed call is tried again next time; someone forgotten meanwhile
+        # leaves nothing behind.
+        if read["generated"] and any(r["id"] == cid for r in _connections(uid)):
+            save(uid, key, {"sig": sig, "read": read})
+        if capped:
+            read["capped"], read["message"] = True, spend.message("solo")
+        return read
+    return _as_written(uid, write) if live and can_write and not capped and not solo.is_minor(ymd) else write()
 
 
 @app.patch("/api/connections/{cid}")
@@ -5640,30 +5692,6 @@ def _push_people_on(prof):
     return (prof or {}).get("push_people") is not False
 
 
-def _mechanism(reason):
-    """A day_score reason's mechanism sentence, mid-sentence-cased.
-    "The Moon squares Maya's Venus" -> "the Moon squares Maya's Venus";
-    "Today's Mars sets off ..." -> "Mars sets off ..." (the push already says today)."""
-    t = reason["text"]
-    if t.startswith("Today's "):
-        return t[len("Today's "):]
-    return t[0].lower() + t[1:] if t.startswith("The ") else t
-
-
-def _person_lines(b):
-    """Candidate sentences for one moved person, longest (most informative)
-    first, so the composer can drop detail rather than truncate mid-word."""
-    name = b["name"]
-    lead, tail = (("Easier", "") if b["delta"] > 0 else ("Touchier", " Go gently."))
-    r = b.get("reason")
-    out = []
-    if r:
-        out.append(f"{lead} with {name} today: {_mechanism(r)}, {r['lasts']}.{tail}")
-        out.append(f"{lead} with {name} today: {_mechanism(r)}.{tail}")
-    out.append(f"{lead} with {name} today.{tail}")
-    return out
-
-
 def _people_briefs(uid, day=None):
     """Every person's day, computed the way /api/people/today computes it, but
     for an explicit `day` so the cron can ask about *her* morning rather than
@@ -5687,36 +5715,36 @@ def _people_briefs(uid, day=None):
     return out, ctx
 
 
+PEOPLE_EVERY_DAYS = 7
+
+
 def morning_people_line(uid, day=None):
     """
-    (sentence, cid) naming who today moved, or None.
+    (sentence, cid) to add under her own line this morning, or None.
+
+    It used to replace her line, in astrology terms, on any day one of her people
+    moved: 9 mornings in 10 for someone with three people saved. Now it is a
+    P.S. in plain words, at most once a week. app/cron.py saves the day it
+    went out ("people_ps"), so one that didn't fit doesn't use up the week.
 
     The person is the head of daily.rank_people — the most moved, a fixed order
-    for a fixed day — and is named only when |delta| >= daily.STEADY: a push
-    that says "about usual with Maya" is the "nothing is happening" push the
-    quiet-day rule exists to avoid. When someone else moved the other way, a
-    second short clause is added if it still fits the line.
+    for a fixed day — and is named only when |delta| >= daily.STEADY.
     """
     prof = _profile(uid)
     if not _push_people_on(prof):
         return None
+    last = load(uid, "people_ps", None)
+    if day and last and abs((day - dt.date.fromisoformat(last)).days) < PEOPLE_EVERY_DAYS:
+        return None
     briefs, _ = _people_briefs(uid, day)
     if not briefs:
         return None
-    ranked = daily.rank_people(briefs)["ranked"]
-    head = ranked[0]
+    head = daily.rank_people(briefs)["ranked"][0]
     if abs(head["delta"]) < daily.STEADY:
         return None
-    first = next((x for x in _person_lines(head) if len(x) <= PUSH_MAX), None)
-    if not first:
-        return None
-    other = next((b for b in ranked[1:] if abs(b["delta"]) >= daily.STEADY
-                  and (b["delta"] > 0) != (head["delta"] > 0)), None)
-    if other:
-        extra = _person_lines({**other, "reason": None})[0]
-        if len(first) + 1 + len(extra) <= PUSH_MAX:
-            first = f"{first} {extra}"
-    return first, head["id"]
+    name = head["name"]
+    return (f"P.S. Good day to see {name}." if head["delta"] > 0
+            else f"P.S. Go easy with {name} today."), head["id"]
 
 
 # --------------------------------------------------------------- widget

@@ -21,7 +21,7 @@ from engine import interpret as I
 from engine import profile
 from engine.compat import ADULT, _age
 
-VERSION = 1
+VERSION = 2          # 2: said to "you" throughout
 
 
 def sig(row, arm):
@@ -48,20 +48,27 @@ def _authored(chart, a, known, unsure, minor):
     return out
 
 
-def build(chart, name, known, birth_ymd, voice="v2", want_prose=True, today=None, client=None):
+def build(chart, name, known, birth_ymd, voice="v2", want_prose=True, today=None, client=None,
+          on_part=None):
     a = I.analyze(chart, time_known=known, birth_ymd=birth_ymd)
     minor = is_minor(birth_ymd, today)
     unsure = I.unsure(a)            # profile leaves these out of what it writes
-    out = None
-    if want_prose and not minor:
-        out = profile.generate(chart, a, known, None, name, client=client, voice=voice)
-    generated = out is not None
-    out = out or _authored(chart, a, known, unsure, minor)
     b = a["big3"]
+    out = None
     signs = [{"label": p, "sign": None if p in unsure else b[p.lower()]["sign"]} for p in ("Sun", "Moon")]
     signs.append({"label": "Rising", "sign": b["rising"]["sign"] if known and b.get("rising") else None})
-    return {"name": name, "time_known": known, "minor": minor, "signs": signs,
+
+    def page(out, generated):
+        return {
+            "name": name, "time_known": known, "minor": minor, "signs": signs,
             "tagline": out.get("tagline"), "vibe": out.get("vibe"),
             "sections": [{"key": k, "title": t, **out[k]} for k, t in profile.SECTIONS if out.get(k)],
             "green_flags": out.get("green_flags") or [], "red_flags": out.get("red_flags") or [],
             "generated": generated}
+
+    if want_prose and not minor:
+        out = profile.generate(chart, a, known, client=client, voice=voice, to_them=name or "",
+                               on_part=on_part and (lambda part: on_part(page(part, True))))
+    if out:
+        return page(out, True)
+    return page(_authored(chart, a, known, unsure, minor), False)

@@ -76,6 +76,21 @@ def chat_model(tier):
     return CHAT_PLUS if tier == "plus" else CHAT_FREE
 
 
+def no_thinking(model):
+    """
+    The `thinking` setting that makes a model answer straight away. It differs
+    by model and the wrong one is a 400 on every call: Sonnet 5.5 refuses
+    "disabled", and that kept v4's Today card off every screen from the day it
+    was turned on (found 29 Dec 2026). Opus 5.5 and the 5.6 models can't turn
+    thinking off at all.
+    """
+    if model == "claude-sonnet-5-5":
+        return {"type": "between_tools"}
+    if model in ("claude-haiku-5-5", "claude-haiku-4-5"):
+        return {"type": "disabled"}
+    return {"type": "adaptive"}
+
+
 def fallback_kwargs(model):
     """
     Server-side refusal fallback for the Sonnet and Opus routes: if a safety

@@ -115,16 +115,20 @@ def _compose(uid, verdict, block, name):
         return "My Sign", fallback
 
 
-def _people_line(uid, day):
-    """team2/habit: (sentence, cid) or None. Never fatal — a person line that
-    fails to compute costs only the person line, never her morning."""
+def _with_person(uid, day, body):
+    """Her line, and about once a week a P.S. naming one of her people
+    (server.morning_people_line). Hers always comes first and is never dropped.
+    Never fatal: a P.S. that fails to compute costs only the P.S."""
     from app import log
-    from app.server import morning_people_line
+    from app.server import PUSH_MAX, morning_people_line
     try:
-        return morning_people_line(uid, day)
+        ps = morning_people_line(uid, day)
+        if ps and len(body) + 1 + len(ps[0]) <= PUSH_MAX:
+            return f"{body}\n{ps[0]}", True
+        return body, False
     except Exception as e:
         log.error("cron.people_line.failed", exc=e, uid=uid)
-        return None
+        return body, False
 
 
 def _due(local, at=None):
@@ -171,49 +175,42 @@ def _one(uid, prof, local, now, remaining, style="line"):
         save(uid, stamp, {"at": now.isoformat(timespec="seconds"), "state": "claimed"})
 
         checkin = load(uid, f"checkin-{day}", None) or {"text": "", "mood": None}
-        block, verdict = context.build(uid, _natal(uid), _sky(uid, day),
+        sky = _sky(uid, day)
+        block, verdict = context.build(uid, _natal(uid), sky,
                                        checkin, today=day, surface="push")
-        # team2/habit: when today moved one of her people, the push names them
-        # and the transit doing it — deterministic, from engine/daily.py, so it
-        # needs no model call and can't invent a mechanism. Otherwise the style
-        # she chose: the line of the day (default) or her own sky.
-        named = _people_line(uid, day)
+        # The style she chose: the line of the day (default) or her own sky.
         url = "/app"
-        if named:
-            (title, body), url = ("My Sign", named[0]), f"/app?p={named[1]}"
-        elif style == "sky":
+        if style == "sky":
             title, body = _compose(uid, verdict, block, prof.get("name"))
         else:
             # The line of the day — the same one Today leads with (engine/lines.py
             # picks deterministically per user and day, so they always agree).
-            # The transit that chose it is the title; the line is the body.
+            # The line is the hook, so nothing on the lock screen explains it:
+            # the reason is the first thing under it in the app.
             from engine import lines
             quiet = verdict.get("band") == "low"
             heads = [h for h in verdict.get("headlines") or []
                      if all(h.get(k) for k in ("transit", "aspect", "natal"))]
             ln = lines.for_user(heads, day.isoformat(), uid, quiet=quiet or not heads,
-                                natal=_natal(uid), name=prof.get("name"))
-            # The line's own reason, as a title. A low-salience day can still
-            # have a real transit behind its line (engine/lines.py), so "quiet"
-            # is only the fallback when the line gives no reason at all.
-            reason = lines.sky_of(ln.get("why")) or ""
-            title = reason[:1].upper() + reason[1:] if reason else "A quiet sky today"
-            # The morning after a low check-in, the title remembers it. Same
-            # line underneath; the sky reason is a tap away in the app.
+                                moon_sign=sky.get("moon_sign"), natal=_natal(uid), name=prof.get("name"), sending=True)
+            # The morning after a low check-in, the title remembers it.
             from engine import mood as mood_mod
             yday = load(uid, f"checkin-{day - dt.timedelta(days=1)}", None)
-            title = mood_mod.after_low_title(yday) or title
+            title = mood_mod.after_low_title(yday) or "My Sign"
             body = ln.get("text", "")
         if not body:
             raise ValueError("empty notification")
+        body, named = _with_person(uid, day, body)
 
         # From here the claim stays even if every device fails: some may already
         # have it, and a missed morning is better than a second one.
         sending = True
-        out = push.send(uid, title, body, url=url, kind="person" if named else "morning")
+        out = push.send(uid, title, body, url=url, kind="morning")
+        if named:
+            save(uid, "people_ps", day.isoformat())     # not again for a week
         save(uid, stamp, {"at": now.isoformat(timespec="seconds"), "state": "sent",
                           "band": verdict["band"], "body": body, "url": url,
-                          "named": bool(named), **out},
+                          "named": named, **out},
              ttl=int(time.time()) + 3 * 86400)
         log.emit("cron.pushed", uid=uid, band=verdict["band"],
                  devices=out["sent"], pruned=out["pruned"], failed=out.get("failed", 0))

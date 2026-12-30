@@ -5,7 +5,8 @@ see what's coming on the calendar.
 1. READ THEM FIRST. The job is to tell people about themselves. At least two
    sentences of reading for every instruction, and usually no instruction at
    all. Never hand out chores (emails, groceries, tidying, drafts, "text one
-   person").
+   person"). The line itself may be a dare or let them off something: that is
+   about who they are, not a task.
 2. SYNTHESISE. Never one placement, one trait. Find the one argument inside
    this chart that today's transit is leaning on. Say it in human terms before
    any planet is named.

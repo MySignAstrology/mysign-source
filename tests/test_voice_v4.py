@@ -32,7 +32,8 @@ WHY = lines.line(HEADS, DAY.isoformat(), "u")["why"]
 READ = ("Someone asks if you can take one more thing, and you say of course in your warmest voice. "
         "They walk off thinking you’re fine. You go quiet for the evening, wanting them to have guessed. "
         "Saturn is leaning on your Moon.")
-GOOD = {"line": "You’re being lovely to everyone and quietly furious that nobody has noticed.",
+LINE = "You’re being lovely and quietly furious about it."
+GOOD = {"drafts": [LINE, "Need something. See who turns up."], "best": LINE,
         "read": READ, "next": "you stop rehearsing it and say the whole sentence, to a face."}
 
 
@@ -133,11 +134,11 @@ def test_the_next_date_changes_and_is_never_todays_news():
 
 def test_a_good_card_comes_through_with_the_codes_date():
     out, fake = _card(GOOD)
-    assert out["text"] == GOOD["line"] and out["read"] == READ
+    assert out["text"] == LINE and out["read"] == READ
     want = ahead.pick(CHART, DAY, HEADS)
     assert out["next"]["when"] == "Around " + ahead.say(want["date"])
     assert out["next"]["date"] == want["date"].isoformat()
-    assert fake.calls[0]["thinking"] == {"type": "disabled"} and len(fake.calls) == 1
+    assert fake.calls[0]["thinking"] == {"type": "between_tools"} and len(fake.calls) == 1
 
 
 @pytest.mark.parametrize("text,why", [
@@ -154,7 +155,7 @@ def test_a_good_card_comes_through_with_the_codes_date():
 def test_the_future_is_theirs(text, why):
     assert todaycard.check_next(text, "") == why
     out, _f = _card({**GOOD, "next": text}, {**GOOD, "next": text})
-    assert out["text"] == GOOD["line"] and "next" not in out
+    assert out["text"] == LINE and "next" not in out
 
 
 @pytest.mark.parametrize("swap,why", [
@@ -180,18 +181,50 @@ def test_the_end_date_may_be_said():
 def test_a_slip_gets_one_more_try_and_safety_does_not():
     out, fake = _card({**GOOD, "read": READ.replace("wanting them", "wanting him")}, GOOD)
     assert out["read"] == READ and len(fake.calls) == 2
-    out, fake = _card({**GOOD, "line": "You might get sick today, so rest."}, GOOD)
+    out, fake = _card({**GOOD, "best": "You might get sick today.", "drafts": ["Be careful today."]}, GOOD)
     assert out is None and len(fake.calls) == 1
+
+
+def test_the_best_draft_goes_out_and_a_bad_one_is_passed_over():
+    out, fake = _card({**GOOD, "best": "Need something. See who turns up."})
+    assert out["text"] == "Need something. See who turns up."
+    out, fake = _card({**GOOD, "best": "Be careful who you trust."})
+    assert out["text"] == LINE and len(fake.calls) == 1        # the next draft, no second call
+    out, fake = _card({**GOOD, "best": "x" * 90 + ".", "drafts": []}, GOOD)
+    assert out["text"] == LINE and len(fake.calls) == 2        # all too long: asked once more
+
+
+@pytest.mark.parametrize("text,why", [
+    ("Nobody really likes you when you’re quiet.", "cruel"),
+    ("Everyone is tired of you.", "cruel"),
+    ("Watch out for a friend.", "fear"),
+    ("Brace yourself.", "fear"),
+    ("Your Saturn is showing.", "ungrounded"),
+    ("You trine everything.", "jargon"),
+    ("You say it once, then again, then a third time, and then you sulk about it.", "too long"),
+    ("Need something. See who turns up.", ""),
+])
+def test_the_line_gate(text, why):
+    assert todaycard.check_line(text, "") == why
+
+
+def test_the_kind_of_line_changes_every_day_and_not_in_step_with_the_scene():
+    def dealt(n):
+        p = todaycard.brief(CHART, HEADS, WHY, DAY + dt.timedelta(days=n), uid="u")[0]
+        return (next(h for h in todaycard.HOOKS if h in p), next(s for s in todaycard.SCENES if f"in the read is {s};" in p))
+    got = [dealt(n) for n in range(25)]
+    assert all(a[0] != b[0] for a, b in zip(got, got[1:], strict=False))
+    assert {h for h, _s in got} == set(todaycard.HOOKS) and len(set(got)) == 25
 
 
 def test_a_failed_second_try_keeps_the_first_card():
     out, _f = _card({**GOOD, "read": "Short."}, RuntimeError("down"))
-    assert out["text"] == GOOD["line"] and "read" not in out
+    assert out["text"] == LINE and "read" not in out
 
 
 def test_a_hard_yesterday_gets_no_countdown_and_no_teasing():
     prompt, _f, nxt = todaycard.brief(CHART, HEADS, WHY, DAY, checkin={"mood": 3})
-    assert nxt is None and "Be gentle today" in prompt and "Kind and plain" in prompt
+    assert nxt is None and todaycard.KIND_HOOK in prompt and "Be gentle today" in prompt and "Kind and plain" in prompt
 
 
 def test_the_shape_changes_every_day_of_a_week():
@@ -202,9 +235,9 @@ def test_the_shape_changes_every_day_of_a_week():
 
 def test_today_stores_the_card_and_falls_back(monkeypatch):
     monkeypatch.setenv("MYSIGN_COPY_FORCE", "v4")
-    monkeypatch.setattr(todaycard, "generate", lambda *a, **k: {"text": GOOD["line"], "read": READ})
+    monkeypatch.setattr(todaycard, "generate", lambda *a, **k: {"text": LINE, "read": READ})
     out = lines.for_user(HEADS, DAY.isoformat(), "v4-gen", natal=CHART)
-    assert (out["text"], out["read"], out["src"], out["variant"]) == (GOOD["line"], READ, "gen", "v4")
+    assert (out["text"], out["read"], out["src"], out["variant"]) == (LINE, READ, "gen", "v4")
     monkeypatch.setattr(todaycard, "generate", lambda *a, **k: None)
     assert lines.for_user(HEADS, DAY.isoformat(), "v4-gen", natal=CHART) == out
     out = lines.for_user(HEADS, DAY.isoformat(), "v4-lib", natal=CHART)
@@ -314,3 +347,11 @@ def test_production_puts_both_functions_on_v4():
     import pathlib
     stack = (pathlib.Path(__file__).parent.parent / "deploy" / "mysign_stack.py").read_text()
     assert stack.count('"MYSIGN_COPY_V4_PCT": "100"') == stack.count('"MYSIGN_COPY_V3_PCT": "100"') == 2
+
+
+def test_an_example_from_the_prompt_is_never_sent_as_written():
+    from engine import todaycard
+    copied = todaycard.EXAMPLES[0]
+    card, _bad = todaycard.read_card({"drafts": ["You rehearse phone calls in the shower.", copied], "best": copied,
+                                      "read": "", "next": ""}, "", None)
+    assert card is None or card["text"] != copied

@@ -20,8 +20,11 @@ both), so it doesn't change on refresh but does change tomorrow.
 import contextlib
 import datetime as dt
 import hashlib
+import os
+import time
 
 from engine import corpus
+from engine.salience import aspect_key
 
 FLOW, TENSE, FUSE = "flow", "tense", "fuse"
 
@@ -320,7 +323,11 @@ KEEP_DAYS = 90
 
 def _tables(voice="v2"):
     """(LINES, OTHER, MOON, QUIET, GENERAL) for a copy arm. v3 is the rewrite in
-    engine/lines_v3.py (prompts/voice.md); v2 is the tables above."""
+    engine/lines_v3.py (prompts/voice.md); v4 is the short one in
+    engine/lines_v4.py; v2 is the tables above."""
+    if voice == "v4":
+        from engine import lines_v4 as V4
+        return V4.LINES, V4.OTHER, V4.MOON, V4.QUIET, V4.GENERAL
     if voice != "v2":
         from engine import lines_v3 as V
         return V.LINES, V.OTHER, V.MOON, V.QUIET, V.GENERAL
@@ -357,15 +364,35 @@ class _Group(list):
         self.salt = salt
 
 
-def for_user(headlines, day, uid, quiet=False, moon_sign=None, natal=None, name=None):
+# A library line standing in for a written one that failed is tried again, this
+# many times and at least this far apart. It used to stay all day.
+RETRIES = 3
+RETRY_GAP_S = 20 * 60
+
+
+def _try_again(uid, day, kept, now):
+    """Whether today's library line may still be swapped for a written one: the
+    model failed a while ago, and she hasn't been sent it or answered it."""
+    from engine.store import load
+    failed = kept.get("failed") or {}
+    if not failed or failed["n"] > RETRIES or now - failed["at"] < RETRY_GAP_S:
+        return False
+    try:
+        return not load(uid, f"linereact-{day}", None)
+    except Exception:
+        return False
+
+
+def for_user(headlines, day, uid, quiet=False, moon_sign=None, natal=None, name=None, sending=False):
     """line(), remembering what she has been shown. Never fails: without the
     store it is line().
 
     In the rewrite (copy arm v3, engine/experiment.py) the line is written for
     her (engine/dayline.py) when there is a model and her chart; the v3 library
-    is the fallback. v4 adds a short read and the next date (engine/todaycard.py)
-    over the same library. Either way the reason is the code's, and the day's choice
-    is stored, so Today, the widget and the push agree."""
+    is the fallback. v4 is one short line with a read and the next date
+    (engine/todaycard.py), over its own library (engine/lines_v4.py). Either way the reason is the code's, and the day's choice
+    is stored, so Today, the widget and the push agree. `sending` is the push:
+    once a line has gone out it is the day's line, and is not tried again."""
     from engine import experiment
     from engine.store import load, save
     voice = experiment.copy_variant(uid)
@@ -373,8 +400,14 @@ def for_user(headlines, day, uid, quiet=False, moon_sign=None, natal=None, name=
         seen = load(uid, "daily_seen", {}) or {}
     except Exception:
         return line(headlines, day, uid, quiet, moon_sign)
-    if day in seen:
-        return seen[day]
+    now = time.time()
+    kept = seen.get(day)
+    if kept and not (voice == kept.get("variant") and _try_again(uid, day, kept, now)):
+        if sending and kept.get("failed"):
+            kept = {k: v for k, v in kept.items() if k != "failed"}
+            with contextlib.suppress(Exception):
+                save(uid, "daily_seen", {**seen, day: kept})
+        return _shown(kept)
     d = dt.date.fromisoformat(day)
     recent = {}
     for k, v in seen.items():
@@ -386,7 +419,9 @@ def for_user(headlines, day, uid, quiet=False, moon_sign=None, natal=None, name=
     out = None
     if voice != "v2" and natal and headlines:
         out = _written(headlines, groups[0][0][1], tone, d, uid, natal, name, recent, voice)
-    if out is None:
+    if out is None and kept:                    # tried again, and still nothing
+        out = {**kept, "failed": {"n": kept["failed"]["n"] + 1, "at": int(now)}}
+    elif out is None:
         pick = None
         for group in groups:
             fresh = [c for c in group if c[0] not in recent]
@@ -399,14 +434,45 @@ def for_user(headlines, day, uid, quiet=False, moon_sign=None, natal=None, name=
         out = {"text": pick[0], "why": pick[1]}
         if voice != "v2":
             out["src"] = "lib"
+            if natal and headlines and os.environ.get("ANTHROPIC_API_KEY") and not _hard_yesterday(uid, d):
+                out["failed"] = {"n": 1, "at": int(now)}
     if voice != "v2":
         out["tone"], out["variant"] = tone, voice
+    if headlines:
+        out["led"] = aspect_key(headlines[0])
+    if sending:
+        out.pop("failed", None)
     keep = {k: v for k, v in seen.items()
             if _age(d, k) is not None and _age(d, k) <= KEEP_DAYS}
     keep[day] = out
     with contextlib.suppress(Exception):
         save(uid, "daily_seen", keep)
-    return out
+    return _shown(out)
+
+
+def _shown(kept):
+    """The stored line without our own notes: the retry, and what led it."""
+    return {k: v for k, v in kept.items() if k not in ("failed", "led")}
+
+
+def led(uid):
+    """{date: [aspect key]}: the transit behind each recent line, so tomorrow's
+    can lead with another (salience.score_day). Never fails."""
+    from engine.store import load
+    try:
+        return {d: [v["led"]] for d, v in (load(uid, "daily_seen", {}) or {}).items() if v.get("led")}
+    except Exception:
+        return {}
+
+
+def _hard_yesterday(uid, d):
+    """A red check-in yesterday: that morning is never handed to a model."""
+    from engine.store import load
+    try:
+        yday = load(uid, f"checkin-{(d - dt.timedelta(days=1)).isoformat()}", None) or {}
+    except Exception:
+        yday = {}
+    return bool(yday.get("red"))
 
 
 def _written(headlines, why, tone, d, uid, natal, name, recent, voice="v3"):

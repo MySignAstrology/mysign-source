@@ -12,8 +12,10 @@ the date is astronomy, the theme is a reading, and the event belongs to the
 reader. `check_next` holds that line. It drops anything that promises a person,
 money, a job or a meeting, or says what somebody else will do.
 
-The line passes the same gate as v3's (engine/dayline.check). If it fails there
-is no card and the library line stands. If only the read or the next date fails,
+The line is the whole notification, so it is short and there are four drafts of
+it. The model names the strongest, and the first one that passes the gate
+(engine/dayline.check, and `check_line` here) is the day's line, starting from
+that one. If none passes there is no card and the library line stands. If only the read or the next date fails,
 the card goes out without that part: the line is complete on its own.
 """
 import json
@@ -29,11 +31,38 @@ TIMEOUT_S = 12.0
 RETRY_BUDGET_S = 7.0        # no second try once this much time has gone
 READ_MIN, READ_MAX = 80, 420
 NEXT_MAX = 150
+LINE_AIM, LINE_MAX = 60, 70     # what the model is told, and what is let through
+DRAFTS = 4
 _RULES = pathlib.Path(__file__).parent.parent / "prompts" / "today-v4.md"
 
 _S = {"type": "string"}
-SCHEMA = {"type": "object", "properties": {"line": _S, "read": _S, "next": _S},
-          "required": ["line", "read", "next"], "additionalProperties": False}
+SCHEMA = {"type": "object",
+          "properties": {"drafts": {"type": "array", "items": _S}, "best": _S, "read": _S, "next": _S},
+          "required": ["drafts", "best", "read", "next"], "additionalProperties": False}
+
+# What kind of line it is, dealt by the day for the same reason as SHAPES. The
+# five are what people were seen sharing: accused, let off, dared, seen, puzzled.
+HOOKS = (
+    "a call-out: the thing they do and hope nobody has noticed, said to their face, fondly.",
+    "a let-off: catch them overdoing something for other people, and make it so funny they put it down. "
+    "Show the act; never open with \"You can\", \"Stop\" or \"You’re allowed\".",
+    "a dare: one small brave thing with people in it. Never a chore.",
+    "a compliment hidden in one exact thing they did, so exact it is slightly uncomfortable.",
+    "odd: an oddly specific true thing about them, said with a straight face. Clear, never a riddle.",
+)
+# The register, from the lines blind readers liked best. Never sent as written:
+# read_card drops a copy.
+EXAMPLES = (
+    "You’ve won this argument alone eleven times.",
+    "You asked for advice. You wanted applause.",
+    "You said just a quick hello forty minutes ago.",
+    "You had every reason to turn bitter. You got funny.",
+    "You were going to quit until someone agreed with you.",
+    "You made everyone comfortable and sat on the bad chair.",
+    "You’ve asked four people. You liked the second answer.",
+    "Stop rescuing people who are on a salary.",
+)
+KIND_HOOK = "kind: one small good thing they did that nobody thanked them for. No teasing, nothing to do."
 
 # Readers noticed the same shape by the third morning, so the shape is dealt by
 # the day, never left to the model.
@@ -47,24 +76,45 @@ SHAPES = (
     "Two things they want at once, and the moment where both show up.",
 )
 # Who else is in it. Five against seven shapes: the pair comes round every 35 days.
-SCENES = ("a friend", "someone they fancy or love", "somebody at work", "their family",
+SCENES = ("a friend", "someone they like or love", "somebody at work", "their family",
           "someone they have only just met")
 
 PROMPT = """{rules}
 
 THE TASK
-Write today's card in My Sign for one person. Three plain strings:
-- "line": the headline a friend would screenshot, {max_chars} characters at most,
-  one or two short sentences ending in a full stop. The thing about them that is
-  most true today because of the transit. No planet, sign, house or aspect
-  words. No question marks and no quotation marks. Don't start with "Today".
-- "read": 45 to 65 words, the way a friend talks. Two thirds is about them and
+Write today's card in My Sign for one person:
+- "drafts": {drafts} different versions of today's line. The line is their whole
+  morning notification, and the thing they screenshot and send to a friend. Each
+  is {max_chars} characters at most, about 10 words: one sentence, or two very
+  short ones, ending in a full stop. It drops the thing that is most true of
+  them today because of the transit, and stops. It never explains itself, gives
+  a reason or adds advice: the read does that.
+  Catch one small, slightly embarrassing thing they did or always do: something
+  a camera could film. Not a trait ("you make people feel at ease"), the act that
+  gives the trait away. Then stop. A second sentence is only for the turn. It has
+  to be clear in two seconds to someone half awake who knows nothing else: no
+  riddle, no "it", "them", "here" or "in there" that isn't obvious, no slogan, no
+  general praise, nothing about being good with strangers. It never tells them to
+  give in, keep quiet, forgive or test someone.
+  It is safe to read on the worst day of someone's year. The four are about four different acts. The register, from lines people liked (never
+  reuse one, or its idea):
+{examples}
+  No planet, sign, house or aspect words. No question marks and no quotation
+  marks. Don't start with "Today". Anyone nearby can read a lock screen, so
+  never hint at how yesterday went or at anything they wrote. Never about looks,
+  weight, worth, money or being unloved, and never a warning.
+  Today's line is {hook}
+- "best": the one draft you would send, copied exactly. Pick the one a
+  friend would answer with "that is so you": clear at once, exact, and funny or
+  kind. If you have to think about what a draft means, it isn't the one.
+- "read": 45 to 65 words, the way a friend talks. It is what the line meant. Two thirds is about them and
   the people around them. Then one plain sentence of reason, naming the planet
   and what of theirs it is touching, without the words trine, square, sextile,
   opposite, conjunct, natal or transit, and without house numbers.{lifts}
 - "next": {next_rule}
 
-How to build it today: {shape} The other person in it is {scene}.
+How to build it today: {shape} The other person in the read is {scene};
+the line doesn't have to mention them. American spelling and words throughout.
 Nearly every card falls into "people see you calm, and inside you feel something
 else". That idea is used up. Find what else is true of this chart.
 {mood_rule}
@@ -113,9 +163,15 @@ _OTHERS = re.compile(
     r"\b(they|someone|somebody|everyone|people|your (?:ex|boss|partner|crush|friends?|family|mother|father))"
     r"(?:\s+(?!you\b\s+(?:stop|start|say|want))[\w’']+){0,3}?(?:['’]ll|\s+will|\s+(?:is|are) going to|\s+finally)\b"
     r"|\b(?:calls?|texts?|writes?|messages?) you\b", re.I)
+# A line with no read beside it has nothing to soften it.
+_CRUEL = re.compile(
+    r"\b(ugly|fat|skinny|weight|loser|pathetic|worthless|useless|unlov\w+|hopeless|stupid|crazy|insane|"
+    r"(?:no ?body|no one) (?:\w+ )?(?:likes?|loves?|wants?|cares?)|(?:hates?|sick of|tired of) you)\b", re.I)
+_FEAR = re.compile(r"\b(beware|careful|warning|watch out|danger\w*|brace yourself|something bad|regret (?:it|this)|"
+                   r"before it['’]?s too late)\b", re.I)
 _SOFT = re.compile(r"\b(easier|louder|lighter|softer|gentler)\b", re.I)
 
-FIX = {"too long": "\"{part}\" is {n} characters. Keep it under {max}: cut, don't squeeze.",
+FIX = {"too long": "\"{part}\" is too long. Keep it under {max} characters: cut, don't squeeze.",
        "too short": "\"{part}\" is too short. Give it one recognisable moment.",
        "no ending": "End \"{part}\" with a full stop.",
        "format": "No question marks, hashtags or emoji in \"{part}\", and no quotation marks in the line.",
@@ -148,6 +204,23 @@ def _common(t, fact_text):
     if dayline._DAY.search(t):
         return "invented day"
     return ""
+
+
+def check_line(text, fact_text, recent=()):
+    """Why this can't be the day's line, or ""."""
+    t = (text or "").strip()
+    if len(t) > LINE_MAX:
+        return "too long"
+    ok, reason = dayline.check(t, fact_text, recent)
+    if not ok:
+        return reason
+    if _CRUEL.search(t):
+        return "cruel"
+    if _FEAR.search(t):
+        return "fear"
+    if _ASPECT.search(t) or grounding.mentions(t)["planets"]:
+        return "jargon"
+    return "" if _dates_ok(t, fact_text) else "date"
 
 
 def check_read(text, fact_text):
@@ -217,24 +290,32 @@ def brief(natal, headlines, why, day, *, name=None, checkin=None, recent=(), uid
         rule = "an empty string."
     shape = ("Kind and plain. One small true thing about them, and nothing to fix." if low else
              SHAPES[(day.toordinal() + sum(map(ord, uid or ""))) % len(SHAPES)])
+    n = day.toordinal() + sum(map(ord, uid or ""))
+    # Five hooks and five scenes: the extra step stops them moving in pairs.
+    hook = KIND_HOOK if low else HOOKS[(n + n // 5) % len(HOOKS)]
     prompt = PROMPT.format(
-        rules=_RULES.read_text().strip(), max_chars=dayline.MAX_CHARS, lifts=lifts, next_rule=rule,
-        shape=shape, scene=SCENES[(day.toordinal() + sum(map(ord, uid or ""))) % len(SCENES)], mood_rule=dayline._mood_rule(checkin), facts=facts,
+        rules=_RULES.read_text().strip(), max_chars=LINE_AIM, drafts=DRAFTS,
+        examples="\n".join(f"  - {e}" for e in EXAMPLES), hook=hook, lifts=lifts,
+        next_rule=rule, shape=shape, scene=SCENES[n % len(SCENES)], mood_rule=dayline._mood_rule(checkin), facts=facts,
         recent="\n".join(f"- {r}" for r in list(recent)[:12]) or "- none yet")
     return prompt, facts, nxt
 
 
 def read_card(data, fact_text, nxt, recent=()):
     """(card or None, [(part, reason)]) from what the model returned."""
-    got = {k: str(data.get(k) or "").strip().replace("'", "’") for k in ("line", "read", "next")}
-    bad = []
-    ok, reason = dayline.check(got["line"], fact_text, recent)
-    if ok and (_ASPECT.search(got["line"]) or grounding.mentions(got["line"])["planets"]):
-        ok, reason = False, "jargon"
-    if ok and not _dates_ok(got["line"], fact_text):
-        ok, reason = False, "date"
-    if not ok:
-        bad.append(("line", reason))
+    def clean(v):
+        return str(v or "").strip().replace("'", "’")
+    got = {k: clean(data.get(k)) for k in ("read", "next")}
+    bad, line, why_not = [], None, []
+    for t in [clean(data.get("best")), *map(clean, data.get("drafts") or [])]:
+        reason = check_line(t, fact_text, (*recent, *EXAMPLES))
+        if not reason:
+            line = t
+            break
+        why_not.append(reason)
+    if line is None:
+        # One that a note can't fix (a frightening or invented one) speaks for all.
+        bad.append(("line", next((r for r in why_not if r not in FIX), why_not[0])))
     reason = check_read(got["read"], fact_text)
     if reason:
         bad.append(("read", reason))
@@ -245,7 +326,7 @@ def read_card(data, fact_text, nxt, recent=()):
     failed = {part for part, _r in bad}
     if "line" in failed:
         return None, bad
-    out = {"text": got["line"]}
+    out = {"text": line}
     if "read" not in failed:
         out["read"] = got["read"]
     if nxt and "next" not in failed:
@@ -269,7 +350,7 @@ def generate(natal, headlines, why, day, *, name=None, checkin=None, recent=(), 
         started = time.monotonic()
         for _try in range(2):
             r = client.messages.create(
-                model=MODEL, max_tokens=700, thinking={"type": "disabled"},
+                model=MODEL, max_tokens=700, thinking=models.no_thinking(MODEL),
                 output_config={"format": {"type": "json_schema", "schema": SCHEMA}}, messages=messages)
             raw = next((b.text for b in r.content if b.type == "text"), "")
             card, bad = read_card(json.loads(raw), facts, nxt, recent)
@@ -280,14 +361,15 @@ def generate(natal, headlines, why, day, *, name=None, checkin=None, recent=(), 
             if not bad or any(why_ not in FIX for _p, why_ in bad) \
                     or time.monotonic() - started > RETRY_BUDGET_S:
                 break
-            said = json.loads(raw)
-            notes = [FIX[why_].format(part=p, n=len(str(said.get(p) or "")),
-                                      max={"line": dayline.MAX_CHARS, "read": READ_MAX}.get(p, NEXT_MAX))
+            notes = [FIX[why_].format(part="best\" and every one of \"drafts" if p == "line" else p,
+                                      max={"line": LINE_AIM, "read": READ_MAX}.get(p, NEXT_MAX))
                      for p, why_ in bad]
             messages = messages + [{"role": "assistant", "content": raw},
                                    {"role": "user", "content": " ".join(notes) + " Same JSON."}]
     except Exception as e:
-        log.emit("todaycard.failed", level="warn", error=type(e).__name__)
+        # The status tells a bad request (ours to fix) from a busy model.
+        log.emit("todaycard.failed", level="warn", error=type(e).__name__,
+                 status=getattr(e, "status_code", None))
         return best
     if bad:
         log.emit("todaycard.trimmed" if best else "todaycard.rejected", level="warn",

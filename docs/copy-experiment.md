@@ -133,10 +133,32 @@ reason to try it on people, not a result.
 
 | Surface | What changes |
 |---|---|
-| Today | `engine/todaycard.py`: the line, a 45 to 65 word read behind it, and the next date worth waiting for. Falls back to the v3 library line |
+| Today | `engine/todaycard.py`: the line, a 45 to 65 word read behind it, and the next date worth waiting for. Falls back to the short library, `engine/lines_v4.py` |
 | Compatibility | `compat_fun.PROMPT_V4`: no score or band in the facts, who acts on whom spelled out, slow-planet contacts everyone their age shares left out. The fallback headline is never a grade, and the app says "Slow burn" and "Opposites" for the two bottom bands |
 | Personality | `profile.PROMPT_V4`: `prompts/voice-v4.md` over `prompts/voice.md`, shorter |
 | Chat, placement reads, pushes | v3's, unchanged |
+
+**The daily line (30 Dec 2026).** The line is the whole notification, so it is
+one short thing worth repeating: 60 characters is the aim and 70 the limit. The
+model writes four drafts and names the strongest; the first that passes
+`todaycard.check_line` goes out. Five kinds take turns (`HOOKS`): a call-out,
+a let-off, a dare, a compliment, something oddly specific.
+
+- *A new reason most days.* `salience.score_day(led_log=…)` moves a transit
+  down once it has led a line. On 60 invented charts over 30 days the lead
+  matched the day before on 76% of mornings without it and 3% with it. The day's
+  strength and the chat don't use it.
+- *One line about her, every day.* Naming one of her people is a P.S. under it,
+  at most weekly (`server.morning_people_line`). It used to replace the line.
+- *Nothing on the lock screen explains it.* The title is "My Sign" (or the
+  kinder one after a hard day); the reason is the first thing under it in the app.
+- *"Send this to someone"* (`sendLine`) shares the words and the website's
+  address with `?from=line`. No invite, no name, no chart.
+
+How to tell if it works: `push_opened` over `push_sent` for `morning`, taps on
+`sendLine` and `shareLine`, and "Yes, exactly" against "Not really". No real
+person has been sent one yet, and the model's own lines haven't been read by
+real people.
 
 **The future rule.** The date is astronomy and comes from `engine/ahead.py`; the
 model never writes one. The theme is a reading. The event belongs to the reader:

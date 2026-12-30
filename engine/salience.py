@@ -134,9 +134,14 @@ def calibrate(natal_chart, today=None, days=365, sample_every=1, tz=None):
 
 
 def score_day(sky, mention_log=None, today=None, exact_dates=None, depth=3,
-              bands=None):
+              bands=None, led_log=None):
     """
     sky: {"aspects_to_natal": [...], "upcoming": [{"kind","label","date"}, ...]}
+    led_log: {date: [aspect key]} of what led the line of the day lately. It
+    changes the order of the headlines and nothing else. Without it the same slow
+    transit led 7 mornings in 10 for anyone who never chats, because
+    `mention_log` is only written after a chat reply. Counting it as a mention
+    instead would lower the score too, and call half of all days quiet.
     Returns a verdict dict the context assembler drops straight into the prompt.
     """
     today       = today or dt.date.today()
@@ -169,7 +174,13 @@ def score_day(sky, mention_log=None, today=None, exact_dates=None, depth=3,
     table = bands or BANDS
     band, ceiling, instruction = next(b for b in table if total >= b[0])[1:]
 
-    headlines = [a for a in ranked if a["score"] >= 18][:depth]
+    headlines = [a for a in ranked if a["score"] >= 18]
+    if led_log:
+        # Every planet steps down after leading, the fast ones too: one that is
+        # turning around stays put for weeks (Mars, January 2027).
+        headlines.sort(key=lambda a: -a["score"] * 0.5 ** _recent_mentions(
+            led_log, aspect_key(a), today, days=21))
+    headlines = headlines[:depth]
     return {
         "score": total,
         "band": band,

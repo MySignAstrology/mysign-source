@@ -60,27 +60,14 @@ def fake_brief(moves):
 
 # ================================================== named-person morning push
 
-def test_push_names_the_most_moved_person_with_the_mechanism(monkeypatch):
+def test_the_ps_names_the_most_moved_person_in_plain_words(monkeypatch):
     c, uid = user("hab-name@x.com")
     cid = add(c, "Maya Lin")
-    add(c, "Theo")
+    theo = add(c, "Theo")
     monkeypatch.setattr(server, "_brief", fake_brief({"Maya Lin": 9, "Theo": 2}))
-    line, who = server.morning_people_line(uid)
-    assert who == cid
-    assert line == "Easier with Maya today: Venus trines the relationship's Moon, lasts a few days."
-    assert len(line) <= server.PUSH_MAX
-    assert not BANNED_PUSH.search(line)
-
-
-def test_push_adds_the_person_moved_the_other_way_if_it_fits(monkeypatch):
-    c, uid = user("hab-two@x.com")
-    add(c, "Maya")
-    add(c, "Mom")
-    monkeypatch.setattr(server, "_brief", fake_brief({"Maya": 6, "Mom": -5}))
-    line, _ = server.morning_people_line(uid)
-    assert line.startswith("Easier with Maya today")
-    assert line.endswith("Touchier with Mom today. Go gently.")
-    assert len(line) <= server.PUSH_MAX
+    assert server.morning_people_line(uid) == ("P.S. Good day to see Maya.", cid)
+    monkeypatch.setattr(server, "_brief", fake_brief({"Maya Lin": 4, "Theo": -7}))
+    assert server.morning_people_line(uid) == ("P.S. Go easy with Theo today.", theo)
 
 
 def test_about_usual_names_nobody(monkeypatch):
@@ -90,21 +77,6 @@ def test_about_usual_names_nobody(monkeypatch):
     assert server.morning_people_line(uid) is None
 
 
-def test_long_mechanism_drops_detail_rather_than_cutting_a_word(monkeypatch):
-    c, uid = user("hab-long@x.com")
-    add(c, "Maximiliana")
-
-    def _b(uid_, row, ctx):
-        return {"score": 70, "usual": 60, "delta": 10, "mood": "a warm day", "headline": "h",
-                "reasons": [{"text": "Today's Venus sets off the conjunction between "
-                                     "Maximiliana's North Node and your Midheaven, very much so",
-                             "lasts": "lasts a few days", "transit": "Venus",
-                             "aspect": "conjunction"}]}
-    monkeypatch.setattr(server, "_brief", _b)
-    line, _ = server.morning_people_line(uid)
-    assert len(line) <= server.PUSH_MAX and line.endswith(".")
-
-
 def test_opt_out_falls_back_to_her_own_sky(monkeypatch):
     c, uid = user("hab-optout@x.com")
     add(c, "Maya")
@@ -112,26 +84,6 @@ def test_opt_out_falls_back_to_her_own_sky(monkeypatch):
     assert c.get("/api/profile/push-people").json() == {"push_people": True}   # default on
     assert c.post("/api/profile/push-people", json={"on": False}).json() == {"push_people": False}
     assert server.morning_people_line(uid) is None
-
-
-def test_real_engine_reason_is_a_real_aspect_that_day():
-    """No mocks: whatever the line says, day_score said it for that pair that day."""
-    c, uid = user("hab-real@x.com")
-    for n, d in (("Theo", "1996-07-02"), ("Jordan", "1995-01-30"), ("Ana", "2001-12-12")):
-        add(c, n, date=d)
-    day = dt.date(2026, 10, 28)
-    briefs, _ = server._people_briefs(uid, day)
-    assert len(briefs) == 3
-    out = server.morning_people_line(uid, day)
-    if out is None:
-        assert all(abs(b["delta"]) < daily.STEADY for b in briefs)
-        return
-    line, cid = out
-    head = next(b for b in briefs if b["id"] == cid)
-    assert abs(head["delta"]) >= daily.STEADY
-    if head["reason"]:
-        assert server._mechanism(head["reason"]) in line
-        assert head["reason"]["aspect"] in daily.VERB
 
 
 # ---- the cron
@@ -169,18 +121,34 @@ def sky_style(uid):
     store.save(uid, "account", {**(store.load(uid, "account", {}) or {}), "push_style": "sky"})
 
 
-def test_cron_sends_once_names_the_person_and_deep_links(monkeypatch, morning):
+def test_her_own_line_goes_out_every_day_and_a_person_once_a_week(monkeypatch, morning):
     setup, sent = morning
     c, uid = setup("hab-cron@x.com")
-    cid = add(c, "Maya")
+    add(c, "Maya")
     monkeypatch.setattr(server, "_brief", fake_brief({"Maya": 8}))
-    cron.morning(now=LA_MORNING)
-    cron.morning(now=LA_MORNING + dt.timedelta(minutes=15))     # a second tick
+    start = LA_MORNING - dt.timedelta(days=14)          # clear of the clocks changing
+    for n in range(9):
+        cron.morning(now=start + dt.timedelta(days=n))
+        cron.morning(now=start + dt.timedelta(days=n, minutes=15))     # a second tick
     mine = [s for s in sent if s["uid"] == uid]
-    assert len(mine) == 1
-    assert mine[0]["url"] == f"/app?p={cid}"
-    assert mine[0]["body"].startswith("Easier with Maya today: Venus trines")
-    assert len(mine[0]["body"]) <= 140 and not BANNED_PUSH.search(mine[0]["body"])
+    assert len(mine) == 9 and {m["url"] for m in mine} == {"/app"}
+    shown = store.load(uid, "daily_seen", {})
+    assert [m["body"].split("\n")[0] for m in mine] == [shown[d]["text"] for d in sorted(shown)]
+    named = [n for n, m in enumerate(mine) if m["body"].endswith("\nP.S. Good day to see Maya.")]
+    assert named == [0, 7]
+    assert all(len(m["body"]) <= server.PUSH_MAX and not BANNED_PUSH.search(m["body"]) for m in mine)
+
+
+def test_a_ps_that_does_not_fit_is_left_for_another_day(monkeypatch, morning):
+    setup, sent = morning
+    c, uid = setup("hab-cron-long@x.com")
+    add(c, "Maya")
+    monkeypatch.setattr(server, "_brief", fake_brief({"Maya": 8}))
+    from engine import lines
+    monkeypatch.setattr(lines, "for_user", lambda *a, **k: {"text": "y" * 130, "why": ""})
+    cron.morning(now=LA_MORNING)
+    assert [s["body"] for s in sent if s["uid"] == uid] == ["y" * 130]
+    assert store.load(uid, "people_ps", None) is None
 
 
 def test_cron_quiet_people_day_uses_her_own_sky(monkeypatch, morning):
@@ -214,7 +182,7 @@ def test_cron_never_carries_a_linked_persons_mood_or_words(monkeypatch, morning)
     monkeypatch.setattr(server, "_brief", fake_brief({"Theo": -7}))
     cron.morning(now=LA_MORNING)
     body = next(s["body"] for s in sent if s["uid"] == uid_a)
-    assert body.startswith("Touchier with Theo today")
+    assert body.endswith("P.S. Go easy with Theo today.")
     assert "secret" not in body and "9" not in body
 
 

@@ -4,7 +4,7 @@ const { signIn, onboard, go } = require('./helpers');
 // Copy arm v4 (engine/todaycard.py): the short read and the next date under the
 // line. The card is put into the answer here, since the tests have no model.
 const V4 = {
-  text: 'You’re being lovely to everyone and quietly furious that nobody has noticed.',
+  text: 'You’re being lovely and quietly furious about it.',
   why: 'Because today puts some pressure on your heart. Saturn is pulling against your Moon.',
   read: 'Someone asks if you can take one more thing, and you say of course in your warmest voice. They walk off thinking you’re fine. Saturn is leaning on your Moon, and it lifts after January 24.',
   next: { when: 'Around February 4', text: 'you stop rehearsing it and say the whole sentence, to a face.', date: '2027-02-04', why: 'Saturn reaches your Mercury' },
@@ -54,4 +54,38 @@ test('an older line has neither', async ({ page }) => {
   await open(page, { text: V4.text, why: V4.why }, 'v3');
   await expect(page.locator('#oneline figcaption')).toContainText('Because today');
   await expect(page.locator('#oneline .lnread, #oneline .lnnext')).toHaveCount(0);
+});
+
+test('the line goes to a friend as words, with nothing private in the link', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__sent = [];
+    navigator.share = async d => { window.__sent.push(d); };
+  });
+  await open(page, V4, 'v4');
+  await page.click('#sendLine');
+  const [d] = await page.evaluate(() => window.__sent);
+  expect(d.text).toBe(`My Sign says this is me today: “${V4.text}” Be honest, is it?`);
+  expect(d.url).toBe(new URL('/?from=line', page.url()).href);
+  // And that link is the website, for someone who has never heard of us.
+  expect((await page.request.get(d.url)).url()).toBe(d.url);
+});
+
+test.describe('inside the iPhone app', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (iPhone) MySignApp/1.0' });
+  test('the link is the website, never the app’s own address', async ({ page }) => {
+    await page.addInitScript(() => { window.__sent = []; navigator.share = async d => { window.__sent.push(d); }; });
+    await open(page, V4, 'v4');
+    await page.click('#sendLine');
+    expect((await page.evaluate(() => window.__sent))[0].url).toBe('https://mysignapp.com/?from=line');
+  });
+});
+
+test('with no share sheet it is copied, line and link together', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.addInitScript(() => { navigator.share = undefined; });
+  await open(page, V4, 'v4');
+  await page.click('#sendLine');
+  await expect(page.locator('#toast, .toast').filter({ hasText: 'Copied' }).first()).toBeVisible();
+  const got = await page.evaluate(() => navigator.clipboard.readText());
+  expect(got).toContain(V4.text); expect(got).toContain('/?from=line');
 });

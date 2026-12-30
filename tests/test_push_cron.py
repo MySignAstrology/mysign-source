@@ -345,8 +345,8 @@ def test_clean_model_output_is_used(monkeypatch):
 # ------------------------------------------------------------ the daily line
 
 def test_the_default_push_is_the_line_of_the_day(roster, sky, monkeypatch):
-    """The lock screen and Today show the same line (engine/lines.py), with the
-    transit that chose it as the title."""
+    """The lock screen and Today show the same line (engine/lines.py), and
+    nothing on the lock screen explains it."""
     uid = roster()
     save(uid, "account", {})                              # no style chosen
     sent = []
@@ -358,9 +358,7 @@ def test_the_default_push_is_the_line_of_the_day(roster, sky, monkeypatch):
     cron.morning(LA_MORNING)
     expect = lines.line([{"transit": "Mars", "aspect": "square", "natal": "Venus"}],
                         "2026-10-27", uid)
-    title = lines.sky_of(expect["why"])           # the planets, short enough for a title
-    assert sent == [(title[0].upper() + title[1:], expect["text"])]
-    assert title.startswith("Mars") and "Venus" in title
+    assert sent == [("My Sign", expect["text"])]
 
 
 def test_her_chosen_time_and_off_switch_are_respected(roster, sky, monkeypatch):

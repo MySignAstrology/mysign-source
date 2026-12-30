@@ -16,6 +16,7 @@ from engine import (
     corpus,
     crisis,
     ephemeris,
+    lines,
     personal,
     readers,
     retrieval,
@@ -251,7 +252,9 @@ def build(user_id, natal_chart, sky, checkin, today=None, tier="green",
     bands = load(user_id, "salience_bands", None)
     verdict = score_day(sky, mention_log=load(user_id, "mentions", {}), today=today,
                         bands=[tuple(b) for b in bands] if bands else None,
-                        depth=3 if surface == "push" else 6)
+                        depth=3 if surface == "push" else 6,
+                        # Today, the widget and the push lead with something new.
+                        led_log=lines.led(user_id) if surface == "push" else None)
 
     prof = load(user_id, "profile", {}) or {}
     eps = load(user_id, "episodes", [])

@@ -26,7 +26,8 @@ def calls(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-a-key")
     monkeypatch.setattr(server, "DEMO", False)
 
-    def gen(chart, a, known, sky=None, name=None, client=None, voice="v2"):
+    def gen(chart, a, known, sky=None, name=None, client=None, voice="v2", to_them=None, on_part=None):
+        assert to_them and not name        # said to them, by nobody's name
         seen.append(profile.facts(chart, a, known, sky, name))
         return json.loads(json.dumps(OUT))
     monkeypatch.setattr(profile, "generate", gen)
@@ -54,7 +55,7 @@ def test_one_call_then_kept_until_their_birth_time_changes(calls):
     assert first["name"] == "Theo" and first["generated"] and len(first["sections"]) == 7
     assert c.post(f"/api/connections/{cid}/solo").json() == first
     assert len(calls) == 1
-    assert "Maya" not in calls[0] and "NAME: Theo" in calls[0]
+    assert "Maya" not in calls[0] and "Theo" not in calls[0]
     c.patch(f"/api/connections/{cid}", json={"kind": "friend"})
     c.post(f"/api/connections/{cid}/solo")
     assert len(calls) == 1

@@ -111,6 +111,7 @@ are the ones with fixed names. Server events are `type = 'server'`,
 | `funnel.<step>` | `server` | server | — | never | existing `funnel.hit()` |
 | `read` | `heartbeat` | app | `surface`, `section`, `secs` (2/5/10/20/40/60/120: the largest bucket reached) | yes | a part of a reading was at least half on screen, with the app in front, for that long. Sent when it grows past a bucket, on hide and every minute. Lake only. See docs/copy-experiment.md |
 | `line_react` | `tap` | app | `value`: `yes`\|`sort`\|`no`; v3 also `kind`: `gen`\|`lib`, `tone` | yes | the one-tap "Does this land?" under the line of the day |
+| `sendLine` | `tap` | app | — | yes | "Send this to someone" under the line. Never the line |
 | `lune_chat` | `tap` | app | — | yes | Lune's chat (her planet, pinned in Chats) was opened |
 | `lune_open` | `tap` | app | `from`: `chat` (`me` before Dec 2026), `value`: personality | yes | Lune's planet opened full screen to talk out loud, from her chat or a composer's Speak button |
 | `lune_ask` | `tap` | app | `source`: `voice`\|`typed`, `value`: reader | yes | a question asked in the room. Never the words |

@@ -9,7 +9,10 @@ through.
 
 Text is escaped. A name is user input.
 """
+import base64
 import datetime as dt
+import functools
+import pathlib
 from xml.sax.saxutils import escape
 
 # Velvet Sky, the same tokens the app uses: wine-black ground, oxblood, blush,
@@ -94,41 +97,53 @@ def today_card(name, date_line, band, headline, meaning):
     return _frame(720, 680, inner)
 
 
+@functools.lru_cache(maxsize=1)
+def _figtree():
+    """The app's font, inside the picture: a phone draws the card as an image,
+    and an image can't fetch a font. Without the file it is the system's."""
+    try:
+        raw = (pathlib.Path(__file__).parent.parent / "site/fonts/figtree-latin-wght-normal.woff2").read_bytes()
+    except OSError:
+        return ""
+    return ("<style>@font-face{font-family:Figtree;font-weight:300 900;src:url(data:font/woff2;base64,"
+            f"{base64.b64encode(raw).decode()}) format('woff2')}}</style>")
+
+
 def line_card(date_line, line, why):
     """
     The line of the day, story-sized (1080x1920) — the format people actually
-    post. The line is the hero; the transit that chose it sits underneath as
-    the receipt, which is what makes it ours rather than a quote account.
-    Velvet Sky, like every other card.
+    post. The line is the picture: the shorter it is, the bigger it is drawn.
+    The transit that chose it is the small print, which is what makes it ours
+    rather than a quote account. The app's colours (app/static/v2/rebrand.css).
     """
-    W, H = 1080, 1920
-    words = _wrap(escape(line or ""), 18)
-    size = 92 if len(words) <= 4 else 78
-    top = 760 - (len(words) * size) // 2
-    body = "".join(f'<text x="96" y="{top + i * int(size * 1.18)}" font-family="{SERIF}" '
-                   f'font-size="{size}" fill="{INK}">{w}</text>' for i, w in enumerate(words[:7]))
-    # The receipt wraps rather than running off the card: a monospace glyph is
-    # ~0.6em wide plus the letter-spacing, across the 888px between margins.
-    # Shrink a step at a time until it fits in three lines; whole words only.
-    because = (("because " + why) if why else "a quiet sky").upper()
-    for rsize in (30, 28, 26, 24):
-        rlines = _wrap(because, int((W - 192) / (rsize * 0.6 + 2)))
-        if len(rlines) <= 3:
+    W, H, X = 1080, 1920, 96
+    night, dusk, light, mist, gold = "#05060F", "#2A1F5E", "#F8F5FF", "#C6C5D8", "#EFC97E"
+    font = 'font-family="Figtree,-apple-system,Helvetica Neue,Arial,sans-serif"'
+    # Bold Figtree is about .54em a letter: the biggest size whose lines all fit.
+    for size in (168, 148, 130, 114, 100, 88, 76):
+        rows = _wrap(line or "", int((W - 2 * X) / (size * .54)))
+        if len(rows) * size * 1.1 <= 900 and max(map(len, rows), default=0) * size * .54 <= W - 2 * X:
             break
-    ry = top + len(words[:7]) * int(size * 1.18) + 70
-    reason = "".join(f'<text x="96" y="{ry + i * int(rsize * 1.4)}" '
-                     f'font-family="{MONO}" font-size="{rsize}" letter-spacing="2" fill="{CHAMP}">'
-                     f'{escape(rl)}</text>' for i, rl in enumerate(rlines))
-    inner = (f'<text x="96" y="230" font-family="{MONO}" font-size="30" letter-spacing="5" '
-             f'fill="{CHAMP}">{escape((date_line or "").upper())}</text>'
-             f'<text x="96" y="300" font-family="{SANS}" font-size="34" fill="{INK2}">'
-             f'my line</text>{body}{reason}')
+    step = int(size * 1.1)
+    top = (H - len(rows) * step) // 2 + int(size * .6)
+    body = "".join(f'<text x="{X}" y="{top + i * step}" {font} font-size="{size}" font-weight="800" '
+                   f'letter-spacing="{-size * .025:.1f}" fill="{light}">{escape(r)}</text>'
+                   for i, r in enumerate(rows))
+    small = _wrap(why[:1].upper() + why[1:] if why else "A quiet sky", 46)
+    reason = "".join(f'<text x="{X}" y="{top + len(rows) * step + 30 + i * 48}" {font} font-size="36" '
+                     f'font-weight="600" fill="{gold}">{escape(r)}</text>' for i, r in enumerate(small))
+    stars = "".join(f'<circle cx="{x * 137 % W}" cy="{x * 311 % H}" r="{1 + x % 3}" fill="{light}" '
+                    f'opacity=".{2 + x % 5}"/>' for x in range(1, 60))
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">'
-            f'{FONTS}{DEFS}<rect width="{W}" height="{H}" fill="url(#sky)"/>'
-            f'<rect width="{W}" height="{H}" fill="url(#ember)"/>'
-            f'<g transform="translate({W-200},120) scale(.9)" fill="{CHAMP}">{MARK}</g>'
-            f'{inner}<text x="96" y="{H-120}" font-family="{MONO}" font-size="30" '
-            f'letter-spacing="6" fill="{INK2}">MY SIGN</text></svg>')
+            f'{_figtree()}<defs><radialGradient id="glow" cx="78%" cy="22%" r="75%">'
+            f'<stop offset="0" stop-color="{dusk}"/><stop offset="1" stop-color="{night}"/></radialGradient></defs>'
+            f'<rect width="{W}" height="{H}" fill="url(#glow)"/>{stars}'
+            f'<text x="{X}" y="250" {font} font-size="36" font-weight="600" fill="{mist}">'
+            f'{escape(date_line or "")}</text>{body}{reason}'
+            f'<g transform="translate({X},{H - 268}) scale(.6)" fill="{gold}">{MARK}</g>'
+            f'<text x="{X + 86}" y="{H - 220}" {font} font-size="40" font-weight="700" fill="{light}">My Sign</text>'
+            f'<text x="{W - X}" y="{H - 220}" {font} font-size="34" text-anchor="end" fill="{mist}">mysignapp.com</text>'
+            f'</svg>')
 
 
 def _mood_hue(m):

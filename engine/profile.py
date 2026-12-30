@@ -16,7 +16,7 @@ failed call — the authored fallback builds the same shape from the corpus.
 import json
 import os
 
-from engine import classical, corpus, glossary, grounding, models, personal, readgate
+from engine import classical, corpus, glossary, grounding, models, partial, personal, readgate
 from engine import interpret as I
 
 MODEL = models.READING
@@ -159,6 +159,16 @@ FACTS
 {facts}"""
 
 
+# Someone else's read (engine/solo.py). Without this it drifted between "your
+# superpower" and "they ask": the voice rules call everyone else "they".
+TO_THEM = """
+
+WHO THIS IS FOR
+The chart belongs to the person reading. Speak to them as "you" and "your" in
+every field, from the tagline to the flags. "They" is only ever somebody else
+in the scene, never the person the chart belongs to."""
+
+
 def prompt_for(voice):
     return {"v3": PROMPT_V3, "v4": PROMPT_V4}.get(voice, PROMPT)
 
@@ -214,54 +224,75 @@ def facts(chart, analysis, time_known, sky=None, name=None):
     return "\n".join(L)
 
 
-def _gated(text):
+def _gated(text, quiet=False):
     """v4's extra gate: logged by reason, never with the words."""
     why = readgate.problem(text)
-    if why:
+    if why and not quiet:
         from app import log
         log.emit("profile.gated", level="warn", reason=why)
     return why
 
 
-def _clean(out, fact_text, voice="v2"):
-    """Drop any line the grounding check fails. Return (profile, dropped)."""
+def _clean(out, fact_text, voice="v2", quiet=False):
+    """Drop any line the grounding check fails. Return (profile, dropped).
+    `quiet` for a read still being written: the finished one is what is logged."""
     dropped = []
 
     def ok(item):
         good, bad = grounding.check(f"{item['text']} {item['because']}", fact_text)
         if not good:
             dropped.extend(bad)
-        return good and not (voice == "v4" and _gated(item["text"]))
+        return good and not (voice == "v4" and _gated(item["text"], quiet))
 
     for k, _t in SECTIONS:
-        if not ok(out[k]):
+        if out[k] and not ok(out[k]):
             out[k] = None
     for k in ("green_flags", "red_flags"):
         out[k] = [i for i in out[k] if ok(i)][:3]
     for k in ("tagline", "vibe"):
+        if not out[k]:
+            continue
         good, bad = grounding.check(out[k], fact_text)
         if not good:
             dropped.extend(bad)
-        if not good or (voice == "v4" and _gated(out[k])):
+        if not good or (voice == "v4" and _gated(out[k], quiet)):
             out[k] = None
     return out, dropped
 
 
-def generate(chart, analysis, time_known, sky=None, name=None, client=None, voice="v2"):
-    """The model-written read, or None if there is no model or it misfired."""
+def generate(chart, analysis, time_known, sky=None, name=None, client=None, voice="v2",
+             to_them=None, on_part=None):
+    """The model-written read, or None if there is no model or it misfired.
+
+    `to_them` is the name of someone else it will be read out to (engine/solo.py):
+    the model isn't told the name, and a line that isn't said to "you" is
+    rewritten. `on_part` is called with the read so far as each part lands."""
     if client is None:
         if not os.environ.get("ANTHROPIC_API_KEY"):
             return None
         import anthropic
         client = anthropic.Anthropic()
     fact_text = facts(chart, analysis, time_known, sky, name)
-    prompt = (prompt_for(voice).format(facts=fact_text))
+    prompt = prompt_for(voice).format(facts=fact_text)
+    if to_them is not None:
+        prompt += TO_THEM
 
-    def ask(more=()):
+    def show(got):
+        """What has arrived and passed the same checks, for the screen."""
+        part = {k: got.get(k) for k in SCHEMA["properties"]}
+        for k in ("green_flags", "red_flags"):
+            part[k] = part[k] or []
+        if to_them is not None:      # held back: it is about to be rewritten
+            for w in readgate.third_person(part, to_them):
+                k = w if w in part else w.rsplit(" ", 1)[0]
+                part[k] = [] if isinstance(part[k], list) else None
+        on_part(_clean(part, fact_text, voice, quiet=True)[0])
+
+    def ask(more=(), on_text=None):
         """The model's JSON text, or None for anything but a clean finish."""
         try:
-            r = client.messages.create(
-                model=MODEL, max_tokens=16000,
+            return partial.text(
+                client, on_text, model=MODEL, max_tokens=16000,
                 thinking={"type": "adaptive"},
                 output_config={"effort": "medium",
                                "format": {"type": "json_schema", "schema": SCHEMA}},
@@ -270,17 +301,15 @@ def generate(chart, analysis, time_known, sky=None, name=None, client=None, voic
             from app import log
             log.error("profile.failed", exc=e)
             return None
-        if r.stop_reason != "end_turn":
-            return None
-        return next((b.text for b in r.content if b.type == "text"), "")
 
-    raw = ask()
+    raw = ask(on_text=partial.watcher(show) if on_part else None)
     try:
         out = json.loads(raw or "")
     except ValueError:
         return None
-    if voice == "v4":
-        out = readgate.repair(out, ask, raw)
+    also = [(w, "third person") for w in readgate.third_person(out, to_them)] if to_them is not None else []
+    if voice == "v4" or also:
+        out = readgate.repair(out, ask, raw, also=also)
     out, dropped = _clean(out, fact_text, voice)
     if dropped:
         from app import log
